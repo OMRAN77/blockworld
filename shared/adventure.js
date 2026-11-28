@@ -85,6 +85,32 @@ export function createAdventure({ play, kit, craft, camera, world: worldKey = 'w
   // ---- the day's cave, dug before anything else is placed
   let cave = null;
   try { cave = makeCave({ play, kit, rnd: rng(hash('cave|' + worldKey + '|' + today)), spawn }); } catch (e) { cave = null; }      // a world too shallow or too wet for one simply has none
+  // v-blockworld-caves (فاطمة: «سو كهوف فيها كنوز»): two more caves each day, apart from the first, and a treasure chest in the room at the end
+  // of every passage. The same caves and chests for everyone in the world that day; a chest that was opened stays empty till tomorrow.
+  const caves = cave ? [cave] : [];
+  for (let i = 1; i <= 2; i++) {
+    let c = null;
+    try { c = makeCave({ play, kit, rnd: rng(hash('cave|' + worldKey + '|' + today + '|' + i)), spawn, avoid: caves.map((q) => q.mouth) }); } catch (e) { c = null; }   // no room for another: fewer caves
+    if (c) caves.push(c);
+  }
+  const caveBoxKey = 'bw-cavebox-' + worldKey + '-' + today, caveOpened = new Set(load(caveBoxKey, [])), caveBoxes = [];
+  const CAVE_LOOT = [[K.GOLD, 2], [K.DIAMOND, 1], [K.EMERALD, 2], [K.RUBY, 1], [K.AMETHYST, 2], [K.GEM, 1], [K.PEARL, 1], [K.LUCKY, 1], [K.TORCH, 6]];
+  caves.forEach((c, ci) => {
+    const cr = rng(hash('cavebox|' + worldKey + '|' + today + '|' + ci));
+    for (const pk of c.pockets || []) {
+      // beside the torch in the middle of the room: an open cell with rock under it
+      const spot = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]].map(([ox, oz]) => [pk.x + ox, pk.y, pk.z + oz])
+        .find(([x, y, z]) => w.inb(x, y, z) && w.get(x, y, z) === 0 && w.get(x, y + 1, z) === 0 && solidAt(x, y - 1, z));
+      if (!spot) continue;
+      const [x, y, z] = spot, k = x + ',' + y + ',' + z;
+      caveBoxes.push({ x, y, z, k });
+      if (caveOpened.has(k)) continue;
+      kit.setBlock(x, y, z, K.CHEST);
+      const box = kit.chestAt(x, y, z);
+      box[0] = kitItem(K.GOLD, 2 + Math.floor(cr() * 3));
+      for (let j = 1; j < 4; j++) { const [id, n] = CAVE_LOOT[Math.floor(cr() * CAVE_LOOT.length)]; box[j * 3] = kitItem(id, n + Math.floor(cr() * n)); }
+    }
+  });
   // ---- the day's treasure: a chest standing somewhere new each day, the same place for everyone in this world
   const r = rng(hash(worldKey + '|' + today));
   let treasure = null;
@@ -182,7 +208,7 @@ export function createAdventure({ play, kit, craft, camera, world: worldKey = 'w
   }
 
   const api = {
-    wardrobe, trader, me, treasure, deals, cave, hidden, get buriedLeft() { return hidden.filter((q) => !dugUp.has(q.k)); },
+    wardrobe, trader, me, treasure, deals, cave, caves, caveBoxes, get caveBoxesLeft() { return caveBoxes.filter((q) => !caveOpened.has(q.k)); }, hidden, get buriedLeft() { return hidden.filter((q) => !dugUp.has(q.k)); },
     get found() { return found; }, get foundToday() { return foundToday; }, get traderAt() { return tPos; }, get traderNear() { return tNear; },
     done,
     onTrade: null,
@@ -203,6 +229,13 @@ export function createAdventure({ play, kit, craft, camera, world: worldKey = 'w
       if (b && !dugUp.has(b.k)) {
         dugUp.add(b.k); save(buriedKey, [...dugUp]); st.xp = (st.xp || 0) + 10; st.dugTreasure = (st.dugTreasure || 0) + 1;
         play.notice('لقيت صندوق كنز مدفون! (+10 خبرة) باقي اليوم ' + hidden.filter((q) => !dugUp.has(q.k)).length + ' تحت الأرض. الكاشف يدلّك.', false, 6000);
+        if (play.sound && play.sound.level) play.sound.level();
+        return true;
+      }
+      const cb = caveBoxes.find((q) => q.x === h.x && q.y === h.y && q.z === h.z);
+      if (cb && !caveOpened.has(cb.k)) {
+        caveOpened.add(cb.k); save(caveBoxKey, [...caveOpened]); st.xp = (st.xp || 0) + 10; st.caveTreasure = (st.caveTreasure || 0) + 1;
+        play.notice('لقيت كنز الكهف! (+10 خبرة) باقي اليوم ' + caveBoxes.filter((q) => !caveOpened.has(q.k)).length + ' في الكهوف (' + caves.length + ' كهوف).', false, 6000);
         if (play.sound && play.sound.level) play.sound.level();
         return true;
       }
@@ -298,7 +331,7 @@ export function createAdventure({ play, kit, craft, camera, world: worldKey = 'w
       g.save(); g.translate(-A.x0, -A.z0);      // world positions on the map's picture
       if (treasure && !foundToday) { g.strokeStyle = '#b3121b'; g.lineWidth = s * 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(treasure.x - s * 1.6, treasure.z - s * 1.6); g.lineTo(treasure.x + s * 1.6, treasure.z + s * 1.6); g.moveTo(treasure.x + s * 1.6, treasure.z - s * 1.6); g.lineTo(treasure.x - s * 1.6, treasure.z + s * 1.6); g.stroke(); }
       if (api.events && api.events.isle.up) { const q = api.events.isle; g.fillStyle = '#fff'; g.strokeStyle = '#2d5abf'; g.lineWidth = s * 0.5; g.beginPath(); g.arc(q.x, q.z, s * 2.2, 0, 7); g.fill(); g.stroke(); }
-      if (cave) { const m = cave.mouth; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(m.x, m.z - s * 2.3); g.lineTo(m.x + s * 2.1, m.z + s * 1.7); g.lineTo(m.x - s * 2.1, m.z + s * 1.7); g.closePath(); g.fill(); g.fillStyle = '#16120c'; g.beginPath(); g.moveTo(m.x, m.z - s * 1.5); g.lineTo(m.x + s * 1.4, m.z + s * 1.2); g.lineTo(m.x - s * 1.4, m.z + s * 1.2); g.closePath(); g.fill(); }
+      for (const cv of caves) { const m = cv.mouth; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(m.x, m.z - s * 2.3); g.lineTo(m.x + s * 2.1, m.z + s * 1.7); g.lineTo(m.x - s * 2.1, m.z + s * 1.7); g.closePath(); g.fill(); g.fillStyle = '#16120c'; g.beginPath(); g.moveTo(m.x, m.z - s * 1.5); g.lineTo(m.x + s * 1.4, m.z + s * 1.2); g.lineTo(m.x - s * 1.4, m.z + s * 1.2); g.closePath(); g.fill(); }
       g.fillStyle = '#fff'; g.beginPath(); g.arc(st.pos.x, st.pos.z, s * 1.25, 0, 7); g.fill(); g.fillStyle = '#e02222'; g.beginPath(); g.arc(st.pos.x, st.pos.z, s * 0.85, 0, 7); g.fill();
       g.restore();
     },

@@ -16,9 +16,18 @@
 //      'eat'   never rises on its own (food: the creatures module adds to it when the player eats)
 // rain: gain per second while it rains; rainDrain / nightDrain: the drain is multiplied by these in rain / at night.
 // hurts: false marks a need that does not cost health at zero (power).
+// thin: true marks the world's own oxygen as the one the thin air takes (kawkab); elsewhere the thin air has its own meter.
+//
+// v-blockworld-sky-high (فاطمة: «خلي انطير بدون توقف… كل مانطير وايد عالي الاكسجين يخف اشويييي»): flying has no ceiling. Above the
+// world (THIN_FROM cells over its top) the air thins: it runs down a little, and faster the higher the player goes; at zero it costs health.
+// Back below that line it fills again. The meter shows only while it is not full.
 
 import { K } from './kit.js';
 import { EMPTY } from './play.js';
+
+export const THIN_FROM = 6;                         // cells above the top of the world where the air starts to thin
+/** Per second the thin air takes, `h` cells above where it starts: a little at first, more the higher. */
+export const thinRate = (h) => (h > 0 ? 0.4 + h / 50 : 0);
 
 export function createVitals(o) {
   const { play, kit, world } = o, st = play.state;
@@ -28,6 +37,26 @@ export function createVitals(o) {
   const sky = () => window.__GAME_SKY || {};
   const v = { hp: o.hp ?? 100 };
   for (const n of o.needs) v[n.key] = n.start ?? 100;
+  const thinNeed = o.needs.find((n) => n.thin);
+  // the thin air's own meter (a world without oxygen of its own): a small bar at the top of the screen, there only while it is not full
+  let airNow = 100, airWarned = false, airShown = -1, airTold = false;
+  const airBox = document.createElement('div');
+  airBox.className = 'bw-air';
+  airBox.style.cssText = 'position:fixed;top:calc(50% + 22px);left:50%;transform:translateX(-50%);z-index:31;pointer-events:none;display:none;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;background:rgba(8,14,24,.72);color:#e9f6ff;font:600 14px system-ui,sans-serif;direction:rtl;';
+  const airLabel = document.createElement('span'); airLabel.textContent = 'الهواء';
+  const airBar = document.createElement('span'); airBar.style.cssText = 'width:120px;height:8px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden;display:block;';
+  const airFill = document.createElement('i'); airFill.style.cssText = 'display:block;height:100%;width:100%;background:#7fd8ff;transition:width .2s;';
+  const airNum = document.createElement('b'); airNum.style.cssText = 'min-width:36px;text-align:left;direction:ltr;';
+  airBar.appendChild(airFill); airBox.append(airLabel, airBar, airNum);
+  if (!thinNeed) document.body.appendChild(airBox);
+  function drawAir() {
+    const n = Math.round(airNow);
+    if (n === airShown) return;
+    airShown = n;
+    airBox.style.display = n < 100 ? 'flex' : 'none';
+    airFill.style.width = airNow.toFixed(1) + '%'; airFill.style.background = n < 25 ? '#ff6b5e' : '#7fd8ff';
+    airNum.textContent = n + '%';
+  }
   const spawn = { x: st.pos.x, y: st.pos.y, z: st.pos.z, yaw: st.yaw, pitch: st.pitch };
   let air = 0, fallV = 0, wasGround = true, calm = 0, breath = 0, shown = '', deaths = 0;
   const warned = {};
@@ -92,7 +121,7 @@ export function createVitals(o) {
     v.hp = 100; for (const n of o.needs) v[n.key] = Math.max(v[n.key], n.respawn ?? 70);
     play.setFlying(false);
     st.pos.set(spawn.x, spawn.y, spawn.z); st.vel.set(0, 0, 0); st.yaw = spawn.yaw; st.pitch = spawn.pitch;
-    air = 0; fallV = 0; wasGround = true; breath = 0;
+    air = 0; fallV = 0; wasGround = true; breath = 0; airNow = 100; airWarned = false; drawAir();
     play.notice((o.deathText || 'طاحت صحتك للصفر. رجعت لنقطة البداية.') + lost, false, lost ? 7000 : 4500);
     if (o.onDeath) o.onDeath();
   }
@@ -112,9 +141,19 @@ export function createVitals(o) {
       if (burn) { hurt(14 * dt); if (!warned.fire) { warned.fire = true; play.notice('النار تحرق! ابعد عنها.', false, 2400); } } else warned.fire = false; }
     let starving = false, comfy = true;
     const w = sky();
+    // the thin air: how far above the line the player's head is
+    const high = p.y + play.tuning.eye - (world.sy + THIN_FROM), rate = creative() ? 0 : thinRate(high);
+    if (high > 0 && !airTold) { airTold = true; play.notice('كل ما طرت أعلى يخفّ الهواء شوي شوي. انزل تحت يرجع.', false, 4500); }
+    if (!thinNeed) {
+      airNow = Math.max(0, Math.min(100, airNow + (high > 0 ? -rate : 10) * dt));
+      if (airNow <= 0) { starving = true; comfy = false; }
+      if (airNow < 25 && !airWarned) { airWarned = true; play.notice('الهواء خفيف وايد! انزل تحت.', false, 4000); } else if (airNow > 40) airWarned = false;
+      drawAir();
+    }
     for (const n of o.needs) {
       let d;
-      if (n.how === 'rest') { const use = n.use ? n.use(st) : 0; d = use > 0 ? -use : n.gain; }
+      if (n.thin && high > 0) d = -(n.drain + rate);                    // up in the thin air the oxygen only runs down, the habitat or not
+      else if (n.how === 'rest') { const use = n.use ? n.use(st) : 0; d = use > 0 ? -use : n.gain; }
       else d = rising(n) ? n.gain : -(n.drain * (st.inWater && n.wet ? n.wet : 1) * (play.input.sprint && n.run ? n.run : 1) * (w.rain && n.rainDrain ? n.rainDrain : 1) * (w.night && n.nightDrain ? n.nightDrain : 1) * (n.key === 'food' && window.__GAME_DIFF ? window.__GAME_DIFF.hunger : 1) * (n.key === 'warm' && st.gear && st.gear.chest && st.gear.chest.warm ? 0.45 : 1));      // a fur coat keeps the cold off
       if (w.rain && n.rain && !st.flying) d = Math.max(d, n.rain);        // rain fills what it fills (water in the desert)
       if (creative() && d < 0) d = 0;                                    // in the creative mode nothing runs down
@@ -131,7 +170,7 @@ export function createVitals(o) {
     if (key !== shown) { shown = key; o.render(v); }
   }
   o.render(v);
-  const api = { values: v, needs: o.needs, update, hurt, get deaths() { return deaths; }, spawn };
+  const api = { values: v, needs: o.needs, update, hurt, get air() { return thinNeed ? v[thinNeed.key] : airNow; }, get deaths() { return deaths; }, spawn };
   window.__GAME_VITALS = api;
   return api;
 }

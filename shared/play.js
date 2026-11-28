@@ -290,7 +290,7 @@ export function createPlay(o) {
     }
     st.wetT = st.inWater || wading ? 0.5 : Math.max(0, (st.wetT || 0) - dt);
     if (p.y < -20) { p.set(o.spawn.x, o.spawn.y, o.spawn.z); v.set(0, 0, 0); unstick(); }
-    if (p.y > sy + 40) { p.y = sy + 40; if (v.y > 0) v.y = 0; }            // flying has a ceiling
+    // v-blockworld-sky-high: no ceiling — the player flies as high as they like; the air thins up there instead (vitals.js)
     st.moving = Math.hypot(v.x, v.z);
   }
 

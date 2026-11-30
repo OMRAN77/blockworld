@@ -420,3 +420,10 @@ test('الصالة تتبع العالم المختار: الخلفية والم
   assert.match(html, /lobby\.hero\.ride\(sports \? 'sport' : CAR\[worldOf\(p\)\]\); lobby\.hero\.world\(worldOf\(p\)\);/, 'اختيار البطاقة يغيّر كل شي');
   assert.match(html, /\$\('\[data-bg\]'\)\.src = '\.\/previews\/' \+ worldOf\(p\) \+ '\.webp';/, 'والخلفية صورة العالم');
 });
+
+test('«مدينتك الحقيقيّة»: صور الأرض تنرسم بترشيح الزوايا (anisotropy) عشان ما تتغبّش من كاميرا المطاردة، بلا طلبات زيادة', () => {
+  const h = read('extras/real3d.html');
+  assert.match(h, /tiles\.addEventListener\('load-model'[\s\S]{0,400}m\.map\.anisotropy = aniso/);
+  assert.match(h, /renderer\.capabilities\.getMaxAnisotropy\(\)/);
+  assert.match(h, /if \(tiles\) tiles\.errorTarget = 4;/, 'الدقّة نفسها: ما نطلب قطع أكثر من الخرائط (كلفة)');
+});

@@ -104,6 +104,12 @@ function place(i) {
   // المكان المختار يصير أصل المشهد ومحور Y عموديًّا عليه — فالكاميرا تُوضع بالأمتار مباشرة.
   tiles.registerPlugin(new ReorientationPlugin({ lat: p.lat * THREE.MathUtils.DEG2RAD, lon: p.lon * THREE.MathUtils.DEG2RAD, recenter: true }));
   tiles.setCamera(camera); tiles.setResolutionFromRenderer(camera, renderer);
+  // الأرض تُرى بزاوية مائلة من كاميرا المطاردة (٤ م فوق الطريق): بلا ترشيح الزوايا (anisotropy) تتمطّط صورها وتتغبّش.
+  // أقصى ما تسمح به بطاقة الرسم، على كلّ قطعة تنزل — لا طلبات أكثر من الخرائط، فلا كلفة (المالك ٣٠ نوفمبر: «الخارطة مش واضحة»).
+  tiles.addEventListener('load-model', (e) => {
+    const aniso = renderer.capabilities.getMaxAnisotropy();
+    (e && e.scene) && e.scene.traverse((o) => { for (const m of (o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [])) if (m.map) { m.map.anisotropy = aniso; m.map.needsUpdate = true; } });
+  });
   tiles.addEventListener('load-error', (e) => {
     const s = String((e && (e.error && e.error.message)) || '');
     if (/40[013]/.test(s)) say(T('المفتاح مرفوض من الخرائط — تأكّد من قيود المفتاح (النطاق وMap Tiles API).', 'The maps key was refused — check its restrictions.'));

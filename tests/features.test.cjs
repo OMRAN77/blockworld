@@ -425,7 +425,10 @@ test('«مدينتك الحقيقيّة»: صور الأرض تنرسم بترش
   const h = read('extras/real3d.html');
   assert.match(h, /tiles\.addEventListener\('load-model'[\s\S]{0,400}m\.map\.anisotropy = aniso/);
   assert.match(h, /renderer\.capabilities\.getMaxAnisotropy\(\)/);
-  assert.match(h, /if \(tiles\) tiles\.errorTarget = 4;/, 'الدقّة نفسها: ما نطلب قطع أكثر من الخرائط (كلفة)');
+  // Google يحاسب على فتحة الخريطة لا على عدد القطع: أدقّ قطعه وقت القيادة بلا كلفة زيادة (v-blockworld-map-detail)
+  assert.match(h, /const FINE = matchMedia\('\(pointer: coarse\)'\)\.matches \? 2 : 1, WIDE = 8;/);
+  assert.match(h, /if \(tiles\) tiles\.errorTarget = FINE;/);
+  assert.match(h, /camGoal\.set\(p\.x - fx \* 12\.5, p\.y \+ 6, p\.z - fz \* 12\.5\);/, 'الكاميرا أعلى شوي');
 });
 
 test('«مدينتك الحقيقيّة»: ضغطة بعيدة عن وسط المدينة تنزّل السيّارة على أقرب شارع للوسط، بين المباني', () => {
@@ -441,7 +444,7 @@ test('«مدينتك الحقيقيّة»: مدن عند Google مبانيها �
   for (const c of ['نيويورك — مانهاتن', 'لندن — وسط المدينة', 'طوكيو — شينجوكو', 'سان فرانسيسكو', 'دبي — المارينا', 'الرياض — العليا']) assert.ok(h.includes(c), c);
   const places = h.slice(h.indexOf('const PLACES = ['), h.indexOf('];', h.indexOf('const PLACES = [')));
   for (const m of places.matchAll(/lat: (-?[\d.]+), lon: (-?[\d.]+), h: (\d+), d: (\d+), az: (\d+)/g)) assert.ok(Math.abs(+m[1]) <= 85 && Math.abs(+m[2]) <= 180 && +m[3] > 100 && +m[4] > 300, 'إحداثيات معقولة');
-  assert.equal([...places.matchAll(/lat: /g)].length, 9);
+  assert.equal([...places.matchAll(/\blat: /g)].length, 9);
 });
 
 test('v-blockworld-sky-high: الطيران بلا سقف ولا يوقف بروحه، وفوق العالم الهواء يخفّ شوي شوي وأسرع كل ما ارتفعت', () => {
@@ -476,4 +479,48 @@ test('v-blockworld-caves: ثلاث كهوف في اليوم متباعدة، و�
   assert.match(adv, /لقيت كنز الكهف!/);
   assert.match(adv, /for \(const cv of caves\)/, 'كل الكهوف على الخريطة');
   assert.match(read('shared/gadgets.js'), /for \(const cv of adv\.caves/, 'وعلى خريطة اليد');
+});
+
+test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجسّمة من OpenStreetMap — نفس الخارطة: المكان والقاعدة والارتفاع من البيانات', async () => {
+  const O = await esm('extras/real3d-osm.js');
+  // الارتفاع: المسجّل أوّلًا، ثمّ الأدوار، ثمّ تقدير من النوع (ثابت لنفس المبنى)
+  assert.deepEqual(O.heightOf({ building: 'yes', height: '828' }), { h: 828, real: true });
+  assert.deepEqual(O.heightOf({ building: 'yes', height: '45,5 m' }), { h: 45.5, real: true });
+  assert.equal(O.heightOf({ building: 'apartments', 'building:levels': '10' }).h, 10 * O.FLOOR_M + 1);
+  const est = O.heightOf({ building: 'house' }, 77); assert.ok(est.real === false && est.h >= 5 && est.h <= 10 && est.h === O.heightOf({ building: 'house' }, 77).h);
+  // ردّ Overpass: طريق وعلاقة، بلا تكرار آخر نقطة، وبلا اللي تحت الأرض
+  const sq = [{ lat: 25, lon: 55 }, { lat: 25, lon: 55.001 }, { lat: 25.001, lon: 55.001 }, { lat: 25.001, lon: 55 }, { lat: 25, lon: 55 }];
+  const got = O.compactBuildings({ elements: [
+    { type: 'way', id: 1, tags: { building: 'yes', height: '30' }, geometry: sq },
+    { type: 'way', id: 2, tags: { building: 'yes', location: 'underground' }, geometry: sq },
+    { type: 'way', id: 3, tags: { highway: 'residential' }, geometry: sq },
+    { type: 'relation', id: 4, tags: { building: 'office', type: 'multipolygon' }, members: [{ type: 'way', role: 'outer', geometry: sq }, { type: 'way', role: 'inner', geometry: sq }] },
+  ] });
+  assert.deepEqual(got.b.map((x) => x.id), [1, 4]); assert.equal(got.b[0].p.length, 4); assert.equal(got.b[0].h, 30);
+  assert.equal(O.compactRoads({ elements: [{ type: 'way', tags: { highway: 'primary', oneway: 'yes' }, nodes: [1, 2], geometry: sq.slice(0, 2) }] }).ways[0].o, 1);
+  // الهندسة: مربّع ١٠×١٠ بارتفاع ٢٠ = ٤ جدران وسطح، والجدران لبرّا، والسطح لفوق
+  const g = O.prism([[0, 0], [10, 0], [10, 10], [0, 10]], 5, 20);
+  assert.equal(g.wall.pos.length, 4 * 4 * 3); assert.equal(g.wall.idx.length, 4 * 6); assert.equal(g.roof.idx.length, 2 * 3);
+  assert.deepEqual(g.wall.nor.slice(0, 3), [0, 0, -1], 'أول جدار (على z=0) وجهه لبرّا');
+  assert.ok(g.roof.pos.every((v, i) => i % 3 !== 1 || v === 25), 'السطح على ارتفاع المبنى فوق أرضه');
+  assert.deepEqual(O.prism([[0, 10], [10, 10], [10, 0], [0, 0]], 5, 20).wall.nor.slice(0, 3), g.wall.nor.slice(0, 3).map((v) => v || 0).length ? [0, 0, -1] : [], 'واتجاه الرسم المعكوس يتصلّح');
+  assert.equal(O.triangulate([[0, 0], [4, 0], [4, 2], [2, 2], [2, 4], [0, 4]]).length, 4 * 3, 'شكل L = ٤ مثلّثات');
+  assert.ok(O.prism([[0, 0], [40, 0], [40, 40], [0, 40]], 0, 828).wall.pos.length === 4 * 4 * 4 * 3, 'فوق ٢٥٠ م يضيق لفوق على أربع درجات');
+  // الجلب: الخادم أوّلًا للشوارع، وإن رفضوه (٤٢٩) فالمتصفّح نفسه؛ والمباني من المتصفّح
+  const calls = [];
+  const f = async (url) => { calls.push(String(url)); if (String(url).includes('api/system')) return { ok: false, status: 502, json: async () => ({ error: 'overpass_unavailable' }) }; return { ok: true, json: async () => ({ elements: [{ type: 'way', tags: { highway: 'primary' }, nodes: [], geometry: sq.slice(0, 2) }] }) }; };
+  const roads = await O.roadsNear(25.079, 55.139, 700, f);
+  assert.equal(roads.ways.length, 1); assert.ok(calls[0].includes('api/system?action=osm') && calls[1] === O.MIRRORS[0], 'الخادم ثمّ المتصفّح مباشرة');
+  assert.equal((await O.buildingsNear(25, 55, 900, async () => ({ ok: true, json: async () => ({ elements: [{ type: 'way', id: 9, tags: { building: 'yes' }, geometry: sq }] }) }))).b.length, 1);
+  assert.equal(await O.overpass('x', async () => ({ ok: false })), null, 'كل الخوادم رفضت: null بلا خطأ');
+  // الوصل في الصفحة
+  const h = read('extras/real3d.html'), bl = read('extras/real3d-build.js'), life = read('extras/real3d-life.js');
+  assert.equal((h.match(/flat: true/g) || []).length, 5, 'مدن الخليج الخمس تنبني مبانيها');
+  assert.match(h, /const build = initBuildings\(\{ THREE, scene, groundAt, toLocal: life\.toLocal, say, T \}\);/);
+  assert.match(h, /if \(typeof build !== 'undefined'\) build\.onPlace\(p\);/);
+  assert.match(h, /ray\.intersectObjects\(\[tiles\.group, build\.group\], true\)\[0\]/, 'السيّارة تصدم في المباني المبنيّة');
+  assert.match(bl, /if \(!p \|\| !p\.flat\) return;/, 'المدن اللي عند Google مبانيها ما ينبني فوقها شي');
+  assert.match(bl, /groundAt\(b\.cx, b\.cz, 1500\)/, 'كل مبنى على الأرض المصوّرة تحته');
+  assert.match(life, /await roadsNear\(p\.lat, p\.lon, radius \|\| 700\)/, 'الزحمة والمشاة: الشوارع بنفس الطريق');
+  assert.ok(!read('sw.js').includes('extras/'), 'صفحات extras تحتاج النت أصلًا (الخرائط): ما تنحفظ للعب بدون نت، فكل تحديث لها يوصل على طول');
 });

@@ -8,6 +8,8 @@ const SIDEWALK_FROM = /^(primary|secondary|tertiary|residential|unclassified)$/;
 const SPEED = { motorway: 27, trunk: 22, primary: 16, secondary: 14, tertiary: 12, residential: 9, unclassified: 9, service: 6, living_street: 5 };
 const N_CARS = 22, N_PEDS = 36, QUARTER = 402.3;
 
+import { roadsNear } from './real3d-osm.js?v=1';
+
 export function initLife(ctx) {
   const { THREE, scene, camera, renderer, getTiles, gl, say, T, $ } = ctx;
   const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
@@ -44,7 +46,7 @@ export function initLife(ctx) {
   async function loadRoads(p, keep, radius) {
     if (!keep) { L.lanes = []; L.walks = []; L.seen = new Set(); }
     L.status = T('يجلب الشوارع…', 'Loading streets…');
-    const r = await fetch('../api/system?action=osm&lat=' + p.lat.toFixed(5) + '&lon=' + p.lon.toFixed(5) + '&r=' + (radius || 700)).then((x) => x.json()).catch(() => null);
+    const r = await roadsNear(p.lat, p.lon, radius || 700).catch(() => null);      // الخادم، وإن رفضته خوادم الخرائط فالمتصفّح نفسه (real3d-osm.js)
     if (!r || !r.ways) { L.status = T('تعذّر جلب الشوارع — الزحمة والمشاة بعد قليل', 'Streets unavailable — try again shortly'); return; }
     for (const w of r.ways) {
       const id = w.t + ':' + w.p[0] + ':' + w.p[w.p.length - 1]; if (L.seen.has(id)) continue; L.seen.add(id); // الجلب الثاني حول سيّارتك يتداخل مع الأوّل

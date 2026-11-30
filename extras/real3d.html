@@ -54,7 +54,8 @@ import { GoogleCloudAuthPlugin } from '3d-tiles-renderer/index.core-plugins.js';
 import { GLTFExtensionsPlugin, ReorientationPlugin, TilesFadePlugin } from '3d-tiles-renderer/index.three-plugins.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { initLife } from './real3d-life.js?v=3';
+import { initLife } from './real3d-life.js?v=4';
+import { initBuildings } from './real3d-build.js?v=1';
 import { initModes } from './real3d-modes.js?v=1';
 
 // لغة التطبيق من ?lang= (بطاقة «تجارب حيّة»)، وإلّا لغة الوثيقة ثمّ المتصفّح
@@ -63,13 +64,13 @@ const T = (a, e) => (AR ? a : e);
 document.documentElement.lang = AR ? 'ar' : 'en'; document.documentElement.dir = AR ? 'rtl' : 'ltr';
 // كلّ مكان: نقطة الهدف، وارتفاع الكاميرا وبعدها عن الهدف بالأمتار، واتّجاهها (درجات من الشمال).
 const PLACES = [
-  { ar: 'دبي — المارينا', en: 'Dubai Marina', lat: 25.0790, lon: 55.1390, h: 380, d: 900, az: 210 },
-  { ar: 'دبي — برج خليفة', en: 'Downtown Dubai', lat: 25.1972, lon: 55.2744, h: 520, d: 1300, az: 230 },
-  { ar: 'أبوظبي — الكورنيش', en: 'Abu Dhabi Corniche', lat: 24.4700, lon: 54.3400, h: 300, d: 900, az: 160 },
-  { ar: 'الرياض — العليا', en: 'Riyadh — Olaya', lat: 24.7113, lon: 46.6744, h: 350, d: 1000, az: 200 },
-  { ar: 'الدوحة — الخليج الغربي', en: 'Doha West Bay', lat: 25.3220, lon: 51.5310, h: 320, d: 950, az: 250 },
-  // مدن عند Google مبانيها مجسّمة (المالك ٣٠ نوفمبر: «مافي اي شي كاني اجوط في الصحراء» — مدن الخليج فوق تجي من Google صورة جوّية
-  // على أرض مسطّحة بلا مباني مجسّمة، حسب صفحة تغطيته وبلاغات المطوّرين؛ هذي تتأكّد منها على جهاز المالك)
+  { ar: 'دبي — المارينا', en: 'Dubai Marina', flat: true, lat: 25.0790, lon: 55.1390, h: 380, d: 900, az: 210 },
+  { ar: 'دبي — برج خليفة', en: 'Downtown Dubai', flat: true, lat: 25.1972, lon: 55.2744, h: 520, d: 1300, az: 230 },
+  { ar: 'أبوظبي — الكورنيش', en: 'Abu Dhabi Corniche', flat: true, lat: 24.4700, lon: 54.3400, h: 300, d: 900, az: 160 },
+  { ar: 'الرياض — العليا', en: 'Riyadh — Olaya', flat: true, lat: 24.7113, lon: 46.6744, h: 350, d: 1000, az: 200 },
+  { ar: 'الدوحة — الخليج الغربي', en: 'Doha West Bay', flat: true, lat: 25.3220, lon: 51.5310, h: 320, d: 950, az: 250 },
+  // مدن الخليج فوق (flat) تجي من Google صورة جوّية على أرض مسطّحة بلا مباني مجسّمة (المالك شافها ٣٠ نوفمبر: «كاني اجوط في الصحراء»)،
+  // فمبانيها تنبني من OpenStreetMap (real3d-build.js). واللي تحت عند Google مبانيها مجسّمة (المالك شاف سان فرانسيسكو).
   { ar: 'نيويورك — مانهاتن', en: 'New York — Manhattan', lat: 40.7075, lon: -74.0113, h: 450, d: 1100, az: 200 },
   { ar: 'لندن — وسط المدينة', en: 'London — the City', lat: 51.5138, lon: -0.0984, h: 350, d: 900, az: 200 },
   { ar: 'طوكيو — شينجوكو', en: 'Tokyo — Shinjuku', lat: 35.6896, lon: 139.6921, h: 450, d: 1100, az: 220 },
@@ -103,6 +104,7 @@ function place(i) {
   if (tiles) { scene.remove(tiles.group); tiles.dispose(); }
   if (typeof DRV !== 'undefined' && DRV.car) { scene.remove(DRV.car); DRV.car = null; $('exitBtn').click(); }
   if (typeof life !== 'undefined') life.onPlace(p);
+  if (typeof build !== 'undefined') build.onPlace(p);
   tiles = new TilesRenderer();
   tiles.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: key, autoRefreshToken: true }));
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
@@ -110,6 +112,12 @@ function place(i) {
   // المكان المختار يصير أصل المشهد ومحور Y عموديًّا عليه — فالكاميرا تُوضع بالأمتار مباشرة.
   tiles.registerPlugin(new ReorientationPlugin({ lat: p.lat * THREE.MathUtils.DEG2RAD, lon: p.lon * THREE.MathUtils.DEG2RAD, recenter: true }));
   tiles.setCamera(camera); tiles.setResolutionFromRenderer(camera, renderer);
+  tiles.errorTarget = WIDE;
+  // القطع الدقيقة توصل أسرع وتبقى في الذاكرة أكثر (الحاسوب بس: ذاكرة الجوّال أقلّ)، عشان ما ترجع مغبّشة وأنت تسوق
+  if (!matchMedia('(pointer: coarse)').matches) {
+    if (tiles.parseQueue) tiles.parseQueue.maxJobs = 10;
+    if (tiles.lruCache && 'maxBytesSize' in tiles.lruCache) { tiles.lruCache.minBytesSize = 0.5e9; tiles.lruCache.maxBytesSize = 0.7e9; }
+  }
   // الأرض تُرى بزاوية مائلة من كاميرا المطاردة (٤ م فوق الطريق): بلا ترشيح الزوايا (anisotropy) تتمطّط صورها وتتغبّش.
   // أقصى ما تسمح به بطاقة الرسم، على كلّ قطعة تنزل — لا طلبات أكثر من الخرائط، فلا كلفة (المالك ٣٠ نوفمبر: «الخارطة مش واضحة»).
   tiles.addEventListener('load-model', (e) => {
@@ -143,6 +151,10 @@ addEventListener('resize', () => {
 /* v-car-drop (المالك: «كيف أنزّل السيّارة»): سيّارات مختبر السيّارات تنزل على أيّ شارع تنقره وتُساق بالأسهم.
    الارتفاع من شعاع نازل على المدينة المصوَّرة في كلّ إطار، والاصطدام شعاع أماميّ على ارتفاع متر — بلا بيانات طرق.
    صوت المحرّك مولَّد بالكود (WebAudio) ويتبع السرعة؛ F يقلب اتّجاه المجسّم إن وُلِّد مقلوبًا. */
+// الدقّة (المالك ٣٠ نوفمبر: «مش جيد عدلها هذ مش بالمجان»): Google يحاسب على فتحة الخريطة (root tile request، جلسة ٣ ساعات)
+// لا على عدد القطع، فأدقّ قطعه بلا كلفة زيادة. errorTarget أصغر = قطع أدقّ: ١ وقت القيادة على الحاسوب، ٢ على الجوّال
+// (ذاكرته أقلّ)، و٨ في المنظر من فوق (كان ٤ و٢٠).
+const FINE = matchMedia('(pointer: coarse)').matches ? 2 : 1, WIDE = 8;
 const DRV = { cars: [], pick: null, car: null, speed: 0, heading: 0, flip: 0, keys: new Set(), placing: false };
 const gl = new GLTFLoader(); const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -204,13 +216,15 @@ renderer.domElement.addEventListener('click', (e) => {
   controls.enabled = false; $('exitBtn').style.display = ''; $('raceBtn').style.display = ''; $('chaseBtn').style.display = '';
   if (START_MODE === 'chase' && !modes.state.mode) setTimeout(() => modes.startChase(), 2500); // الشوارع حول السيّارة تُجلب أوّلًا $('speedo').style.display = 'block';
   engineOn();
-  if (tiles) tiles.errorTarget = 4; // دقّة أعلى على مستوى الشارع وقت القيادة
+  if (tiles) tiles.errorTarget = FINE; // أدقّ ما عند Google على مستوى الشارع وقت القيادة
   life.nearPlayer(DRV.car.position);
   say(snapped ? T('نزّلنا سيّارتك في وسط المدينة بين المباني', 'Your car is in the city centre') : ''); $('hint').textContent = T('W/↑ تقدّم · S/↓ رجوع وفرامل · A D/← → دوران · F اقلب اتّجاه السيّارة', 'W/↑ go · S/↓ brake/reverse · A D/← → steer · F flip car');
 });
 $('dropBtn').onclick = openGarage;
 // v-city-life: الزحمة والمشاة وسباق الدراج والطقس بالأمر (inspire/real3d-life.js)
 const life = initLife({ THREE, scene, camera, renderer, getTiles: () => tiles, gl, say, T, $ });
+// v-blockworld-city-3d: مباني مدن الخليج مجسّمة من OpenStreetMap فوق الأرض المصوّرة (real3d-build.js)
+const build = initBuildings({ THREE, scene, groundAt, toLocal: life.toLocal, say, T });
 $('cmd').placeholder = T('اكتب للمدينة: ليل · غروب · مطر · ثلج · غبار · ضباب · نهار', 'Tell the city: night · sunset · rain · snow · dust · fog · day');
 $('cmd').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { if (life.weather($('cmd').value)) $('cmd').value = ''; } });
 $('cmd').addEventListener('keyup', (e) => e.stopPropagation());
@@ -251,7 +265,7 @@ $('aiBtn').onclick = async () => {
   } finally { $('aiBtn').disabled = false; }
 };
 $('exitBtn').onclick = () => {
-  if (tiles) tiles.errorTarget = 20;
+  if (tiles) tiles.errorTarget = WIDE;
   modes.stop();
   controls.enabled = true; $('exitBtn').style.display = 'none'; $('raceBtn').style.display = 'none'; $('chaseBtn').style.display = 'none'; $('speedo').style.display = 'none'; engineOff();
   $('hint').textContent = T('اسحب للدوران · العجلة أو إصبعين للتقريب', 'Drag to orbit · wheel or pinch to zoom');
@@ -276,7 +290,7 @@ function driveTick() {
   if (Math.abs(DRV.speed) > 0.1) {
     const dir = new THREE.Vector3(fx, 0, fz).multiplyScalar(Math.sign(DRV.speed));
     ray.set(new THREE.Vector3(p.x, p.y + 1.2, p.z), dir); ray.far = Math.abs(DRV.speed) * dt + 3;
-    const hit = tiles && ray.intersectObject(tiles.group, true)[0];
+    const hit = tiles && ray.intersectObjects([tiles.group, build.group], true)[0];          // المدينة المصوّرة والمباني المبنيّة
     if (hit && Math.abs(hit.face ? hit.face.normal.y : 0) < 0.6) DRV.speed = 0;
   }
   const nx = p.x + fx * DRV.speed * dt, nz = p.z + fz * DRV.speed * dt;
@@ -284,9 +298,9 @@ function driveTick() {
   if (gy == null || gy - p.y < 1.5) { p.x = nx; p.z = nz; if (gy != null) p.y += (gy - p.y) * Math.min(1, dt * 10); } else DRV.speed = 0;
   DRV.car.rotation.y = DRV.heading + DRV.flip;
   // كاميرا المطاردة خلف السيّارة
-  camGoal.set(p.x - fx * 11, p.y + 4.2, p.z - fz * 11);
+  camGoal.set(p.x - fx * 12.5, p.y + 6, p.z - fz * 12.5);          // أعلى شوي: الطريق ما ينشاف بزاوية حادّة تمطّط صورته
   camera.position.lerp(camGoal, Math.min(1, dt * 4));
-  look.set(p.x + fx * 6, p.y + 1.2, p.z + fz * 6); camera.lookAt(look);
+  look.set(p.x + fx * 9, p.y + 1.4, p.z + fz * 9); camera.lookAt(look);
   $('speedo').textContent = Math.round(Math.abs(DRV.speed) * 3.6) + ' km/h';
   engineSet(Math.abs(DRV.speed) / 44, gas);
 }
@@ -331,8 +345,9 @@ function diag() {
 renderer.setAnimationLoop(() => {
   if (controls.enabled) controls.update();
   driveTick();
-  { const st = life.state.status || ''; const el = $('lifeStat'); if (el.textContent !== st) { el.textContent = st; el.style.display = st ? 'block' : 'none'; if (st) placeLifeStat(); } }
-  { const n = performance.now(), dt = Math.min(0.05, (n - (life.__t || n)) / 1000); life.tick(dt, DRV); modes.tick(dt); life.__t = n; }
+  { const st = [life.state.status, build.state.status].filter(Boolean).join(' · '); const el = $('lifeStat'); if (el.textContent !== st) { el.textContent = st; el.style.display = st ? 'block' : 'none'; if (st) placeLifeStat(); } }
+  { const n = performance.now(), dt = Math.min(0.05, (n - (life.__t || n)) / 1000); life.tick(dt, DRV); modes.tick(dt); life.__t = n;
+    const driving = DRV.car && !controls.enabled; build.tick(dt, driving ? DRV.car.position : null); if (driving && (build.__n = (build.__n || 0) + dt) > 2) { build.__n = 0; build.near(DRV.car.position); } }
   camera.updateMatrixWorld();
   if (tiles) {
     tiles.update();

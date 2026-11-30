@@ -65,6 +65,10 @@
   .me-card .pic { width: 52px; height: 52px; border-radius: 10px; overflow: hidden; border: 2px solid #f6d27a; background: #0c1017; display: grid; place-items: center; flex: none; }
   .me-card .pic img, .me-card .pic svg { width: 52px; height: 62px; object-fit: cover; object-position: top; }
   .me-card small { display: block; font-size: 12px; opacity: .9; } .me-card b { display: block; font-size: 17px; font-weight: 700; } .me-card i { display: block; font-style: normal; font-size: 11.5px; opacity: .85; }
+  /* the two pages brought over from تطبيق عمران: the real city (real 3D buildings) and the cars made in the car lab */
+  .extras { position: absolute; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 8px; }
+  .extras a { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 12px; color: #fff; text-decoration: none; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+  .extras a i { font-style: normal; font-size: 19px; }
   #menu .offline { position: absolute; z-index: 5; top: calc(max(14px, env(safe-area-inset-top)) + 72px); right: max(16px, env(safe-area-inset-right)); margin: 0; max-width: 46vw; padding: 3px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.5; font-weight: 700; color: #c9ffd1; background: rgba(6, 30, 18, .55); }
   #menu .offline[hidden] { display: none; }
   .who { box-sizing: border-box; position: absolute; z-index: 5; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px); width: min(330px, 34vw); padding: 8px 12px 10px; border-radius: 14px; }
@@ -115,10 +119,12 @@
     .who { bottom: 56px; padding: 5px 8px 6px; width: min(260px, 31vw); } .who h2 { font-size: 12.5px; margin-bottom: 3px; } .strip button { width: 48px; font-size: 9px; } .strip img, .strip svg { width: 40px; height: 44px; } .strip span { max-width: 44px; }
     .bar { gap: 6px; } .bar button { min-height: 36px; padding: 0 11px; font-size: 13px; } .bar button svg { width: 17px; height: 17px; }
     .play-now { min-height: 54px; min-width: 0; padding: 0 26px; font-size: 22px; } .play-now small { font-size: 10.5px; }
+    .extras { gap: 5px; } .extras a { min-height: 32px; padding: 0 10px; font-size: 12px; } .extras a i { font-size: 15px; }
   }
   @media (orientation: portrait) {
     .card { --w: 58vw !important; --lx: 50% !important; --ly: 50% !important; } .card.kawkab { left: 30%; top: 25%; } .card.waha { left: 72%; top: 31%; } .card.barari { left: 36%; top: 39%; } .card.dhalam { left: 70%; top: 46%; } .card.dino { left: 32%; top: 50%; --ly: 30% !important; }
     .top { left: 12px; right: 12px; flex-wrap: wrap; justify-content: space-between; } .brand h1 { font-size: 22px; }
+    .extras { top: auto; bottom: 252px; left: 12px; flex-direction: row; }
     #menu .offline { top: 128px; max-width: none; left: 12px; }
     .who { left: 12px; right: 12px; width: auto; bottom: 186px; } .bar { left: 12px; right: 12px; bottom: 84px; justify-content: center; flex-wrap: wrap; row-gap: 8px; } .bar button { min-height: 40px; font-size: 14px; padding: 0 12px; }
     .play-now { left: 12px; right: 12px; min-width: 0; min-height: 60px; }
@@ -147,6 +153,10 @@
     <div class="brand glass"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30 L24 14" stroke="#7a4a22" stroke-width="5" stroke-linecap="round"/><path d="M14 8 Q26 6 34 16 Q27 13 22 14 Q20 12 14 8z" fill="#cfd6df" stroke="#59616c" stroke-width="1.5"/></svg><h1>عالم المكعبات</h1></div>
     <button type="button" class="me-card glass" data-go="who" aria-label="الملف الشخصي: غيّر شخصيتك"><span class="pic" aria-hidden="true"></span><span><small>الملف الشخصي</small><b class="pn">لاعب</b><i class="nm">المستكشف</i></span></button>
   </header>
+  <nav class="extras" aria-label="من تطبيق عمران">
+    <a class="glass" href="./extras/real3d.html"><i aria-hidden="true">🌍</i>مدينتك الحقيقيّة</a>
+    <a class="glass" href="./extras/car-lab.html"><i aria-hidden="true">🚗</i>مختبر السيّارات</a>
+  </nav>
   <p class="offline" hidden></p>
   <div class="sheet" hidden role="dialog" aria-label="الإعدادات">
     <div class="box">

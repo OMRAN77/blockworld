@@ -298,3 +298,30 @@ test('الصفحة الأولى بشكل صورة المالك: خريطة ال�
   assert.ok(sheet && /data-rule="diff"/.test(sheet[0]) && /<div class="join">/.test(sheet[0]) && /class="guide"/.test(sheet[0]), 'الإعدادات فيها الصعوبة والانضمام لغرفة و«عالمك اللانهائي المتجدد»');
   assert.match(html, /\.who \{ box-sizing: border-box;/, 'عرض «العب كـ:» محسوب عشان ما يغطي وسط جزيرة الظلام');
 });
+
+test('من تطبيق عمران: «مدينتك الحقيقيّة» و«مختبر السيّارات» في اللعبة، والخادم يعطي المفتاح والطرق والسيّارات المصنوعة بس', async () => {
+  const sys = require('../api/system.js');
+  const call = async (query, method = 'GET', deps) => { const out = { code: 0, body: null, headers: {} }; const res = { setHeader: (k, v) => { out.headers[k] = v; }, status: (c) => { out.code = c; return res; }, json: (b) => { out.body = b; return res; } }; await sys({ method, query }, res, deps); return out; };
+  const was = process.env.GOOGLE_MAPS_KEY;
+  delete process.env.GOOGLE_MAPS_KEY;
+  assert.equal((await call({ action: 'maps-key' })).code, 503, 'بدون مفتاح: «no-key»');
+  process.env.GOOGLE_MAPS_KEY = 'test-key';
+  assert.deepEqual((await call({ action: 'maps-key' })).body, { key: 'test-key' });
+  if (was === undefined) delete process.env.GOOGLE_MAPS_KEY; else process.env.GOOGLE_MAPS_KEY = was;
+  const fakeFetch = async () => ({ ok: true, json: async () => ({ elements: [{ type: 'way', tags: { highway: 'residential' }, nodes: [1, 2], geometry: [{ lat: 25.1, lon: 55.2 }, { lat: 25.10001, lon: 55.20002 }] }] }) });
+  const roads = await call({ action: 'osm', lat: '25.1', lon: '55.2' }, 'GET', { fetch: fakeFetch });
+  assert.equal(roads.code, 200); assert.equal(roads.body.ways[0].t, 'residential');
+  assert.equal((await call({ action: 'osm', lat: 'x', lon: '1' })).code, 400);
+  const kv = { kvGetRaw: async () => JSON.stringify([{ id: 'a', glb: 'https://x/a.glb', image: 'https://x/a.jpg', desc: 'جيب' }, { id: 'bad', glb: 'javascript:alert(1)' }]) };
+  const list = await call({ action: 'car3d', list: '1' }, 'GET', { kv });
+  assert.deepEqual(list.body.cars.map((c) => c.id), ['a'], 'السيّارات المصنوعة، وما فيه رابط https ينشال');
+  const make = await call({ action: 'car3d' }, 'POST', { kv });
+  assert.equal(make.code, 403, 'صنع سيّارة (مدفوع) يبقى في تطبيق عمران');
+  for (const f of ['extras/real3d.html', 'extras/real3d-life.js', 'extras/real3d-modes.js', 'extras/car-lab.html']) assert.ok(read(f).length > 1000, f);
+  assert.match(read('extras/real3d.html'), /#aiBtn,#aiShare\{display:none!important\}/, 'التصوير بالذكاء الاصطناعي (مدفوع، دخول المالك) مخفي');
+  assert.match(read('extras/car-lab.html'), /#presets,#desc,#go,#login\{display:none!important\}/, 'صنع سيّارة جديدة مخفي');
+  const html = read('index.html');
+  assert.match(html, /href="\.\/extras\/real3d\.html"[^>]*>.*مدينتك الحقيقيّة/);
+  assert.match(html, /href="\.\/extras\/car-lab\.html"[^>]*>.*مختبر السيّارات/);
+  assert.match(read('vercel.json'), /"api\/system\.js": \{\s*"maxDuration": 60/, 'الطرق من Overpass تاخذ لين 28 ثانية');
+});

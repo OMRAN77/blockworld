@@ -435,3 +435,11 @@ test('«مدينتك الحقيقيّة»: ضغطة بعيدة عن وسط ال�
   assert.match(h, /DRV\.heading = laneHeading != null \? laneHeading : Math\.atan2\(f\.x, f\.z\);/, 'ووجهها مع الشارع');
   assert.match(h, /say\(snapped \? T\('نزّلنا سيّارتك في وسط المدينة بين المباني'/, 'ويقول للاعب');
 });
+
+test('«مدينتك الحقيقيّة»: مدن عند Google مبانيها مجسّمة (نيويورك، لندن، طوكيو، سان فرانسيسكو) جنب مدن الخليج', () => {
+  const h = read('extras/real3d.html');
+  for (const c of ['نيويورك — مانهاتن', 'لندن — وسط المدينة', 'طوكيو — شينجوكو', 'سان فرانسيسكو', 'دبي — المارينا', 'الرياض — العليا']) assert.ok(h.includes(c), c);
+  const places = h.slice(h.indexOf('const PLACES = ['), h.indexOf('];', h.indexOf('const PLACES = [')));
+  for (const m of places.matchAll(/lat: (-?[\d.]+), lon: (-?[\d.]+), h: (\d+), d: (\d+), az: (\d+)/g)) assert.ok(Math.abs(+m[1]) <= 85 && Math.abs(+m[2]) <= 180 && +m[3] > 100 && +m[4] > 300, 'إحداثيات معقولة');
+  assert.equal([...places.matchAll(/lat: /g)].length, 9);
+});

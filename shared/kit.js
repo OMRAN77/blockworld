@@ -29,7 +29,7 @@ const nameOfColor = Object.fromEntries(COLORS.map(([k, n]) => [k, n]));
 export const K = { GOLD: 140, DIAMOND: 141, GLASS: 142, WATER: 150, FIRE: 151, CHEST: 170, TABLE: 171, TORCH: 172, DOOR: 173, DOOR_TOP: 174, DOOR_OPEN: 175, DOOR_OPEN_TOP: 176, ROCK_COAL: 177, ROCK_GOLD: 178, ROCK_DIAMOND: 179, MEAT: 200, FUR: 201, FEATHER: 202, CHICKEN: 203, FISH: 204, SHRIMP: 205, COAL: 206, PEARL: 207, SEAWEED: 208, SEEDS: 209, FURCOAT: 228, ORE: 230, GEM: 231, DATES: 232, WOOL: 233, WHEAT: 234, BREAD: 235, EMERALD: 236, RUBY: 237, AMETHYST: 238,
   CROP0: 180, CROP1: 181, CROP2: 182, CROP3: 183, ROCK_EMERALD: 184, ROCK_RUBY: 185, ROCK_AMETHYST: 186, EMERALD_BLOCK: 187, RUBY_BLOCK: 188, AMETHYST_BLOCK: 189, LUCKY: 190, PORTAL_FRAME: 191, PORTAL: 192, FARMLAND: 193, CARROT0: 194, POTATO0: 143, FURNACE: 147,
   IRON: 260, APPLE: 276, STEAK: 277, GOLDEN_APPLE: 278, CARROT: 279, POTATO: 280, BAKED_POTATO: 281, COOKED_FISH: 282, BUCKET: 283, BUCKET_WATER: 284, BUCKET_MILK: 285,
-  SHEARS: 286, LEAD: 287, SADDLE: 288, COMPASS: 289, CLOCK: 290, BOW: 291, ARROW: 292, PEARL_JUMP: 293, FLINT: 294, BOOK: 295, NAME_TAG: 296, SPYGLASS: 297, SHIELD: 274, WINGS: 275, CAR_ROVER: 298, CAR_BUGGY: 299, CAR_JEEP: 300, CAR_DINO: 301, CAR_GHOST: 302, CAR_SPORT: 303,
+  SHEARS: 286, LEAD: 287, SADDLE: 288, COMPASS: 289, CLOCK: 290, BOW: 291, ARROW: 292, PEARL_JUMP: 293, FLINT: 294, BOOK: 295, NAME_TAG: 296, SPYGLASS: 297, SHIELD: 274, WINGS: 275, CAR_ROVER: 298, CAR_BUGGY: 299, CAR_JEEP: 300, CAR_DINO: 301, CAR_GHOST: 302, CAR_SPORT: 303, PISTOL: 304, BLASTER: 305, CELLS: 306, GRENADE: 307,
   ROD: 247, CAN: 248, BOAT: 249, HAMOUR: 250, SAFI: 251, KANAD: 252, SHERI: 253, GOLDFISH: 254, SHELL: 255 };
 /** Block definitions, in the same shape the worlds use (see voxel.js). Blocks live under 200 (the world stores a byte); 200 and up are carried things. */
 export const KIT_BLOCKS = {};
@@ -162,6 +162,12 @@ car(K.CAR_DINO, 'dino', 'متتبع الديناصورات', '#8a7a5a', 'dino');
 car(K.CAR_GHOST, 'ghost', 'عربة الأشباح القوطية', '#2a2030', 'dhalam');
 car(K.CAR_SPORT, 'sport', 'لمسة ذهبية', '#f0bd3f', null);
 gadget(K.SPYGLASS, 'spyglass', 'منظار', 'spyglass', '#c9a35a', { use: 'zoom', model: 'spyglass', tier: '#c9a35a' });
+// the crystal guns (the owner's choice, 30 November): beams of light, our own designs; shared/blaster.js fires them.
+// They strike creatures only, never another player. The cells are their ammunition, the grenade is thrown with G or E.
+gear(K.PISTOL, 'light-pistol', 'مسدس الضوء', 'pistol', '#7fe6f5', { gun: 'pistol', model: 'pistol', tier: '#7fe6f5' });
+gear(K.BLASTER, 'crystal-blaster', 'رشّاش بلّوري', 'blaster', '#c08aff', { gun: 'rifle', model: 'rifle', tier: '#c08aff' });
+gear(K.CELLS, 'energy-cells', 'خلايا طاقة', 'cells', '#5ff0ff', { tool: false, n: 32, ammo: true });
+gear(K.GRENADE, 'crystal-grenade', 'قنبلة بلّورية', 'grenade', '#9fe8ff', { tool: false, n: 4, grenade: true });
 // the iron tier and the tools that were missing: each tool digs fast only what it is for (dig: what kind of block)
 const IRONC = '#c9ced6';
 gear(261, 'sword-iron', 'سيف حديد', 'sword', IRONC, { weapon: 6, model: 'sword', tier: IRONC });
@@ -419,6 +425,10 @@ function svgIcon([shape, hex, extra]) {
   else if (shape === 'potato') body = `<ellipse cx="16" cy="17" rx="11" ry="8" fill="${hex}" stroke="${line}" stroke-width=".8"/><circle cx="11" cy="15" r="1" fill="#6a4a2a"/><circle cx="18" cy="13" r="1" fill="#6a4a2a"/><circle cx="20" cy="20" r="1" fill="#6a4a2a"/>`;
   else if (shape === 'ingot') body = `<path d="M4 20l6-8h16l2 8z" fill="${hex}" stroke="${line}" stroke-width=".8"/><path d="M4 20h24v4H4z" fill="${shadeHex(hex, 0.7)}" stroke="${line}" stroke-width=".8"/><path d="M11 14h12" stroke="#fff" stroke-opacity=".7" stroke-width="1.400"/>`;
   else if (shape === 'arrow') body = `<path d="M5 27L25 7" stroke="${hex}" stroke-width="2"/><path d="M25 7l-6 1 5 5z" fill="#c9ced6" stroke="${line}" stroke-width=".7"/><path d="M5 27l1-6M5 27l6-1M8 24l1-5M8 24l5-1" stroke="#eef0f2" stroke-width="1.600"/>`;
+  else if (shape === 'pistol') body = `<path d="M5 10h20v6H13l-1 10H6l2-10H5z" fill="#3a4250" stroke="${line}" stroke-width=".8"/><path d="M8 12h16v2H8z" fill="${hex}"/><path d="M25 11h3v4h-3z" fill="${hex}"/>`;
+  else if (shape === 'blaster') body = `<path d="M3 11h22v5H15l-2 3h-3l1-3H8l-2 6H3z" fill="#3a4250" stroke="${line}" stroke-width=".8"/><path d="M25 12h4v3h-4zM6 12.500h17v1.500H6z" fill="${hex}"/><path d="M15 16h4l-1 9h-3z" fill="${hex}" stroke="${line}" stroke-width=".7"/>`;
+  else if (shape === 'cells') body = `<rect x="6" y="8" width="8" height="18" rx="2" fill="${hex}" stroke="${line}" stroke-width=".8"/><rect x="18" y="8" width="8" height="18" rx="2" fill="${hex}" stroke="${line}" stroke-width=".8"/><path d="M8 6h4v2H8zM20 6h4v2h-4z" fill="#c9ced6"/><path d="M10 12l-1.500 5h3L10 22M22 12l-1.500 5h3L22 22" fill="none" stroke="#fff" stroke-width="1.200"/>`;
+  else if (shape === 'grenade') body = `<path d="M16 7l8 5v9l-8 5-8-5v-9z" fill="${hex}" stroke="${line}" stroke-width=".8"/><path d="M8 12l8 5 8-5M16 17v9" fill="none" stroke="rgba(0,0,0,.25)" stroke-width=".8"/><path d="M14 4h4v3h-4z" fill="#5a6068"/><path d="M18 5c3-1 5 0 5 2" fill="none" stroke="#c9ced6" stroke-width="1.300"/>`;
   else if (shape === 'bow') body = `<path d="M8 4c12 4 16 12 20 24" fill="none" stroke="${hex}" stroke-width="3" stroke-linecap="round"/><path d="M8 4l20 24" stroke="#e8e0d0" stroke-width="1"/>`;
   else if (shape === 'bucket') body = `<path d="M7 11h18l-3 16H10z" fill="#9aa0a8" stroke="${line}" stroke-width=".8"/><path d="M8 11h16v3H8z" fill="${hex}"/><path d="M7 11c0-6 18-6 18 0" fill="none" stroke="${line}" stroke-width="1.400"/>`;
   else if (shape === 'shears') body = `<path d="M9 23l13-15M23 23L10 8" stroke="${hex}" stroke-width="2.600" stroke-linecap="round"/><circle cx="8" cy="25" r="3.200" fill="none" stroke="#c33d2e" stroke-width="2"/><circle cx="24" cy="25" r="3.200" fill="none" stroke="#c33d2e" stroke-width="2"/>`;

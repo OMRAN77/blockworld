@@ -123,7 +123,7 @@ export function createLife(o) {
     if (!got.length) return;
     const first = food && !st.gotFood;
     if (food) st.gotFood = true;
-    play.notice('حصلت: ' + got.join('، ') + '.' + (packed ? ' اللي ما له مكان تحت راح حقيبتك (E).' : '') + (first ? ' عشان تاكل: اختر الأكل واضغط زر البناء.' : ''), false, first || packed ? 6000 : 3200);
+    play.notice('حصلت: ' + got.join('، ') + '.' + (packed ? ' اللي ما له مكان تحت راح حقيبتك (Tab).' : '') + (first ? ' عشان تاكل: اختر الأكل واضغط زر البناء.' : ''), false, first || packed ? 6000 : 3200);
   }
   /** The selected item was used (the place button on something that is not a block). */
   function use(item) {
@@ -290,7 +290,7 @@ export function createLife(o) {
     atkCool -= dt;
     aimed = st.modal ? null : findAimed();
     st.noDig = !!aimed;                                   // a creature under the crosshair is struck instead of the block behind it
-    if (aimed && play.input.dig && atkCool <= 0) { atkCool = 0.4; strike(aimed); }
+    if (aimed && play.input.dig && atkCool <= 0 && !st.armed) { atkCool = 0.4; strike(aimed); }      // a gun in the hand fires instead (shared/blaster.js)
     // everyone a monster may go for: this player, and in a shared game the others
     const others = share.mode === 'host' && share.players ? share.players() : [];
     for (let i = ents.length - 1; i >= 0; i--) {

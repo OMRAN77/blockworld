@@ -96,6 +96,10 @@ export function createSound() {
     dig() { noise(0.1, { f: r(1500, 2300), f2: 500, q: 1.2, gain: 0.34 }); noise(0.07, { type: 'lowpass', f: 700, f2: 160, gain: 0.3 }); tone(0.09, { type: 'triangle', f: r(180, 230), f2: 85, gain: 0.26 }); },
     /** A swing that meets nothing. */
     swing() { noise(0.16, { f: 500, f2: 1500, q: 1.1, gain: 0.13 }); },
+    // the crystal guns (shared/blaster.js): a short falling zap, a dull boom, the click of fresh cells
+    zap(big) { tone(big ? 0.09 : 0.12, { type: 'square', f: big ? 1200 : 1500, f2: big ? 300 : 420, gain: big ? 0.07 : 0.09 }); noise(0.05, { f: 3000, f2: 1200, q: 0.8, gain: 0.06 }); },
+    boom() { noise(0.6, { type: 'lowpass', f: 900, f2: 60, gain: 0.55 }); tone(0.35, { type: 'sine', f: 120, f2: 40, gain: 0.3 }); },
+    clip() { tone(0.04, { type: 'triangle', f: 900, f2: 700, gain: 0.1 }); tone(0.05, { type: 'triangle', f: 600, f2: 820, gain: 0.1, when: 0.12 }); },
     brk() { noise(0.24, { type: 'lowpass', f: 1700, f2: 160, gain: 0.42 }); noise(0.14, { f: 2800, f2: 800, q: 1.1, gain: 0.2, when: 0.02 }); tone(0.14, { type: 'triangle', f: 150, f2: 60, gain: 0.26 }); },
     place() { tone(0.07, { type: 'triangle', f: 250, f2: 150, gain: 0.2 }); noise(0.05, { type: 'lowpass', f: 950, f2: 300, gain: 0.16 }); },
     jump() { noise(0.1, { f: 380, f2: 780, q: 0.8, gain: 0.08 }); },

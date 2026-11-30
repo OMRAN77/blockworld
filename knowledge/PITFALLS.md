@@ -2,6 +2,7 @@
 
 كلّ بند هنا وقع فعليًّا وكلّف وقتًا. اقرأه قبل أيّ فحص في المتصفّح.
 
+- **المتصفّح بلا شاشة (probe) ما يمشّي اللعبة بروحه:** `state.time` واقف و`onTick` ما ينادى، واللقطة صورة قديمة من الـcanvas. الحل: `window.__play.advance(1/60)` بعدد الإطارات (مثل `__sim` في playtest)، و`window.__play.capture(cb)` قبل كل لقطة عشان ترسم الحين. بدونها حسبنا الأسلحة خربانة وهي شغّالة. (v-blockworld-guns)
 - **`data-for` في الصفحة الأولى محجوز للإعدادات:** `showRules()` في `index.html` تكتب نصّ الشرح في كل عنصر فيه `[data-for]`، فلوحات الصالة الصغيرة انمسح محتواها (وطاح خطأ `null`). اللوحات صارت `data-panel`. (v-blockworld-lobby2)
 - **`context.setOffline(true)` في Playwright يقطع WebRTC بعد:** صفحتان بدون نت ما تتّصلان حتى على الجهاز نفسه (بقيت `connecting`)، والجوال الحقيقي على واي فاي بدون نت عنده شبكته المحلّيّة. فحص «غرفة بدون نت» (`tools/offlinetest.cjs`) يقطع الموقع من الخادم نفسه (`siteDown`) ويرجّع المتصفّح «متّصل» قبل الاتصال. (v-blockworld-offline)
 - **`waitForFunction` يعدّ الـPromise قيمة صادقة:** `waitForFunction(() => caches.match(x).then(Boolean))` رجع على طول والملفات 9 من 165، فقطعنا النت قبل ما تنحفظ اللعبة. اسأل في حلقة بـ`evaluate(async …)`. (v-blockworld-offline)

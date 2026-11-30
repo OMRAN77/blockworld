@@ -74,6 +74,11 @@ export const RECIPES = [
   { out: K.CLOCK, n: 1, needs: [[K.GOLD, 1], [K.COAL, 1]], table: true },
   { out: K.BOW, n: 1, needs: [['wood', 3], [K.FUR, 1]], table: true },
   { out: K.ARROW, n: 4, needs: [['wood', 1], [K.FEATHER, 1], ['stone', 1]] },
+  // the crystal guns (shared/blaster.js): made at the table from what a cave gives
+  { out: K.PISTOL, n: 1, needs: [[K.GLASS, 2], [K.GOLD, 1], ['stone', 3]], table: true },
+  { out: K.BLASTER, n: 1, needs: [[K.GLASS, 4], [K.GOLD, 2], [K.DIAMOND, 1]], table: true },
+  { out: K.CELLS, n: 16, needs: [[K.GLASS, 1], ['stone', 2]], table: true },
+  { out: K.GRENADE, n: 2, needs: [[K.GLASS, 1], ['stone', 2], [K.COAL, 1]], table: true },
   { out: K.PEARL_JUMP, n: 2, needs: [[K.PEARL, 1], [K.AMETHYST, 1]], table: true },
   { out: K.FLINT, n: 1, needs: [[K.IRON, 1], ['stone', 1]] },
   { out: K.BOOK, n: 1, needs: [[K.FUR, 1], [K.WHEAT, 3]] },

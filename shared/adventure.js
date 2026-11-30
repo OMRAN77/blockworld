@@ -1,6 +1,6 @@
 // The adventure: quests the player can read, secrets the player has to stumble on, a treasure that lies
 // somewhere new every day, outfits earned by all three, a trader to barter with, and the player's own
-// figure seen from behind (V). The bag shows its page (المهام) and its trade page.
+// figure seen from behind (H). The bag shows its page (المهام) and its trade page.
 //
 //   const adv = createAdventure({ play, kit, craft, camera, world: 'kawkab' });
 //   adv.page()            HTML of the quests page;  adv.drawn(el) after it is in the document;  adv.click(target)

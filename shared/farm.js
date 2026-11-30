@@ -175,7 +175,7 @@ export function createFarm({ play, kit, world }) {
   }
   drawBeams();
   function mark() {
-    if (marks.length >= 9) { play.notice('عندك 9 علامات. امسح وحدة من صفحة المهام (E) قبل.', false, 3200); return true; }
+    if (marks.length >= 9) { play.notice('عندك 9 علامات. امسح وحدة من صفحة المهام (Tab) قبل.', false, 3200); return true; }
     const used = new Set(marks.map((m) => m.n)); let n = 1; while (used.has(n)) n++;
     marks.push({ n, x: Math.floor(st.pos.x), y: Math.floor(st.pos.y), z: Math.floor(st.pos.z), c: MARK_COLORS[(n - 1) % MARK_COLORS.length] });
     keepMarks(); drawBeams();

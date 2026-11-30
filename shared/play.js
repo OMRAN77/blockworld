@@ -9,7 +9,7 @@
 //     isLiquid(id), pickable(id), canBreak(id, x, y, z), canPlace(x, y, z, id), hardness(id), dropOf(id),
 //     heightOf(id),                                   // collision height of a block, 0..1 (half blocks, beds); default 1
 //     onUse(item, slot),                              // the place button on an item with `use` (food, clothing)
-//     onBag(), onMenu(), onFly(on),                   // E was pressed; Q was pressed; flying was switched on or off
+//     onBag(), onMenu(), onFly(on),                   // Tab was pressed; Q was pressed; flying was switched on or off
 //     onTarget(hit | null), onBreak(hit), onPlace(x, y, z, id), onInventory(slots, sel),
 //     onFrame(state, dt), render(), setPixelRatio(pr),
 //     stage,                                          // createStage() result: lets the loop pace itself on the GPU and
@@ -32,11 +32,16 @@ export const isFree = (s) => !s || !!s.empty || (!s.tool && !s.use && !(s.n > 0)
 const LOOK = { slow: 0.65, normal: 1, fast: 1.5 };
 const FEEDBACK_API = '/api/feedback';      // this game's own list of notes and bug reports (see api/feedback.js)
 // The keyboard: every action has a key the player may change (the pause menu does it). Arrows always walk too.
-export const KEY_ACTIONS = [['fwd', 'قدّام'], ['back', 'ورا'], ['left', 'يسار'], ['right', 'يمين'], ['jump', 'قفز وسباحة'], ['run', 'ركض'], ['bag', 'الحقيبة'], ['menu', 'الوقت والجو'], ['view', 'المنظور من ورا'], ['place', 'بناء (بديل الزر الأيمن)'], ['mute', 'كتم الصوت']];
-const KEYS0 = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ControlLeft', bag: 'KeyE', menu: 'KeyQ', view: 'KeyV', place: 'KeyF', mute: 'KeyM' };
+// The owner's list (30 November): Shift runs, C (or Ctrl) crouches and slides, F rides, gets down and works doors and chests,
+// R reloads, G (or E) throws a grenade, V (or a side button of the mouse) is a close blow; the bag moved to Tab, the view to H.
+export const KEY_ACTIONS = [['fwd', 'قدّام'], ['back', 'ورا'], ['left', 'يسار'], ['right', 'يمين'], ['jump', 'قفز وسباحة'], ['run', 'ركض سريع'], ['crouch', 'انحناء وانزلاق'], ['use', 'ركوب ونزول وتفاعل'], ['reload', 'تعبئة الذخيرة'], ['throw', 'رمي قنبلة'], ['melee', 'ضربة قريبة'], ['bag', 'الحقيبة'], ['menu', 'الوقت والجو'], ['view', 'المنظور من ورا'], ['mute', 'كتم الصوت']];
+const KEYS0 = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', crouch: 'KeyC', use: 'KeyF', reload: 'KeyR', throw: 'KeyG', melee: 'KeyV', bag: 'Tab', menu: 'KeyQ', view: 'KeyH', mute: 'KeyM' };
+// second keys from the owner's list, as long as no action has been given them: E throws too, Ctrl crouches too
+const ALT_KEYS = { KeyE: 'throw', ControlLeft: 'crouch', ControlRight: 'crouch' };
+const KEYS_V = 2;                  // the keys kept before the owner's list (E bag, V view, F build, Ctrl run) give way to it once
 const KM = { ...KEYS0 };
-try { const k = JSON.parse(window.localStorage.getItem('bw-keys') || 'null'); if (k && typeof k === 'object') for (const a of Object.keys(KEYS0)) if (typeof k[a] === 'string' && /^[A-Za-z0-9]{1,20}$/.test(k[a])) KM[a] = k[a]; } catch (e) { /* storage may be closed or hold something else */ }
-const keepKeys = () => { try { window.localStorage.setItem('bw-keys', JSON.stringify(KM)); } catch (e) { /* not kept */ } };
+try { const k = JSON.parse(window.localStorage.getItem('bw-keys') || 'null'); if (k && typeof k === 'object' && k.v === KEYS_V) for (const a of Object.keys(KEYS0)) if (typeof k[a] === 'string' && /^[A-Za-z0-9]{1,20}$/.test(k[a])) KM[a] = k[a]; } catch (e) { /* storage may be closed or hold something else */ }
+const keepKeys = () => { try { window.localStorage.setItem('bw-keys', JSON.stringify({ ...KM, v: KEYS_V })); } catch (e) { /* not kept */ } };
 /** A short name for a key code, for the menus. */
 export const keyName = (code) => String(code).replace(/^Key/, '').replace(/^Digit/, '').replace('ControlLeft', 'Ctrl').replace('ControlRight', 'Ctrl يمين').replace('ShiftLeft', 'Shift').replace('ShiftRight', 'Shift يمين').replace('AltLeft', 'Alt').replace('Space', 'Space');
 if (typeof window !== 'undefined') window.__GAME_KEYS = {
@@ -100,13 +105,15 @@ export function createPlay(o) {
     gear: { head: null, chest: null, legs: null, feet: null, off: null },   // what is worn, and the other hand
     kills: { animal: 0, monster: 0 }, eaten: 0, crafted: 0, opened: 0, flown: 0, swum: 0, swumDist: 0, walked: 0, slept: 0, played: 0, deaths: 0, jumps: 0,   // counted for the achievements and quests
     made: {}, put: {}, pouch: new Array(27).fill(null), mark: null, photos: 0, pet: false, petBag: new Array(27).fill(null),                                                // how many of each thing were crafted / put down (by id)
-    third: false,                                                    // the view from behind the player (V)
+    third: false,                                                    // the view from behind the player (H)
+    crouch: 0, slide: 0,                                             // C: 0..1 how low the player is; seconds of a slide left
+    armed: false,                                                    // a gun in the hand (shared/blaster.js): the left button fires, it does not dig
   };
   let itemOf = o.itemOf || null, digClass = null;          // digClass(id) -> 'wood' | 'stone' | 'soft' (the bag knows the world's stuff)
   let shared = false, held = false;
-  const ticks = [], firsts = [], breaks = [];                                     // shared modules hook in here: every frame, and before the place button does its usual thing
+  const ticks = [], firsts = [], breaks = [], actions = [];                                     // shared modules hook in here: every frame, and before the place button does its usual thing
   const net = { place: null, dig: null };                            // the multiplayer link listens here for what the player changes in the world                                     // id -> a fresh item object (the bag knows every item)
-  const inp = { fx: 0, fz: 0, jump: false, dig: false, sprint: false, place: false, down: false };
+  const inp = { fx: 0, fz: 0, jump: false, dig: false, sprint: false, place: false, down: false, use: false, crouch: false };
   const sound = o.sound === false ? null : createSound();          // every world gets the same sounds; M mutes
   window.__GAME_SOUND = sound;
   window.__GAME_STATE = st;
@@ -206,9 +213,16 @@ export function createPlay(o) {
       const vy = ((inp.jump ? 1 : 0) - (inp.down ? 1 : 0)) * P.flyRise;
       v.y += (vy - v.y) * k;
     } else {
-      const speed = (inp.sprint ? P.sprint : P.walk) * (st.inWater ? 0.6 : 1) * pace() * (st.ride || 1);
+      // C: crouched the player is lower and slow; pressed while running on the ground, a slide forward that dies away
+      const low = inp.crouch && !st.inWater && (st.ride || 1) === 1 && !st.boat;
+      if (low && !st.crouchWas && inp.sprint && st.onGround && Math.hypot(v.x, v.z) > P.walk) { st.slide = 0.75; st.slideDir = Math.atan2(v.x, v.z); if (sound) sound.land(false); }
+      st.crouchWas = low;
+      if (!low || !st.onGround) st.slide = Math.max(0, st.slide - (low ? dt : dt * 4));
+      st.crouch += ((low ? 1 : 0) - st.crouch) * Math.min(1, 12 * dt);
+      const speed = (inp.sprint && !low ? P.sprint : P.walk) * (st.inWater ? 0.6 : 1) * pace() * (st.ride || 1) * (low ? 0.42 : 1) * (st.armed && st.aiming ? 0.6 : 1);
       const k = Math.min(1, (st.onGround || st.inWater ? 14 : 4) * dt);
-      v.x += (wx * speed - v.x) * k; v.z += (wz * speed - v.z) * k;
+      if (st.slide > 0) { const sp = P.sprint * (0.6 + st.slide * 1.1) * pace(); v.x = Math.sin(st.slideDir) * sp; v.z = Math.cos(st.slideDir) * sp; }
+      else { v.x += (wx * speed - v.x) * k; v.z += (wz * speed - v.z) * k; }
       if (st.inWater) {
         v.y -= 7 * dt; v.y *= 1 - Math.min(1, 3 * dt);
         if (inp.jump) v.y = P.swim;
@@ -315,7 +329,7 @@ export function createPlay(o) {
     return null;
   }
   function aim() {
-    _eye.set(st.pos.x, st.pos.y + P.eye, st.pos.z);
+    _eye.set(st.pos.x, st.pos.y + P.eye - st.crouch * 0.5, st.pos.z);
     const cp = Math.cos(st.pitch);
     _dir.set(-Math.sin(st.yaw) * cp, Math.sin(st.pitch), -Math.cos(st.yaw) * cp);
     const hit = raycast(_eye, _dir, P.reach);
@@ -363,7 +377,7 @@ export function createPlay(o) {
   }
   function digTick(dt) {
     const d = st.dig, h = st.hit;
-    if (st.noDig) { d.on = false; d.t = 0; d.progress = 0; return; }        // a creature is under the crosshair: the world handles the hit
+    if (st.noDig || st.armed) { d.on = false; d.t = 0; d.progress = 0; return; }        // a creature is under the crosshair: the world handles the hit; a gun fires instead
     const can = inp.dig && h && h.y > 0 && (!o.canBreak || o.canBreak(h.id, h.x, h.y, h.z) !== false);
     if (!can) {
       // hitting the air, or something that cannot be dug: the swing is still heard
@@ -376,10 +390,10 @@ export function createPlay(o) {
     if (sound && (snd.dig -= dt) <= 0) { snd.dig = 0.2; sound.dig(); }
     if (d.t >= d.need) { breakBlock(h); d.on = false; d.t = 0; d.progress = 0; aim(); }
   }
-  function placeNow() {
+  function placeNow(onlyUse) {
     let h = st.hit;
     const s = st.slots[st.sel];
-    for (const f of firsts) if (f(h)) return true;
+    for (const f of firsts) if (f(h, onlyUse ? 'use' : 'place')) return true;
     // building on water: the crosshair passes through a liquid, so with a block in hand the surface of the water counts as
     // something to build against (not while the head is under it: there every side would be water)
     if (s && s.id && blocks[s.id] && !isLiquid(world.get(Math.floor(_eye.x), Math.floor(_eye.y), Math.floor(_eye.z)))) {
@@ -389,6 +403,7 @@ export function createPlay(o) {
     // a door, a chest, a workbench: the button works it (hold Shift to build against it instead)
     if (h && o.onInteract && !keys.has('ShiftLeft') && !keys.has('ShiftRight') && o.onInteract(h)) return true;
     if (s && s.use) return o.onUse ? !!o.onUse(s, st.sel) : false;          // food, clothing: used, not placed
+    if (onlyUse) return false;
     if (!h || !s || !s.id || !(s.n > 0) || !blocks[s.id]) return false;
     const onPlant = kindOf(h.id) === 'cross';
     const x = onPlant ? h.x : h.x + h.nx, y = onPlant ? h.y : h.y + h.ny, z = onPlant ? h.z : h.z + h.nz;
@@ -410,6 +425,14 @@ export function createPlay(o) {
     aim();
     return true;
   }
+  /** F: off the car or the animal if on one, else what the place button does short of building. */
+  function useNow() {
+    const cars = window.__GAME_CARS, gear = window.__GAME_GEAR;
+    if (cars && cars.driving) { cars.leave('نزلت من السيارة.'); return true; }
+    if (gear && gear.riding) { gear.dismount(); notice('نزلت.', false, 1400); return true; }
+    if (st.boat && leaveBoat) { leaveBoat(); return true; }
+    return placeNow(true);
+  }
   function select(i) {
     const n = st.slots.length, was = st.sel;
     st.sel = ((i % n) + n) % n;
@@ -426,7 +449,7 @@ export function createPlay(o) {
   function setModal(on) {
     st.modal = on;
     if (typeof seatNote === 'function') seatNote();              // a note already up moves out of the panel's way
-    keys.clear(); inp.dig = false; inp.place = false; inp.fx = inp.fz = 0; btn.jump = false; btn.down = false; sprintLatch = false;
+    keys.clear(); inp.dig = false; inp.place = false; inp.use = false; inp.crouch = false; inp.fx = inp.fz = 0; btn.jump = false; btn.down = false; btn.crouch = false; sprintLatch = false;
     if (on) { if (document.pointerLockElement === canvas) document.exitPointerLock(); } else if (!T) tryLock();
   }
 
@@ -444,13 +467,15 @@ export function createPlay(o) {
     const shift = keys.has('ShiftLeft') || keys.has('ShiftRight');
     inp.jump = keys.has(KM.jump) || btn.jump;
     inp.down = st.flying && (shift || btn.down);                     // while flying, Shift (or the touch «نزول» button) sinks
-    inp.sprint = sprintLatch || stickSprint || keys.has(KM.run) || (!st.flying && shift);
+    inp.sprint = sprintLatch || stickSprint || (keys.has(KM.run) && !(st.flying && /^Shift/.test(KM.run))) || (!st.flying && shift);      // flying, Shift sinks
+    inp.crouch = !st.flying && (keys.has(KM.crouch) || (Object.values(KM).every((c) => c !== 'ControlLeft' && c !== 'ControlRight') && (keys.has('ControlLeft') || keys.has('ControlRight'))) || btn.crouch);
   }
   /** Second press within the double-tap window? (times in ms) */
   const doubled = (now, last) => now - last < P.doubleTap;
   const onKey = (e) => {
     if (!st.running) return;
     if (e.type === 'keydown') {
+      const alt = !Object.values(KM).includes(e.code) ? ALT_KEYS[e.code] : null;      // E and Ctrl, while no action has them
       if (e.code === KM.bag && !e.repeat) { if (sound) sound.ui(); if (o.onBag) o.onBag(); e.preventDefault(); return; }
       if (e.code === KM.view && !e.repeat && !st.modal) { st.third = !st.third; if (sound) sound.ui(); return; }
       if (e.code === KM.menu && !e.repeat && o.onMenu) { if (sound) sound.ui(); o.onMenu(); e.preventDefault(); return; }
@@ -464,7 +489,9 @@ export function createPlay(o) {
       }
       keys.add(e.code);
       if (/^(Digit|Numpad)[1-9]$/.test(e.code)) { const i = +e.code.slice(-1) - 1; if (i < st.slots.length) select(i); }
-      if (e.code === KM.place) inp.place = true;
+      if (e.code === KM.use && !e.repeat) inp.use = true;
+      if (!e.repeat) for (const a of ['reload', 'throw', 'melee']) if (e.code === KM[a] || alt === a) for (const f of actions) f(a);
+      if (e.code === 'Tab') e.preventDefault();                                   // the bag's key: the browser must not move the focus
       if (e.code === KM.jump || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     } else keys.delete(e.code);
   };
@@ -484,7 +511,7 @@ export function createPlay(o) {
 
   // ------------------------------------------------------------------ input: pointers (mouse buttons + touch)
   const stick = { id: null, cx: 0, cy: 0, r: 40 };
-  const btn = { jump: false, down: false };
+  const btn = { jump: false, down: false, crouch: false };
   let downBtn = null;                            // touch: a «نزول» button beside jump, shown while flying
   const looks = new Map();                       // pointerId -> { x, y } for touches that turn the view
   let digPointers = 0;
@@ -557,6 +584,7 @@ export function createPlay(o) {
         if (!st.locked) { mouseDrag = true; canvas.setPointerCapture(e.pointerId); }
         if (e.button === 0) inp.dig = true;
         if (e.button === 2) inp.place = true;
+        if (e.button === 3 || e.button === 4) for (const f of actions) f('melee');      // a side button of the mouse: the close blow
       } else {
         canvas.setPointerCapture(e.pointerId);
         looks.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -589,7 +617,7 @@ export function createPlay(o) {
   function placeCamera() {
     camera.rotation.order = 'YXZ';
     camera.rotation.set(st.pitch, st.yaw, 0);
-    camera.position.set(st.pos.x, st.pos.y + P.eye, st.pos.z);
+    camera.position.set(st.pos.x, st.pos.y + P.eye - st.crouch * 0.5, st.pos.z);
     if (st.third) {
       // over the shoulder: back along the view, a little up and to the right, stopping short of any wall
       const cp = Math.cos(st.pitch), dx = -Math.sin(st.yaw) * cp, dy = Math.sin(st.pitch), dz = -Math.cos(st.yaw) * cp, rx = Math.cos(st.yaw), rz = -Math.sin(st.yaw);
@@ -624,6 +652,7 @@ export function createPlay(o) {
     aim();
     digTick(dt);
     if (inp.place) { inp.place = false; placeNow(); }
+    if (inp.use) { inp.use = false; useNow(); }
     terrain.flush();
     if (o.onFrame) o.onFrame(st, dt);
     for (const f of ticks) f(st, dt);
@@ -762,6 +791,11 @@ export function createPlay(o) {
     onUseFirst(fn) { firsts.push(fn); },
     /** Call fn(hit) after this player has dug a block away (hit.id is what it was). */
     onBreakAny(fn) { breaks.push(fn); },
+    /** Call fn(name) when the player presses the key of 'reload', 'throw' or 'melee' (shared/blaster.js); fire(name) does the same from a button. */
+    onAction(fn) { actions.push(fn); },
+    fire(name) { for (const f of actions) f(name); },
+    /** A touch button held down to crouch (and slide). */
+    set crouchHeld(v) { btn.crouch = !!v; },
     /** Draw the world now and hand back the picture as a PNG blob (what the camera takes: the world without the menus). */
     capture(done) { draw(); canvas.toBlob((b) => done(b), 'image/png'); },
     net,
@@ -880,7 +914,9 @@ export function createPlayPanel(o) {
   const kn = (a) => keyName(K()[a] || '');
   const rows = () => (o.touch
     ? [['العصا اليسار', 'المشي، وادفعها للآخر تركض'], ['اسحب على الشاشة', 'النظر'], ['زر الحفر', 'اضغط مطوّلًا لتكسر المكعب'], ['زر البناء', 'يضع المكعب، ويفتح الباب والصندوق'], ['زر القفز', 'قفز، ومرّتين تطير'], ['زر الحقيبة', 'أغراضك والتصنيع والمهام']]
-    : [[[kn('fwd'), kn('left'), kn('back'), kn('right')].join(' '), 'المشي'], [kn('fwd') + ' مرّتين', 'ركض'], ['الفأرة', 'النظر'], [kn('jump'), 'قفز وسباحة'], [kn('jump') + ' مرّتين', 'طيران'], [kn('bag'), 'الحقيبة والمهام'], [kn('view'), 'شوف شكلك من ورا'], [kn('menu'), 'الوقت والجو'], ['Esc', 'القائمة'], [kn('mute'), 'الصوت'], ['الزر الأيسر', 'اضغط مطوّلًا لتكسر المكعب'], ['الزر الأيمن', 'يضع المكعب، ويفتح الباب والصندوق'], ['1 … 9 أو العجلة', 'اختيار المربع']]);
+    : [[[kn('fwd'), kn('left'), kn('back'), kn('right')].join(' '), 'المشي'], [kn('run'), 'ركض سريع'], [kn('crouch') + ' أو Ctrl', 'انحناء، وإذا تركض انزلاق'], ['الفأرة', 'النظر والتصويب'], [kn('jump'), 'قفز وسباحة'], [kn('jump') + ' مرّتين', 'طيران'],
+      ['الزر الأيسر', 'يكسر المكعب، وبالسلاح يطلق'], ['الزر الأيمن', 'يضع المكعب، وبالسلاح يقرّب (منظار)'], ['1 … 9 أو العجلة', 'اختيار المربع والتبديل بين الأسلحة'], [kn('use'), 'ركوب ونزول، والأبواب والصناديق'],
+      [kn('reload'), 'تعبئة الذخيرة'], [kn('throw') + ' أو E', 'رمي قنبلة'], [kn('melee') + ' أو زر الفأرة الجانبي', 'ضربة قريبة'], [kn('bag'), 'الحقيبة والمهام'], [kn('view'), 'شوف شكلك من ورا'], [kn('menu'), 'الوقت والجو'], ['Esc', 'القائمة'], [kn('mute'), 'الصوت']]);
   const toMenu = o.onMenu || (window.__GAME && window.__GAME.onMenu);      // back to the world picker, when the page was opened from it
   const box = document.createElement('div'); box.className = 'box';
   const sub = document.createElement('div'); sub.className = 'box sub'; sub.hidden = true;

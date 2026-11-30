@@ -266,7 +266,7 @@ function serve(root, prefix) {
       check('double Space again stops flying and the player comes down', f3.flying === false && f3.onGround === true, f3);
 
       // the bag: open, choose a square, choose an item
-      if (touch) { const b = await (await page.$('[data-act="bag"]')).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); } else await page.keyboard.press('KeyE');
+      if (touch) { const b = await (await page.$('[data-act="bag"]')).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); } else await page.keyboard.press('Tab');
       await page.waitForTimeout(450);
       const bagOpen = await page.evaluate(() => ({ visible: !document.getElementById('bag').hidden, modal: window.__play.state.modal }));
       check('the bag opens and the game stops taking input', bagOpen.visible && bagOpen.modal, bagOpen);
@@ -507,7 +507,7 @@ function serve(root, prefix) {
         return { bar: s.slots.length, woodId, wood: g.bag.craft.count('wood'), pile: !!p.itemOf && !!p.itemOf(woodId) };
       });
       check('the hotbar has nine squares on a desktop, and what is dug can start a new pile', (touch ? prep.bar >= 5 : prep.bar === 9) && prep.pile && prep.wood === 10, prep);
-      if (touch) { const b = await (await page.$('[data-act="bag"]')).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); } else await page.keyboard.press('KeyE');
+      if (touch) { const b = await (await page.$('[data-act="bag"]')).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); } else await page.keyboard.press('Tab');
       await page.waitForTimeout(450);
       await tapOn('#bag [data-tab="mine"]');
       await page.waitForTimeout(60);
@@ -602,7 +602,7 @@ function serve(root, prefix) {
       });
       check('a treasure chest stands somewhere away from the start, and there are quests and a trader', !!a0.treasure && a0.block === 170 && a0.far >= 24 && a0.quests >= 8 && !!a0.trader && a0.deals === 7, a0);
       check('doing what a quest asks completes it', a0.first === true, { first: a0.first, xp: a0.xp });
-      if (touch) { const b = await (await page.$('[data-act="bag"]')).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); } else await page.keyboard.press('KeyE');
+      if (touch) { const b = await (await page.$('[data-act="bag"]')).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); } else await page.keyboard.press('Tab');
       await page.waitForTimeout(450);
       await tapOn('#bag [data-tab="quests"]');
       await page.waitForTimeout(80);
@@ -1008,13 +1008,13 @@ function serve(root, prefix) {
         const k1 = await page.evaluate(() => ({ bag: window.__GAME_KEYS.map.bag, shown: document.querySelector('#playPanel [data-key="bag"]').textContent }));
         await shot('22-keys');
         await page.evaluate(() => { window.__game.panel.hide(); window.__play.state.running = true; });
-        await page.keyboard.press('KeyE'); await page.waitForTimeout(120);
+        await page.keyboard.press('Tab'); await page.waitForTimeout(120);
         const oldKey = await page.evaluate(() => !document.getElementById('bag').hidden);
         await page.keyboard.press('KeyB'); await page.waitForTimeout(450);
         const newKey = await page.evaluate(() => !document.getElementById('bag').hidden);
         await page.keyboard.press('Escape'); await page.waitForTimeout(120);
         await page.evaluate(() => { window.__GAME_KEYS.reset(); });
-        check('settings: a key is changed in the menu and the game obeys the new key, not the old', k1.bag === 'KeyB' && k1.shown === 'B' && oldKey === false && newKey === true && (await page.evaluate(() => window.__GAME_KEYS.map.bag)) === 'KeyE', { k1, oldKey, newKey });
+        check('settings: a key is changed in the menu and the game obeys the new key, not the old', k1.bag === 'KeyB' && k1.shown === 'B' && oldKey === false && newKey === true && (await page.evaluate(() => window.__GAME_KEYS.map.bag)) === 'Tab', { k1, oldKey, newKey });
       } else await page.evaluate(() => { window.__game.panel.hide(); });
       // save, leave, come back: the world and the player are as they were
       const before = await page.evaluate(() => {

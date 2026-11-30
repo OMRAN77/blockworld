@@ -37,9 +37,23 @@ export function createHeld({ camera, blocks, materialFor, at = [0.4, -0.34, -0.7
   part(tools.bucket, 0.2, 0.2, 0.2, 0, 0.12, new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.4, metalness: 0.5 })); part(tools.bucket, 0.17, 0.02, 0.17, 0, 0.22, metal);
   part(tools.spyglass, 0.06, 0.34, 0.06, 0, 0.2, brass); part(tools.spyglass, 0.075, 0.12, 0.075, 0, 0.4, woodM);
   for (const g of Object.values(tools)) { g.position.set(0.02, -0.12, 0.04); g.rotation.set(-0.5, -0.5, -0.32); g.visible = false; group.add(g); }
+  // the crystal guns (shared/blaster.js): pointing ahead along the view, a body of dark metal and crystal that glows its colour
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2c333e, roughness: 0.5, metalness: 0.4 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x8fe9f7, roughness: 0.2, emissive: 0x8fe9f7, emissiveIntensity: 0.9, transparent: true, opacity: 0.9 });
+  const p3 = (g, w, h, d, x, y, z, m, rx = 0) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.rotation.x = rx; q.frustumCulled = false; g.add(q); };
+  const guns = { pistol: new THREE.Group(), rifle: new THREE.Group() };
+  p3(guns.pistol, 0.075, 0.09, 0.34, 0, 0, -0.08, dark); p3(guns.pistol, 0.065, 0.17, 0.08, 0, -0.11, 0.04, dark, 0.28); p3(guns.pistol, 0.03, 0.03, 0.3, 0, 0.055, -0.08, glass);
+  p3(guns.pistol, 0.045, 0.045, 0.06, 0, 0, -0.28, glass);
+  p3(guns.rifle, 0.085, 0.11, 0.62, 0, 0, -0.12, dark); p3(guns.rifle, 0.075, 0.13, 0.22, 0, -0.02, 0.29, dark); p3(guns.rifle, 0.04, 0.04, 0.3, 0, 0.01, -0.56, glass);
+  p3(guns.rifle, 0.055, 0.16, 0.09, 0, -0.12, -0.12, glass, -0.15); p3(guns.rifle, 0.065, 0.14, 0.07, 0, -0.11, 0.1, dark, 0.3); p3(guns.rifle, 0.09, 0.025, 0.4, 0, 0.068, -0.14, glass);
+  p3(guns.rifle, 0.035, 0.06, 0.12, 0, 0.1, -0.05, dark);
+  for (const g of Object.values(guns)) { g.visible = false; g.scale.setScalar(0.55); group.add(g); }
+  const rest = { p: group.position.clone(), r: group.rotation.clone() };
+  const GUN_AT = [0.24, -0.22, -0.62], GUN_AIM = [0, -0.17, -0.55];
+  let gunOn = false;
   let shown = -1;
   const tile = (def, face) => (typeof def.tiles === 'string' ? def.tiles : def.tiles[face] ?? def.tiles.side ?? def.tiles.top);
-  return {
+  const api = {
     group,
     show(id) {
       if (id === shown) return !!id;
@@ -48,6 +62,10 @@ export function createHeld({ camera, blocks, materialFor, at = [0.4, -0.34, -0.7
       const tool = kitTool(id);
       group.visible = !!def || !!tool; box.visible = cross.visible = false;
       for (const k in tools) tools[k].visible = !!tool && tool.model === k;
+      for (const k in guns) guns[k].visible = !!tool && tool.model === k;
+      gunOn = !!(tool && guns[tool.model]);
+      if (gunOn) { glass.color.set(tool.tier); glass.emissive.set(tool.tier); group.position.set(...GUN_AT); group.rotation.set(0.02, 0.06, 0); return true; }
+      group.position.copy(rest.p); group.rotation.copy(rest.r);
       if (tool) { metal.color.set(tool.tier); metal.emissive.set(tool.tier).multiplyScalar(0.25); return true; }
       if (!def) return false;
       const kind = def.kind ?? 'solid';
@@ -58,5 +76,14 @@ export function createHeld({ camera, blocks, materialFor, at = [0.4, -0.34, -0.7
       box.scale.set(size * sc[0], size * sc[1], size * sc[2]); box.position.set(0, -size * (1 - sc[1]) / 2, 0); box.visible = true;
       return true;
     },
+    /** A gun's pose for this frame (shared/blaster.js): aim 0..1 brings it to the middle, kick pushes it back, swing is a blow. */
+    pose(aim, kick, swing) {
+      if (!gunOn) return;
+      const a = Math.max(0, Math.min(1, aim)), lerp = (i) => GUN_AT[i] + (GUN_AIM[i] - GUN_AT[i]) * a;
+      group.position.set(lerp(0) - swing * 0.12, lerp(1) + kick * 0.02, lerp(2) + kick * 0.06);
+      group.rotation.set(0.02 + kick * 0.18 - swing * 0.5, 0.06 * (1 - a) + swing * 0.9, 0);
+    },
   };
+  window.__GAME_HELD = api;
+  return api;
 }

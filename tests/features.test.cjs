@@ -367,3 +367,56 @@ test('القائمة السريعة (الخطوط الثلاثة): لوحة ال
   assert.match(html, /const rows = WORLDS\.map\(\(w\) => \{ const m = json\('bw-save-' \+ w, null\)/, 'لوحة الصدارة من حفظ العوالم في الجهاز');
   assert.ok(/class="lb-panel lb-pop" data-panel="/.test(html) && !/class="lb-panel lb-pop" data-for="/.test(html), 'data-for محجوز للإعدادات (showRules تكتب فوقه)');
 });
+
+test('الأسلحة البلّورية (قائمة المالك): الأزرار، الإصابة للمخلوقات بس، التعبئة، القنبلة، والهدية', async () => {
+  const R = await esm('shared/blaster-rules.js');
+  // the rules
+  assert.ok(R.GUNS.pistol.auto === false && R.GUNS.rifle.auto === true, 'المسدس طلقة لكل ضغطة، والرشّاش يستمر وأنت ضاغط');
+  assert.ok(R.GUNS.rifle.mag > R.GUNS.pistol.mag && R.GUNS.pistol.dmg > R.GUNS.rifle.dmg);
+  assert.equal(R.blastAt(0), R.NADE.dmg); assert.equal(R.blastAt(R.NADE.radius), 0); assert.ok(R.blastAt(2) > 0 && R.blastAt(2) < R.NADE.dmg, 'القنبلة أقوى في الوسط وتخفّ للأطراف');
+  assert.ok(R.spreadOf(R.GUNS.rifle, 1, false, false) < R.spreadOf(R.GUNS.rifle, 0, false, false), 'التصويب بالزر الأيمن يقلّل الانحراف');
+  assert.ok(R.spreadOf(R.GUNS.rifle, 0, true, false) < R.spreadOf(R.GUNS.rifle, 0, false, true), 'الانحناء أدق من الحركة');
+  // who may be struck: never a befriended, ridden or owned creature (and players are never in the list)
+  const cow = { x: 0, y: 0, z: -5, hp: 10, k: { radius: 0.6, height: 1.4 } };
+  assert.ok(R.canHit(cow) && !R.canHit({ ...cow, tamed: true }) && !R.canHit({ ...cow, ridden: true }) && !R.canHit({ ...cow, dead: true }) && !R.canHit({ ...cow, owner: 'x' }));
+  const eye = { x: 0, y: 0.7, z: 0 }, ahead = { x: 0, y: 0, z: -1 };
+  assert.equal(R.rayHit(eye, ahead, [cow], 50).e, cow, 'الطلقة تصيب اللي قدّامك');
+  assert.equal(R.rayHit(eye, ahead, [cow], 3), null, 'والجدار قبله يوقفها');
+  assert.equal(R.rayHit(eye, { x: 1, y: 0, z: 0 }, [cow], 50), null, 'وما تصيب اللي مو قدّامك');
+  assert.equal(R.rayHit(eye, ahead, [{ ...cow, tamed: true }], 50), null, 'ولا حيوانك');
+  // ammunition comes out of the piles
+  const slots = [{ id: 306, n: 10 }, null], pack = [{ id: 306, n: 40 }];
+  assert.equal(R.countIn([slots, pack], 306), 50);
+  assert.equal(R.takeFrom([slots, pack], 306, 18), 18); assert.equal(slots[0], null, 'الكومة اللي خلصت تفضى'); assert.equal(pack[0].n, 32);
+  // the keys: the owner's list exactly
+  const play = read('shared/play.js');
+  assert.match(play, /const KEYS0 = \{ fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', crouch: 'KeyC', use: 'KeyF', reload: 'KeyR', throw: 'KeyG', melee: 'KeyV', bag: 'Tab', menu: 'KeyQ', view: 'KeyH', mute: 'KeyM' \};/);
+  assert.match(play, /const ALT_KEYS = \{ KeyE: 'throw', ControlLeft: 'crouch', ControlRight: 'crouch' \};/, 'E للقنبلة وCtrl للانحناء بعد');
+  assert.match(play, /if \(e\.button === 3 \|\| e\.button === 4\) for \(const f of actions\) f\('melee'\);/, 'زر الفأرة الجانبي = ضربة قريبة');
+  assert.match(play, /k\.v === KEYS_V/, 'الأزرار القديمة المحفوظة (E الحقيبة، V الكاميرا) تفسح لقائمة المالك مرة وحدة');
+  assert.match(play, /if \(st\.noDig \|\| st\.armed\)/, 'بالسلاح الزر الأيسر يطلق، ما يحفر');
+  assert.match(play, /if \(cars && cars\.driving\) \{ cars\.leave\('نزلت من السيارة\.'\); return true; \}/, 'F ينزّلك من السيارة');
+  assert.match(play, /if \(gear && gear\.riding\) \{ gear\.dismount\(\);/, 'ومن الحيوان (الديناصور أبو رقبة يُركب)');
+  assert.match(play, /if \(onlyUse\) return false;/, 'F ما يحط مكعب');
+  assert.match(play, /st\.slide = 0\.75/, 'C وأنت تركض: انزلاق');
+  assert.match(read('shared/life.js'), /atkCool <= 0 && !st\.armed\)/, 'بالسلاح الضغطة تطلق، ما تضرب باليد');
+  // the module, the items, the hand, the recipes, the gift
+  const bl = read('shared/blaster.js');
+  for (const k of ["a === 'melee'", "a === 'throw'", "a === 'reload'", 'l.hurtEntity(got.e, g.dmg)', "how === 'use'", 'GIFT.cells']) assert.ok(bl.includes(k), k);
+  assert.ok(!/hurtPlayer|share\.players/.test(bl), 'ما تصيب لاعب ثاني أبد');
+  const kit = read('shared/kit.js');
+  for (const [k, n] of [['PISTOL: 304', 'مسدس الضوء'], ['BLASTER: 305', 'رشّاش بلّوري'], ['CELLS: 306', 'خلايا طاقة'], ['GRENADE: 307', 'قنبلة بلّورية']]) assert.ok(kit.includes(k) && kit.includes(n), n);
+  assert.match(read('shared/held.js'), /pose\(aim, kick, swing\)/);
+  assert.match(read('shared/craft.js'), /out: K\.BLASTER/);
+  assert.match(read('shared/bag.js'), /createBlaster\(\{ play, kit, world: o\.world \}\)/);
+  assert.ok(read('sw.js').includes('shared/blaster.js') && read('sw.js').includes('shared/blaster-rules.js'), 'تشتغل بدون نت');
+});
+
+test('الصالة تتبع العالم المختار: الخلفية والمخلوق والجزر الطايرة والسيارة', () => {
+  const lb = read('shared/lobby.js');
+  for (const [w, m, isles] of [['kawkab', 'fox', "'crystal', 'crystal'"], ['waha', 'camel', "'palm', 'dune'"], ['barari', '\\(\\) => horse\\(\\)', "'tree', 'palm'"], ['dhalam', 'wolf', "'rock', 'rock'"], ['dino', 'fangKing', "'volcano', 'palm'"]]) assert.match(lb, new RegExp(`${w}: \\{ make: ${m}, h: [\\d.]+, isles: \\[${isles}\\] \\}`), w);
+  assert.match(lb, /import \{ fox, camel, horse, wolf \} from '\.\/beasts\.js';/, 'مخلوقات اللعبة نفسها');
+  const html = read('index.html');
+  assert.match(html, /lobby\.hero\.ride\(sports \? 'sport' : CAR\[worldOf\(p\)\]\); lobby\.hero\.world\(worldOf\(p\)\);/, 'اختيار البطاقة يغيّر كل شي');
+  assert.match(html, /\$\('\[data-bg\]'\)\.src = '\.\/previews\/' \+ worldOf\(p\) \+ '\.webp';/, 'والخلفية صورة العالم');
+});

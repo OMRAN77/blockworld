@@ -495,7 +495,7 @@
       for (const b of document.querySelectorAll('#lobby .lb-pick')) { const on = b.dataset.pick === p; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on && scroll) list.scrollTo({ left: b.offsetLeft - list.offsetLeft - (list.clientWidth - b.offsetWidth) / 2, behavior: 'instant' }); }
       $('.lb-start small').textContent = PICK_NAME[p];
       $('[data-bg]').src = './previews/' + worldOf(p) + '.webp';
-      if (lobby.hero) lobby.hero.ride(sports ? 'sport' : CAR[worldOf(p)]);
+      if (lobby.hero) { lobby.hero.ride(sports ? 'sport' : CAR[worldOf(p)]); lobby.hero.world(worldOf(p)); }      // the owner (30 November): everything follows the world picked
     };
     lobby.start = () => (pick === 'friends' ? 'friends' : worldOf(pick));
     for (const b of document.querySelectorAll('#lobby .lb-pick')) b.addEventListener('click', () => choose(b.dataset.pick, false));
@@ -528,7 +528,7 @@
         return ['لوحة الصدارة', '<p><small>عوالمك مرتّبة بالخبرة، من الحفظ اللي في هذا الجهاز.</small></p><ol>' + rows.map((r) => '<li><div class="row"><span>' + NAMES_W[r.w] + '</span><span>المستوى <b>' + levelAt(r.xp) + '</b> · ' + r.xp + ' خبرة · ' + r.built + ' مكعب · ' + r.walked + ' خطوة</span></div></li>').join('') + '</ol>'];
       },
       mail: () => ['البريد', '<ul>' + letters().map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>'],
-      help: () => ['مساعدة', '<p><b>على الحاسوب</b> <small>(تتغيّر من القائمة داخل العالم)</small></p><ul class="keys"><li><div class="row"><span>تمشي</span><b dir="auto">W A S D</b></div></li><li><div class="row"><span>تنقز</span><b dir="auto">المسافة</b></div></li><li><div class="row"><span>تلتفت</span><b dir="auto">الماوس</b></div></li><li><div class="row"><span>تحفر</span><b dir="auto">الزر اليسار</b></div></li><li><div class="row"><span>تحط</span><b dir="auto">الزر اليمين أو F</b></div></li><li><div class="row"><span>الحقيبة</span><b dir="auto">E</b></div></li><li><div class="row"><span>القائمة</span><b dir="auto">Q</b></div></li><li><div class="row"><span>الكاميرا</span><b dir="auto">V</b></div></li><li><div class="row"><span>الصوت</span><b dir="auto">M</b></div></li></ul><p><b>على الجوال:</b> العب والجهاز بالعرض: العصا للمشي، وأزرار النقز والحفر والحط والحقيبة. أماكنها تتغيّر من الإعدادات داخل العالم.</p><p><b>البداية:</b> «اختر عالمك» يفتح خريطة الجزر، أو اختر بطاقة تحت واضغط «بدء». مهام المغامرة في القائمة داخل العالم، وآخرها السيارة الرياضية.</p>'],
+      help: () => ['مساعدة', '<p><b>على الحاسوب</b> <small>(تتغيّر من القائمة داخل العالم)</small></p><ul class="keys"><li><div class="row"><span>تمشي</span><b dir="auto">W A S D</b></div></li><li><div class="row"><span>ركض سريع</span><b dir="auto">Shift</b></div></li><li><div class="row"><span>تنقز</span><b dir="auto">المسافة</b></div></li><li><div class="row"><span>انحناء، وإذا تركض انزلاق</span><b dir="auto">C أو Ctrl</b></div></li><li><div class="row"><span>تلتفت وتصوّب</span><b dir="auto">الماوس</b></div></li><li><div class="row"><span>تحفر، وبالسلاح تطلق</span><b dir="auto">الزر اليسار</b></div></li><li><div class="row"><span>تحط، وبالسلاح تقرّب</span><b dir="auto">الزر اليمين</b></div></li><li><div class="row"><span>التبديل بين الأسلحة</span><b dir="auto">العجلة أو 1 … 9</b></div></li><li><div class="row"><span>ركوب ونزول وأبواب وصناديق</span><b dir="auto">F</b></div></li><li><div class="row"><span>تعبئة الذخيرة</span><b dir="auto">R</b></div></li><li><div class="row"><span>قنبلة</span><b dir="auto">G أو E</b></div></li><li><div class="row"><span>ضربة قريبة</span><b dir="auto">V</b></div></li><li><div class="row"><span>الحقيبة</span><b dir="auto">Tab</b></div></li><li><div class="row"><span>القائمة</span><b dir="auto">Q</b></div></li><li><div class="row"><span>الكاميرا</span><b dir="auto">H</b></div></li><li><div class="row"><span>الصوت</span><b dir="auto">M</b></div></li></ul><p><b>على الجوال:</b> العب والجهاز بالعرض: العصا للمشي، وأزرار النقز والحفر والحط والحقيبة. والسلاح في يدك: زر الحفر يطلق، وزر البناء يقرّب، وتطلع أزرار تعبئة وقنبلة وضربة. أماكنها تتغيّر من الإعدادات داخل العالم.</p><p><b>البداية:</b> «اختر عالمك» يفتح خريطة الجزر، أو اختر بطاقة تحت واضغط «بدء». مهام المغامرة في القائمة داخل العالم، وآخرها السيارة الرياضية.</p>'],
       offline: () => ['بدون نت', '<p>' + esc($('.offl').textContent) + '</p>'],
     };
     const openView = (k) => { const [t, body] = VIEWS[k](); qview.querySelector('h3').textContent = t; qview.querySelector('.body').innerHTML = body; qview.hidden = false; qview.scrollTop = 0; };
@@ -551,7 +551,7 @@
       if (!document.getElementById('lobby')) return;      // a world opened meanwhile
       lobby.hero = m.createHero($('.lb-hero'));
       if (lobby.look) lobby.hero.dress(lobby.look.c);
-      lobby.hero.ride(sports ? 'sport' : CAR[worldOf(pick)]);
+      lobby.hero.ride(sports ? 'sport' : CAR[worldOf(pick)]); lobby.hero.world(worldOf(pick));
       if (menuEl.classList.contains('lobby')) lobby.hero.start();
     }).catch((e) => { console.warn('lobby figure', e); });
   })();

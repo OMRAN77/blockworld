@@ -139,7 +139,7 @@ export function createWardrobe({ play }) {
       const o = OUTFITS.find((q) => q.key === key);
       if (!o || owned.has(key)) return false;
       owned.add(key); current = key; keep();
-      play.notice((o.rare ? 'لبس نادر جديد: ' : 'لبس جديد: ') + o.name + '. اضغط V تشوف شكلك.', false, 5200);
+      play.notice((o.rare ? 'لبس نادر جديد: ' : 'لبس جديد: ') + o.name + '. اضغط H تشوف شكلك.', false, 5200);
       return true;
     },
   };

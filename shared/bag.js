@@ -25,6 +25,7 @@ import { createFarm } from './farm.js';
 import { createWonders } from './wonders.js';
 import { createGear } from './gear.js';
 import { createCars } from './cars.js';
+import { createBlaster } from './blaster.js';
 
 const CSS = `
 #bag { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; direction: rtl; color: #f1f4f8; --c: 46px;
@@ -222,6 +223,7 @@ export function createBag(o) {
   const wonders = adv ? createWonders({ play, kit, adv, world: o.world, seaSpot: o.seaSpot }) : null;
   const gear = kit && o.world ? createGear({ play, kit, world: o.world, adv, openPage }) : null;
   const cars = kit && o.world ? createCars({ play, kit, world: o.world }) : null;
+  const blaster = kit && o.world ? createBlaster({ play, kit, world: o.world }) : null;      // the crystal guns
   // what kind of block each is, for the tools that dig one kind fast: the world's wood and stone, the kit's veins of ore
   { const M = o.mats || {}, wood = new Set((M.wood && M.wood.ids) || []), stone = new Set([...((M.stone && M.stone.ids) || []), ...((M.ore && M.ore.ids) || [])]);
     play.digClass = (id) => (wood.has(id) ? 'wood' : stone.has(id) || (id >= 177 && id <= 186) || id === 191 ? 'stone' : 'soft'); }

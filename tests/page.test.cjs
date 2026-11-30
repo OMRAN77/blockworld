@@ -261,7 +261,7 @@ test('v-blockworld-life: حيوانات تُصاد ووحوش تهاجم، بم�
   assert.match(life, /const it = kitItem\(id \| 0/, 'واللحم يدخل الأغراض بالطريق العامّ');
   assert.match(life, /item\.use === 'eat'/);
   assert.match(life, /st\.noDig = !!aimed/, 'المخلوق تحت المؤشّر يُضرب بدل المكعب خلفه');
-  assert.match(play, /if \(st\.noDig\)/);
+  assert.match(play, /if \(st\.noDig \|\| st\.armed\)/);      // a creature under the crosshair is struck (a gun in the hand fires instead: v-blockworld-guns)
   assert.match(play, /if \(s && s\.use\) return o\.onUse/);
   for (const name of ['لحم', 'سيف ألماس', 'صدرية']) assert.ok(kit.includes(name), name);
   const want = { kawkab: ['الحمّال', 'الزاحف', 'الطيف'], waha: ['المها', 'غول الرمال', 'عقرب الصخر'], dhalam: ['الوعل', 'المتربّص', 'ذئب العظم'], barari: ['العاصوف', 'الزمهرير'] };
@@ -455,7 +455,7 @@ test('v-blockworld-esc: قائمة Esc بخياراتها الثمانية، و�
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'api/feedback.js'), 'utf8'), /'fbChipBug'/, 'الشريحة معروفة عند الخادم');
   // الإعدادات: صوت، سرعة النظر، الصورة، الصعوبة، الوحوش، أزرار التحكّم
   for (const a of ["btn('sound'", "btn('look'", "btn('video'", "btn('diff'", "btn('mon'", "btn('keys'"]) assert.ok(play.includes(a), a);
-  assert.match(play, /const KEYS0 = \{ fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ControlLeft', bag: 'KeyE', menu: 'KeyQ', view: 'KeyV', place: 'KeyF', mute: 'KeyM' \};/);
+  assert.match(play, /const KEYS0 = \{ fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', crouch: 'KeyC', use: 'KeyF', reload: 'KeyR', throw: 'KeyG', melee: 'KeyV', bag: 'Tab', menu: 'KeyQ', view: 'KeyH', mute: 'KeyM' \};/);      // the owner's list (v-blockworld-guns)
   assert.match(play, /for \(const a of Object\.keys\(KM\)\) if \(KM\[a\] === code && a !== action\) KM\[a\] = KM\[action\];/, 'مفتاح مستعمل يتبادل مع صاحبه');
   assert.ok(!/keys\.has\('Key[WASD]'\)|e\.code === 'Key[EQVMF]'/.test(play), 'لا مفتاح ثابت بقي في مسار اللعب');
   assert.match(play, /const DIFFS = \{ peaceful: \{ dmg: 0, hunger: 0\.4, mobs: 0 \}, easy: \{ dmg: 0\.5, hunger: 0\.6, mobs: 1 \}, normal: \{ dmg: 1, hunger: 1, mobs: 1 \}, hard: \{ dmg: 1\.6, hunger: 1\.4, mobs: 1\.5 \} \};/);

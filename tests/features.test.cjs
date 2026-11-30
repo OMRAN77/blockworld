@@ -323,5 +323,7 @@ test('من تطبيق عمران: «مدينتك الحقيقيّة» و«مخت
   const html = read('index.html');
   assert.match(html, /href="\.\/extras\/real3d\.html"[^>]*>.*مدينتك الحقيقيّة/);
   assert.match(html, /href="\.\/extras\/car-lab\.html"[^>]*>.*مختبر السيّارات/);
-  assert.match(read('vercel.json'), /"api\/system\.js": \{\s*"maxDuration": 60/, 'الطرق من Overpass تاخذ لين 28 ثانية');
+  const fns = JSON.parse(read('vercel.json')).functions;
+  assert.deepEqual(Object.keys(fns), ['api/*.js'], 'نمط واحد: نمطين يمسكون نفس الملف كسروا النشر (30 نوفمبر)');
+  assert.ok(fns['api/*.js'].maxDuration >= 30, 'الطرق من Overpass تاخذ لين 28 ثانية');
 });

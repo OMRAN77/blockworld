@@ -29,9 +29,6 @@
   ],
   "functions": {
     "api/*.js": {
-      "maxDuration": 10
-    },
-    "api/system.js": {
       "maxDuration": 60
     }
   }

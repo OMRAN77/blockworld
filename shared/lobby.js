@@ -167,3 +167,104 @@ export function createHero(canvas) {
     get running() { return running; },
   };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// The hall of characters (the owner's picture, 30 November): the figures stand on stone blocks round the oasis, in two
+// rows; the one chosen floats big in the middle and turns. A press on a figure chooses it (the page decides what that
+// means). Up to fifteen on show at a time; the page turns to the next fifteen.
+//
+//   const hall = createHall(canvas, { onPick(key) });   hall.show(items, key);   hall.choose(key);   hall.labels() -> [{ key, name, x, y, big }]
+//   hall.start();   hall.stop();   hall.dispose()
+export const HALL_SLOTS = [[-8.7, -5], [-6.6, -5], [-4.5, -5], [-2.4, -5], [2.6, -5], [4.9, -5], [7.2, -5],
+  [-6.2, 1], [-4.65, 1], [-3.1, 1], [-1.55, 1], [1.75, 1], [3.3, 1], [4.85, 1], [6.4, 1]];      // fifteen: four and three behind, four and four in front (as in the picture)
+
+export function createHall(canvas, { onPick } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+  scene.add(new THREE.HemisphereLight(0xfff6e0, 0x8a7a5c, 1.9));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 8, 6); scene.add(sun);
+  // the place: sand in steps, the pool of the oasis, crystals, palms, islands in the sky
+  const add = (w, h, d, x, y, z, m, parent = scene) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); parent.add(b); return b; };
+  const sand = std(0xf0dca8), sand2 = std(0xe6cf96), stone = std(0xe9dcc0), stone2 = std(0xd8c8a4);
+  add(90, 0.4, 70, 0, -0.2, -10, sand);
+  for (const [x, z, w, d, h] of [[-13, -12, 12, 6, 0.5], [-15, -15, 10, 5, 1.0], [13, -12, 12, 6, 0.5], [15, -15, 10, 5, 1.0], [0, -17, 30, 6, 0.6], [0, -21, 24, 5, 1.3]]) add(w, h, d, x, h / 2, z, sand2);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(2.7, 40), new THREE.MeshStandardMaterial({ color: 0x4fc4e8, emissive: 0x2a8ab8, emissiveIntensity: 0.35, roughness: 0.15 })); pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02, -2.2); pool.scale.set(1.7, 1, 0.8); scene.add(pool);
+  const shore = new THREE.Mesh(new THREE.RingGeometry(2.7, 3.0, 40), new THREE.MeshBasicMaterial({ color: 0xfff4d0 })); shore.rotation.x = -Math.PI / 2; shore.position.set(0, 0.015, -2.2); shore.scale.set(1.7, 0.8, 1); scene.add(shore);
+  for (const [x, z, k] of [[-8.2, 3.4, 1], [8.4, 3.6, 1.1], [0.2, -6.4, 0.7], [3.9, -2.0, 0.35], [-3.8, -1.6, 0.3]]) for (const [dx, h, c, t] of [[0, 1.4, 0x9fe8ff, 0], [0.4, 0.9, 0xc08aff, -0.3], [-0.4, 1.0, 0xffa8d8, 0.3]]) { const cr = add(0.4 * k, h * k, 0.4 * k, x + dx * k, h * k / 2, z, shine(c, 0.7)); cr.rotation.z = t; cr.rotation.y = 0.6; }
+  for (const [x, z] of [[-9.5, -8.5], [9.8, -8.8], [-7, -10], [7.2, -10.5], [-1.5, -11], [3, -11.5]]) { add(0.3, 2.4, 0.3, x, 1.2, z, std(0x8a6a44)); for (const [dx, dz, ry] of [[0.7, 0, 0], [-0.7, 0, 0], [0, 0.7, 1.57], [0, -0.7, 1.57]]) { const l = add(1.5, 0.16, 0.5, x + dx, 2.5, z + dz, std(0x3f9a3a)); l.rotation.y = ry; l.rotation.z = dx ? -Math.sign(dx) * 0.3 : 0; l.rotation.x = dz ? Math.sign(dz) * 0.3 : 0; } }
+  const isles = [[-4.2, 5.4, -13, 0.6], [5.6, 5.8, -14, 0.7], [9.5, 4.4, -12, 0.45], [-8.8, 4.2, -12, 0.4]].map(([x, y, z, k]) => { const i = floatingIsle('crystal'); i.position.set(x, y, z); i.scale.setScalar(k); i.userData.y = y; scene.add(i); return i; });
+  // the blocks and the figures on them; the middle one floats
+  const slots = HALL_SLOTS.map(([x, z]) => {
+    add(0.95, 0.5, 0.95, x, 0.25, z, stone); add(1.1, 0.12, 1.1, x, 0.06, z, stone2);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 32), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.95, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.51, z); ring.visible = false; scene.add(ring);
+    const av = makeAvatar(); av.group.visible = false; scene.add(av.group);
+    return { x, z, av, ring, item: null };
+  });
+  const mid = makeAvatar(); mid.group.scale.setScalar(1.55); scene.add(mid.group);
+  const midGlow = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 48), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })); midGlow.rotation.x = -Math.PI / 2; midGlow.position.set(0, 0.06, -2.4); scene.add(midGlow);
+  const MID = { x: 0, y: 1.3, z: -2.4 };
+  let items = [], chosen = '', t = 0, raf = 0, last = 0, running = false, w = 0, h = 0;
+
+  function fit() {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height || (r.width === w && r.height === h)) return false;
+    w = r.width; h = r.height;
+    renderer.setSize(w, h, false); cam.aspect = w / h;
+    // far enough back that the whole front row (6.4 to each side) is in the picture
+    const d = Math.max(10, 7.3 / (Math.tan(cam.fov * Math.PI / 360) * cam.aspect));
+    // from above, so the row behind shows over the row in front
+    cam.position.set(0, d * 0.6, 1 + d); cam.lookAt(0, 0.9, -2.6); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    return true;
+  }
+  const _v = new THREE.Vector3();
+  const toScreen = (x, y, z) => { _v.set(x, y, z).project(cam); return { x: (_v.x + 1) / 2 * w, y: (1 - _v.y) / 2 * h }; };
+  /** Where each name goes on the screen (pixels of the canvas): above each figure's head, and the chosen one's above the middle. */
+  function labels() {
+    const out = slots.filter((s) => s.item).map((s) => ({ key: s.item.key, name: s.item.name, ...toScreen(s.x, 0.5 + 2.08, s.z), big: false }));
+    const c = items.find((i) => i.key === chosen) || lone;
+    if (c) out.push({ key: c.key, name: c.name, ...toScreen(MID.x, MID.y + 1.55 * 2.1 + 0.25, MID.z), big: true });
+    return out;
+  }
+  let lone = null;                                    // the chosen one when it is not among the fifteen on show
+  function choose(key, item) {
+    chosen = key;
+    const it = items.find((i) => i.key === key) || item || null;
+    lone = items.find((i) => i.key === key) ? null : it;
+    if (it) mid.dress(it.c, null);
+    mid.group.visible = !!it;
+    for (const s of slots) s.ring.visible = !!s.item && s.item.key === key;
+  }
+  function show(list, key, item) {
+    items = list.slice(0, slots.length);
+    slots.forEach((s, i) => { s.item = items[i] || null; s.av.group.visible = !!s.item; if (s.item) { s.av.dress(s.item.c, null); s.av.place(s.x, 0.5, s.z, Math.PI + Math.atan2(-s.x, 12) * 0.7); } });
+    choose(key, item);
+  }
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; t += dt;
+    fit();
+    mid.place(MID.x, MID.y + Math.sin(t * 1.3) * 0.12, MID.z, Math.PI + Math.sin(t * 0.5) * 0.6); mid.walk(t, 0); mid.nod(Math.sin(t * 0.8) * 0.08);
+    midGlow.material.opacity = 0.35 + 0.15 * Math.sin(t * 2.4); midGlow.scale.setScalar(1 + 0.05 * Math.sin(t * 2.4));
+    for (const s of slots) if (s.item) s.av.nod(Math.sin(t * 0.9 + s.x) * 0.07);
+    for (const i of isles) { i.position.y = i.userData.y + Math.sin(t * 0.7 + i.position.x) * 0.2; i.rotation.y = t * 0.1; }
+    renderer.render(scene, cam);
+    if (running) raf = requestAnimationFrame(frame);
+  }
+  // a press on a figure: the nearest one on the screen, if the press is on it
+  canvas.addEventListener('click', (e) => {
+    const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    let best = null, bd = 1e9;
+    for (const s of slots) { if (!s.item) continue; const a = toScreen(s.x, 0.5, s.z), b = toScreen(s.x, 2.6, s.z), half = Math.abs(a.y - b.y) * 0.3; if (px < a.x - half || px > a.x + half || py < b.y || py > a.y + 6) continue; const d = Math.abs(px - a.x); if (d < bd) { bd = d; best = s; } }
+    if (best && onPick) onPick(best.item.key);
+  });
+  const free = (o) => o.traverse((q) => { if (q.geometry) q.geometry.dispose(); if (q.material) (Array.isArray(q.material) ? q.material : [q.material]).forEach((m) => m.dispose()); });
+  return {
+    show, choose, labels, fit,
+    start() { if (running) return; running = true; last = 0; raf = requestAnimationFrame(frame); },
+    stop() { running = false; cancelAnimationFrame(raf); },
+    dispose() { running = false; cancelAnimationFrame(raf); free(scene); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already lost */ } },
+    get running() { return running; }, get chosen() { return chosen; },
+  };
+}

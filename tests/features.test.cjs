@@ -524,3 +524,36 @@ test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجس
   assert.match(life, /await roadsNear\(p\.lat, p\.lon, radius \|\| 700\)/, 'الزحمة والمشاة: الشوارع بنفس الطريق');
   assert.ok(!read('sw.js').includes('extras/'), 'صفحات extras تحتاج النت أصلًا (الخرائط): ما تنحفظ للعب بدون نت، فكل تحديث لها يوصل على طول');
 });
+
+test('قاعة الشخصيات وأبطال الواحة: خمسة عشر شخصية جديدة بأسماء عربية، تنعرض حول الواحة، و«اختيار الشخصية» يلبسها', async () => {
+  const { OUTFITS, PACKS, cleanLook } = await esm('shared/outfits.js');
+  const oasis = OUTFITS.filter((o) => o.pack === 'oasis');
+  assert.equal(oasis.length, 15);
+  assert.ok(PACKS.some(([k, n]) => k === 'oasis' && n === 'أبطال الواحة'));
+  for (const o of oasis) {
+    assert.ok(o.free, o.key + ' متاحة من البداية');
+    assert.ok(/^[؀-ۿ\s]+$/.test(o.name), o.name + ': الاسم عربي');
+    const c = cleanLook(o.c);
+    assert.ok(c && c.shirt === o.c.shirt, o.key + ' يوصل شكلها للربع في الغرف');
+    for (const k of ['hatShape', 'tail', 'crest', 'holds', 'face']) if (o.c[k]) assert.equal(c[k], o.c[k], o.key + '.' + k + ' ما ينحذف في الطريق');
+  }
+  assert.equal(new Set(OUTFITS.map((o) => o.key)).size, OUTFITS.length, 'ما في مفتاح مكرّر');
+  for (const n of ['محارب الكريستال', 'رحّالة الواحة', 'جندي الديناصور', 'كشّاف الجليد', 'نينجا الضوء', 'المغامر', 'جندي الدرع', 'نينجا الظل', 'ساحرة الواحة', 'ميكانيكي الجليد', 'فارسة السايبر', 'بدوي الرمال']) assert.ok(oasis.some((o) => o.name === n), n);
+  // the new parts of the figure
+  const av = read('shared/avatar.js');
+  for (const h of ['ghutra', 'turban', 'dino', 'cowboy', 'spikes']) assert.match(av, new RegExp(`HG\\('${h}'\\)`), h);
+  assert.match(av, /tail\.visible = !!c\.tail;/);
+  // the hall
+  const lb = read('shared/lobby.js'), html = read('index.html');
+  const { HALL_SLOTS } = { HALL_SLOTS: JSON.parse('[' + /export const HALL_SLOTS = \[([\s\S]*?)\];/.exec(lb)[1] + ']') };
+  assert.equal(HALL_SLOTS.length, 15, 'خمسة عشر منصّة');
+  assert.match(lb, /export function createHall\(canvas, \{ onPick \} = \{\}\)/);
+  assert.match(html, /<div class="hl" hidden role="dialog" aria-label="قاعة الشخصيات">/);
+  for (const t of ['اختيار الشخصية', 'كل الشخصيات']) assert.ok(html.includes(t), t);
+  assert.match(html, /\$\('\.hl-pick'\)\.addEventListener\('click', \(\) => \{ window\.__bwLooks\.set\(hallKey\); closeHall\(\); \}\);/, '«اختيار الشخصية» يلبسها ويرجع للصالة');
+  assert.match(html, /return \[\.\.\.L\.filter\(\(o\) => o\.pack === 'oasis'\), \.\.\.L\.filter\(\(o\) => o\.pack !== 'oasis'\)\];/, 'أبطال الواحة أول صفحة');
+  assert.match(html, /if \(!window\.__bwLooks \|\| matchMedia\('\(orientation: portrait\)'\)\.matches\) return false;/, 'الجوال بالطول: القائمة بدل القاعة');
+  assert.match(html, /lobby\.hall\.dispose\(\); lobby\.hall = null;/, 'القاعة تفكّ الرسم قبل ما يفتح العالم');
+  const visible = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
+  for (const bad of ['CP', 'Rank', 'باتل رويال', 'مصنف', 'ربط الحساب']) assert.ok(!new RegExp('>[^<]*' + bad).test(visible), 'ما فيه ' + bad);
+});

@@ -72,6 +72,22 @@ export const OUTFITS = [
   { key: 'queen', pack: 'magic', name: 'الملكة المحاربة', how: 'متاحة من البداية', free: true, c: { hat: '#e8c060', skin: '#f0d0b0', shirt: '#d8a040', pants: '#6a4a2a', shoes: '#3a2a1a', long: true, hatShape: 'crown', skirt: '#a8702a', holds: 'sword', heldGlow: '#f0bd3f' } },
   { key: 'wanderer', pack: 'magic', name: 'رحّالة البوصلة', how: 'متاحة من البداية', free: true, c: { hat: '#2a1c16', skin: '#8a5a3a', shirt: '#7a5a3a', pants: '#5a4a32', shoes: '#3a2a1a', hood: '#6a4a2a', coat: '#5a3e24', sash: '#3a2a16', holds: 'compass', heldCol: '#c9903a', heldGlow: '#d8333a' } },
   { key: 'traveler', pack: 'magic', name: 'الرحّالة', how: 'متاح من البداية', free: true, c: { hat: '#2a1c16', skin: '#8a5a3a', shirt: '#7a5a3a', pants: '#5a4a3a', shoes: '#3a2a1a', cape: '#5a4a32', sash: '#3a2a1a', pack: '#6a4a2a' } },
+  // أبطال الواحة (صورة المالك، 30 نوفمبر): خمسة عشر شخصية حول الواحة، بقطع جديدة في avatar.js (غترة، عمامة، راس ديناصور وذيل، قبعة مغامر، تاج بلّورات)
+  { key: 'crystalwar', pack: 'oasis', name: 'محارب الكريستال', how: 'متاح من البداية', free: true, c: { hat: '#aeb8c6', skin: '#c9d2dc', shirt: '#b8c2d0', pants: '#8f9aaa', shoes: '#6a7484', face: 'helm', helm: '#cfd6e0', visor: '#3fd8f0', hatShape: 'spikes', crystals: '#9fe8ff', pads: '#dfe6ee', glow: '#7ff0ff', holds: 'sword', heldGlow: '#9fe8ff' } },
+  { key: 'oasisnomad', pack: 'oasis', name: 'رحّالة الواحة', how: 'متاح من البداية', free: true, c: { hat: '#f4f1ea', skin: '#b8824f', shirt: '#efe6d2', pants: '#e2d6bc', shoes: '#6a4a2a', hatShape: 'ghutra', hat2: '#f4f1ea', hat3: '#1b1b20', beard: '#2a1c14', robe: '#efe6d2', coat: '#8a5a34', sash: '#c9a35a' } },
+  { key: 'dinosoldier', pack: 'oasis', name: 'جندي الديناصور', how: 'متاح من البداية', free: true, c: { hat: '#4f9a3f', skin: '#5aa848', shirt: '#6f7a4a', pants: '#4f9a3f', shoes: '#3a6a2e', hatShape: 'dino', hat2: '#5aa848', hat3: '#d8d2a0', crest: '#c8342a', tail: '#4f9a3f', pack: '#5a5236', pads: '#8a8456' } },
+  { key: 'arcticscout', pack: 'oasis', name: 'كشّاف الجليد', how: 'متاح من البداية', free: true, c: { hat: '#5a3a24', skin: '#f0d0b8', shirt: '#4f86b8', pants: '#2f4a6a', shoes: '#e9eef6', hood: '#eef3f8', coat: '#5f96c8', sash: '#2f4a6a' } },
+  { key: 'lightknight', pack: 'oasis', name: 'فارس البلّور', how: 'متاح من البداية', free: true, c: { hat: '#e6ecf4', skin: '#e6ecf4', shirt: '#dfe6f0', pants: '#b8c4d6', shoes: '#8f9cb4', face: 'helm', helm: '#eef2f8', visor: '#5ff0ff', hatShape: 'spikes', crystals: '#c9a8ff', pads: '#f4f7fb', glow: '#5ff0ff', core: '#ffe98a', wings: '#dff6ff', holds: 'sword', heldGlow: '#ffe98a' } },
+  { key: 'lightninja', pack: 'oasis', name: 'نينجا الضوء', how: 'متاح من البداية', free: true, c: { hat: '#dfeaf2', skin: '#e0b088', shirt: '#dfeaf2', pants: '#2f4a6a', shoes: '#22364e', hatShape: 'ninja', hat2: '#dfeaf2', hat3: '#4f86b8', sash: '#e3c038', holds: 'blade', heldGlow: '#dff6ff' } },
+  { key: 'adventurer', pack: 'oasis', name: 'المغامر', how: 'متاح من البداية', free: true, c: { hat: '#5a3a24', skin: '#e0b088', shirt: '#e8dcc0', pants: '#6a4a32', shoes: '#3a2a1a', hatShape: 'cowboy', hat2: '#7a4f2a', hat3: '#3a2414', coat: '#8a5a34', sash: '#c8342a', pack: '#6a4a2a' } },
+  { key: 'violetmage', pack: 'oasis', name: 'ساحرة البنفسج', how: 'متاحة من البداية', free: true, c: { hat: '#b83a4a', long: true, skin: '#f0c7a4', shirt: '#6a3aa8', pants: '#4a2a7a', shoes: '#2a1a4a', hatShape: 'witch', hat2: '#6a3aa8', robe: '#6a3aa8', hat3: '#f0bd3f', holds: 'staff', heldGlow: '#5ff0ff' } },
+  { key: 'mechsoldier', pack: 'oasis', name: 'جندي الدرع', how: 'متاح من البداية', free: true, c: { hat: '#4a5a3a', skin: '#5a6a48', shirt: '#56683f', pants: '#3f4d30', shoes: '#2a3322', face: 'helm', helm: '#56683f', visor: '#5fb0e8', pads: '#6f8252', pack: '#3f4d30', glow: '#5fb0e8', holds: 'cannon', heldCol: '#3f4d30', heldGlow: '#5fb0e8' } },
+  { key: 'shadowninja', pack: 'oasis', name: 'نينجا الظل', how: 'متاح من البداية', free: true, c: { hat: '#141418', skin: '#d6a57c', shirt: '#1a1a20', pants: '#141418', shoes: '#0e0e12', hatShape: 'ninja', hat2: '#141418', hat3: '#c8342a', sash: '#c8342a', holds: 'blade', heldGlow: '#ff5a4a' } },
+  { key: 'oasismage', pack: 'oasis', name: 'ساحرة الواحة', how: 'متاحة من البداية', free: true, c: { hat: '#d8742a', long: true, skin: '#f0c7a4', shirt: '#2f8a9a', pants: '#226a78', shoes: '#184a56', hatShape: 'wizard', hat2: '#2f8a9a', hat3: '#f0bd3f', robe: '#2f8a9a', holds: 'staff', heldGlow: '#7ff0c8' } },
+  { key: 'arcticmech', pack: 'oasis', name: 'ميكانيكي الجليد', how: 'متاح من البداية', free: true, c: { hat: '#6a9ac8', brim: true, skin: '#e0b088', shirt: '#7fa8d0', pants: '#3f5a7a', shoes: '#2a3a52', face: 'goggles', glow: '#5fe07a', beard: '#8a8a8a', pack: '#c8742a', holds: 'drill' } },
+  { key: 'cyberlady', pack: 'oasis', name: 'فارسة السايبر', how: 'متاحة من البداية', free: true, c: { hat: '#d8dce6', long: true, skin: '#d8dce6', shirt: '#cfd4e0', pants: '#a8b0c2', shoes: '#7f88a0', face: 'helm', helm: '#e2e6ee', visor: '#ff8ad0', crystals: '#ff8ad0', pads: '#eef0f6', glow: '#ff8ad0', holds: 'sword', heldGlow: '#ff8ad0' } },
+  { key: 'sandnomad', pack: 'oasis', name: 'بدوي الرمال', how: 'متاح من البداية', free: true, c: { hat: '#e8dcc0', skin: '#a8703f', shirt: '#d8c8a0', pants: '#c8b68a', shoes: '#5a4028', hatShape: 'turban', hat2: '#efe6d2', hat3: '#c9a35a', beard: '#1e1410', robe: '#d8c8a0', sash: '#7a4a2a', holds: 'compass', heldCol: '#c9903a', heldGlow: '#d8333a' } },
+  { key: 'youngadv', pack: 'oasis', name: 'المغامر الصغير', how: 'متاح من البداية', free: true, c: { hat: '#5a3a24', skin: '#f0c7a4', shirt: '#f4efe2', pants: '#7a5a3a', shoes: '#4a3420', hatShape: 'cowboy', hat2: '#8a5a30', hat3: '#c8342a', sash: '#c8342a', pack: '#7a5a3a' } },
   { key: 'worker', name: 'العامل', how: 'مهمة: اصنع أداة', c: { hat: '#e0a52e', skin: '#e0b088', shirt: '#c96a2b', pants: '#4a4f5c', shoes: '#3b2a1c', brim: true } },
   { key: 'miner', name: 'المنقّب', how: 'مهمة: اجمع 4 ألماسات من الكهف', c: { hat: '#e3c038', skin: '#e0b088', shirt: '#5a6a7a', pants: '#3b4250', shoes: '#22252c', brim: true } },
   { key: 'hunter', name: 'الصيّاد', how: 'مهمة: صيد حيوانين', c: { hat: '#4d5a2c', skin: '#d6a57c', shirt: '#5f7036', pants: '#5a4630', shoes: '#33261a', brim: true } },
@@ -90,7 +106,7 @@ export const OUTFITS = [
   { key: 'merchant', name: 'عباءة التاجر', how: 'يبيعها التاجر', rare: true, c: { hat: '#6b2f7a', skin: '#d6a57c', shirt: '#8a3fa0', pants: '#3a2a4a', shoes: '#241a2e', cape: '#e3c038' } },
 ];
 /** The groups of the characters page, in order. */
-export const PACKS = [['family', 'العائلة'], ['start', 'شخصيات البداية'], ['galaxy', 'أبطال المجرّة'], ['modern', 'أبطال اليوم'], ['fantasy', 'مخلوقات الخيال'], ['ancient', 'أساطير قديمة'], ['heroes', 'أبطال الأساطير'], ['magic', 'سحر قديم'], ['quests', 'جوائز المهام والأسرار']];
+export const PACKS = [['family', 'العائلة'], ['start', 'شخصيات البداية'], ['galaxy', 'أبطال المجرّة'], ['modern', 'أبطال اليوم'], ['fantasy', 'مخلوقات الخيال'], ['ancient', 'أساطير قديمة'], ['heroes', 'أبطال الأساطير'], ['magic', 'سحر قديم'], ['oasis', 'أبطال الواحة'], ['quests', 'جوائز المهام والأسرار']];
 export const TRADER_LOOK = { hat: '#2f6b5a', skin: '#c99870', shirt: '#3f8a72', pants: '#5a4630', shoes: '#33261a', brim: true, cape: '#e3c038' };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -98,10 +114,10 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 export function cleanLook(c) {
   if (!c || typeof c !== 'object') return null;
   const out = {};
-  for (const k of ['hat', 'skin', 'shirt', 'pants', 'shoes', 'cape', 'skirt', 'flowers', 'tentacles', 'wings', 'pack', 'pads', 'glow', 'maskCol', 'crystals', 'hood', 'coat', 'core', 'helm', 'visor', 'ghost', 'heldGlow', 'heldCol', 'hat2', 'hat3', 'beard', 'robe', 'sash']) if (typeof c[k] === 'string' && HEX.test(c[k])) out[k] = c[k];
+  for (const k of ['hat', 'skin', 'shirt', 'pants', 'shoes', 'cape', 'skirt', 'flowers', 'tentacles', 'wings', 'pack', 'pads', 'glow', 'maskCol', 'crystals', 'hood', 'coat', 'core', 'helm', 'visor', 'ghost', 'heldGlow', 'heldCol', 'hat2', 'hat3', 'beard', 'robe', 'sash', 'tail', 'crest']) if (typeof c[k] === 'string' && HEX.test(c[k])) out[k] = c[k];
   if (['heart', 'visor', 'alien', 'mask', 'bubble', 'screen', 'goggles', 'helm', 'bot'].includes(c.face)) out.face = c.face;
   if (['sword', 'blade', 'cannon', 'book', 'tablet', 'jar', 'drill', 'staff', 'lute', 'spear', 'bow', 'compass'].includes(c.holds)) out.holds = c.holds;
-  if (['wizard', 'witch', 'viking', 'crown', 'nemes', 'crest', 'mushroom', 'phones', 'leaves', 'diver', 'ninja'].includes(c.hatShape)) out.hatShape = c.hatShape;
+  if (['wizard', 'witch', 'viking', 'crown', 'nemes', 'crest', 'mushroom', 'phones', 'leaves', 'diver', 'ninja', 'ghutra', 'turban', 'dino', 'cowboy', 'spikes'].includes(c.hatShape)) out.hatShape = c.hatShape;
   if (c.ears) out.ears = true;
   if (c.brim) out.brim = true;
   if (c.long) out.long = true;

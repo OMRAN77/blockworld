@@ -120,6 +120,19 @@ export function makeAvatar() {
   { const g = HG('leaves'); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, r = 0.22 + (i % 3) * 0.06; box(0.14, 0.14, 0.14, M3.leaf, Math.sin(a) * r, 1.86 + (i % 2) * 0.1, Math.cos(a) * r, g); } box(0.36, 0.16, 0.36, M3.leaf, 0, 2.0, 0, g); }
   { const g = HG('diver'); const brass = new THREE.MeshStandardMaterial({ color: 0xc9903a, roughness: 0.35, metalness: 0.7 }); box(0.62, 0.62, 0.62, brass, 0, 1.6, 0, g); box(0.34, 0.34, 0.03, new THREE.MeshStandardMaterial({ color: 0x5fb0e8, transparent: true, opacity: 0.55, roughness: 0.1 }), 0, 1.6, 0.315, g); for (const sx of [-1, 1]) box(0.03, 0.2, 0.2, M3.a, sx * 0.32, 1.6, 0, g); box(0.7, 0.1, 0.7, brass, 0, 1.28, 0, g); }
   { const g = HG('ninja'); box(0.5, 0.2, 0.5, M3.a, 0, 1.47, 0, g); box(0.5, 0.18, 0.5, M3.a, 0, 1.75, 0, g); box(0.1, 0.3, 0.06, M3.b, 0.12, 1.7, -0.27, g); }
+  // heroes of the oasis (the owner's picture, 30 November): a ghutra with its agal, a wrapped turban, a dinosaur's head
+  // (snout, teeth, a crest down the middle), an adventurer's hat, a crest of crystals on a helmet; and a tail
+  M3.crest = mat();
+  { const g = HG('ghutra'); box(0.56, 0.1, 0.56, M3.a, 0, 1.86, 0, g); box(0.54, 0.62, 0.08, M3.a, 0, 1.5, -0.27, g); for (const sx of [-1, 1]) box(0.07, 0.56, 0.42, M3.a, sx * 0.275, 1.52, -0.04, g); box(0.58, 0.05, 0.58, M3.b, 0, 1.9, 0, g); box(0.5, 0.04, 0.5, M3.b, 0, 1.95, 0, g); }
+  { const g = HG('turban'); box(0.6, 0.14, 0.6, M3.a, 0, 1.84, 0, g); box(0.52, 0.12, 0.52, M3.a, 0, 1.96, 0, g); box(0.32, 0.1, 0.32, M3.a, 0, 2.06, 0, g); box(0.62, 0.05, 0.2, M3.b, 0, 1.86, 0.2, g); box(0.09, 0.34, 0.14, M3.a, 0.29, 1.6, -0.12, g); }
+  { const g = HG('dino'); box(0.36, 0.2, 0.3, M3.a, 0, 1.52, 0.37, g); box(0.34, 0.08, 0.28, M3.b, 0, 1.4, 0.35, g);
+    for (const x of [-0.12, -0.04, 0.04, 0.12]) box(0.04, 0.05, 0.03, M3.white, x, 1.44, 0.5, g);
+    for (const sx of [-1, 1]) box(0.04, 0.04, 0.03, M.dark, sx * 0.09, 1.6, 0.525, g);                                       // nostrils
+    for (const [y, z, h] of [[2.0, 0.12, 0.16], [2.02, -0.04, 0.2], [1.98, -0.2, 0.16], [1.8, -0.3, 0.14], [1.6, -0.3, 0.12]]) box(0.08, h, 0.12, M3.crest, 0, y, z, g); }
+  { const g = HG('cowboy'); box(0.84, 0.04, 0.84, M3.a, 0, 1.83, 0, g); box(0.48, 0.2, 0.48, M3.a, 0, 1.95, 0, g); box(0.5, 0.06, 0.5, M3.b, 0, 1.88, 0, g); for (const sx of [-1, 1]) box(0.06, 0.08, 0.84, M3.a, sx * 0.42, 1.86, 0, g); }
+  { const g = HG('spikes'); for (const [x, z, h, r] of [[0, 0, 0.42, 0], [-0.14, 0.02, 0.28, 0.3], [0.14, 0.02, 0.28, -0.3], [-0.06, -0.14, 0.22, 0.15], [0.07, -0.14, 0.24, -0.15]]) { const c = box(0.09, h, 0.09, M2.crystal, x, 1.92 + h / 2, z, g); c.rotation.z = r; c.rotation.y = 0.785; } }
+  const tail = new THREE.Group(); group.add(tail); M3.tail = mat();
+  box(0.22, 0.22, 0.3, M3.tail, 0, 0.78, -0.27, tail); box(0.16, 0.16, 0.3, M3.tail, 0, 0.7, -0.53, tail); box(0.09, 0.09, 0.24, M3.tail, 0, 0.63, -0.76, tail);
   const beard = new THREE.Group(); group.add(beard); box(0.42, 0.2, 0.06, M3.beard, 0, 1.4, 0.25, beard); box(0.3, 0.18, 0.06, M3.beard, 0, 1.24, 0.25, beard); box(0.16, 0.12, 0.05, M3.beard, 0, 1.11, 0.25, beard);
   const ears = new THREE.Group(); group.add(ears); for (const sx of [-1, 1]) { const e = box(0.06, 0.18, 0.08, M3.ear, sx * 0.27, 1.62, -0.02, ears); e.rotation.z = sx * -0.6; }
   const robe = new THREE.Group(); group.add(robe); box(0.62, 0.72, 0.4, M3.cloth, 0, 0.42, 0, robe); box(0.66, 0.1, 0.44, M3.b, 0, 0.1, 0, robe);
@@ -150,6 +163,8 @@ export function makeAvatar() {
       if (c.hatShape) { M3.a.color.set(c.hat2 || c.hat || '#3a3f4a'); M3.b.color.set(c.hat3 || '#d8d2c0'); M3.horn.color.set('#e8e0cc'); M3.white.color.set('#f4f4f0'); M3.leaf.color.set(c.hat2 || '#3f8a3f'); }
       hat.visible = !(c.hatShape === 'mushroom' || c.hatShape === 'diver'); brim.visible = brim.visible && !c.hatShape;
       beard.visible = !!c.beard; if (c.beard) M3.beard.color.set(c.beard);
+      tail.visible = !!c.tail; if (c.tail) M3.tail.color.set(c.tail);
+      M3.crest.color.set(c.crest || '#c8342a');
       ears.visible = !!c.ears; M3.ear.color.set(c.skin || '#e0b088');
       robe.visible = !!c.robe; if (c.robe) { M3.cloth.color.set(c.robe); M3.b.color.set(c.hat3 || '#d8b04a'); }
       sash.visible = !!c.sash; if (c.sash) M3.white.color.set(c.sash);
@@ -212,11 +227,16 @@ export function outfitPicture(c, size = 44) {
     + (c.core ? `<rect x="18" y="20" width="4" height="4" fill="${c.core}"/>` : '')
     + (c.hood ? `<rect x="11" y="1" width="2" height="16" fill="${c.hood}"/><rect x="27" y="1" width="2" height="16" fill="${c.hood}"/><rect x="11" y="1" width="18" height="2" fill="${c.hood}"/>` : '')
     + (c.glow && c.face !== 'visor' ? `<rect x="19" y="17" width="2" height="11" fill="${c.glow}"/>` : '');
+  const head2 = c.hatShape === 'ghutra' ? `<rect x="10" y="2" width="20" height="4" fill="${c.hat2 || '#f4f1ea'}"/><rect x="10" y="6" width="3" height="13" fill="${c.hat2 || '#f4f1ea'}"/><rect x="27" y="6" width="3" height="13" fill="${c.hat2 || '#f4f1ea'}"/><rect x="11" y="3" width="18" height="1.500" fill="${c.hat3 || '#1b1b20'}"/>`
+    : c.hatShape === 'turban' ? `<rect x="10" y="1" width="20" height="6" fill="${c.hat2 || '#e8dcc0'}"/><rect x="13" y="0" width="14" height="2" fill="${c.hat2 || '#e8dcc0'}"/>`
+    : c.hatShape === 'cowboy' ? `<rect x="6" y="6" width="28" height="2" fill="${c.hat2 || '#6a4428'}"/><rect x="13" y="1" width="14" height="5" fill="${c.hat2 || '#6a4428'}"/>`
+    : c.hatShape === 'dino' ? `<rect x="14" y="12" width="12" height="4" fill="${c.hat3 || '#d8d2a0'}"/><rect x="19" y="0" width="2" height="3" fill="${c.crest || '#c8342a'}"/>`
+    : c.hatShape === 'spikes' ? `<rect x="19" y="0" width="2" height="3" fill="${c.crystals || '#9fe8ff'}"/><rect x="15" y="0.500" width="2" height="2" fill="${c.crystals || '#9fe8ff'}"/><rect x="23" y="0.500" width="2" height="2" fill="${c.crystals || '#9fe8ff'}"/>` : '';
   const wingsSvg = c.wings ? `<rect x="2" y="13" width="9" height="14" fill="${c.wings}" fill-opacity=".5"/><rect x="29" y="13" width="9" height="14" fill="${c.wings}" fill-opacity=".5"/>` : '';
   const packSvg = c.pack ? `<rect x="10" y="17" width="2" height="12" fill="${c.pack}"/><rect x="28" y="17" width="2" height="12" fill="${c.pack}"/>` : '';
   const flowers = c.flowers ? `<rect x="13" y="1" width="2" height="2" fill="${c.flowers}"/><rect x="19" y="0.500" width="2" height="2" fill="${c.flowers}"/><rect x="25" y="1" width="2" height="2" fill="${c.flowers}"/>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 46" width="${size}" height="${size * 1.15}" shape-rendering="crispEdges">${wingsSvg}${cape}
     <rect x="13" y="2" width="14" height="5" fill="${c.hat}"/>${brim}<rect x="13" y="7" width="14" height="9" fill="${c.skin || '#e0b088'}"/><rect x="16" y="10" width="2" height="2" fill="#1b1b20"/><rect x="22" y="10" width="2" height="2" fill="#1b1b20"/>
     <rect x="12" y="16" width="16" height="14" fill="${c.shirt}"/><rect x="7" y="16" width="5" height="13" fill="${c.shirt}"/><rect x="28" y="16" width="5" height="13" fill="${c.shirt}"/>
-    <rect x="13" y="30" width="6.500" height="11" fill="${c.pants}"/><rect x="20.500" y="30" width="6.500" height="11" fill="${c.pants}"/><rect x="12.500" y="41" width="7.500" height="3.500" fill="${c.shoes}"/><rect x="20" y="41" width="7.500" height="3.500" fill="${c.shoes}"/>${skirt}${long}${flowers}${face}${extra}${packSvg}</svg>`;
+    <rect x="13" y="30" width="6.500" height="11" fill="${c.pants}"/><rect x="20.500" y="30" width="6.500" height="11" fill="${c.pants}"/><rect x="12.500" y="41" width="7.500" height="3.500" fill="${c.shoes}"/><rect x="20" y="41" width="7.500" height="3.500" fill="${c.shoes}"/>${skirt}${long}${flowers}${head2}${face}${extra}${packSvg}</svg>`;
 }

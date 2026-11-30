@@ -238,6 +238,21 @@
   .lb-qview ol, .lb-qview ul { margin: 0; padding-inline-start: 1.3em; display: grid; gap: calc(var(--u) * 1); } .lb-qview p { margin: 0 0 calc(var(--u) * 1); } .lb-qview small { opacity: .75; }
   .lb-qview .row { display: flex; justify-content: space-between; gap: calc(var(--u) * 2); padding: calc(var(--u) * 1) calc(var(--u) * 1.4); background: rgba(0, 0, 0, .25); border-radius: 3px; } .lb-qview .row b { color: #f5c84c; }
   .lb-qview ul.keys { list-style: none; padding: 0; gap: calc(var(--u) * .6); margin-bottom: calc(var(--u) * 1.6); }
+  /* the hall of characters (the owner's picture, 30 November): the figures on stone blocks round the oasis (shared/lobby.js createHall),
+     their names over their heads, the chosen one big in the middle; «اختيار الشخصية» takes it, «كل الشخصيات» opens the whole list */
+  .hl { position: absolute; inset: 0; z-index: 9; background: linear-gradient(180deg, #4faaf0 0%, #a8dcf8 46%, #f0dca8 46.2%, #e9d39a 100%); }
+  .hl[hidden] { display: none; }
+  .hl-cv { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
+  .hl-names { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .hl-names span { position: absolute; transform: translate(-50%, -100%); padding: calc(var(--u) * .2) calc(var(--u) * .9); border-radius: calc(var(--u) * .4); background: rgba(14, 18, 26, .74); font-size: calc(var(--u) * 1.9); font-weight: 700; white-space: nowrap; }
+  .hl-names span.big { font-size: calc(var(--u) * 2.9); background: rgba(14, 18, 26, .84); border: 1px solid rgba(160, 240, 255, .7); }
+  .hl-back { top: calc(var(--u) * 2.6); left: var(--m); height: calc(var(--u) * 6.4); display: flex; direction: ltr; align-items: center; gap: calc(var(--u) * .8); padding: 0 calc(var(--u) * 1.8) 0 calc(var(--u) * 1); font-size: calc(var(--u) * 3); font-weight: 700; }
+  .hl .chv { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); color: #f5c84c; }
+  .hl-pages { position: absolute; z-index: 2; top: calc(var(--u) * 2.6); right: var(--m); display: flex; direction: ltr; align-items: center; gap: calc(var(--u) * 1); }
+  .hl-pages .lb-panel { position: static; height: calc(var(--u) * 6.4); min-width: calc(var(--u) * 6.4); display: grid; place-items: center; padding: 0 calc(var(--u) * 1.2); font-size: calc(var(--u) * 2.8); font-weight: 700; }
+  .hl-row { position: absolute; z-index: 2; left: 50%; bottom: max(calc(var(--u) * 3.4), env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; direction: rtl; align-items: stretch; gap: calc(var(--u) * 2); }
+  .hl-pick { width: calc(var(--u) * 32); height: calc(var(--u) * 9); display: grid; grid-template-rows: 1fr; } .hl-pick b { font-size: calc(var(--u) * 3.8); }
+  .hl-custom { position: static; display: grid; place-items: center; padding: 0 calc(var(--u) * 3); font-size: calc(var(--u) * 3.2); font-weight: 700; background: rgba(240, 236, 226, .94); color: #2a2620 !important; border: 2px solid #8a8272; }
   /* a phone held upright: the figure in the middle, the worlds and «بدء» below, the rank and the right-hand cards above */
   @media (orientation: portrait) {
     #lobby { --u: min(.6vh, 1.12vw); }
@@ -309,6 +324,13 @@
       </div>
       <button type="button" class="lb-more" aria-label="عوالم ثانية"><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="lb-start" data-go="start"><small>البراري</small><b>بدء</b></button>
+    </div>
+    <div class="hl" hidden role="dialog" aria-label="قاعة الشخصيات">
+      <canvas class="hl-cv" aria-label="الشخصيات: اضغط على واحدة تختارها"></canvas>
+      <div class="hl-names" aria-hidden="true"></div>
+      <button type="button" class="lb-panel hl-back"><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>الصالة</span></button>
+      <div class="hl-pages"><button type="button" class="lb-panel hl-prev" aria-label="الشخصيات اللي قبل"><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="lb-panel hl-page">1 / 1</span><button type="button" class="lb-panel hl-next" aria-label="شخصيات ثانية"><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="hl-row"><button type="button" class="lb-start hl-pick"><b>اختيار الشخصية</b></button><button type="button" class="lb-panel hl-custom">كل الشخصيات</button></div>
     </div>
   </section>
   <svg class="bridges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -418,11 +440,16 @@
       };
       const draw = () => { showMe(); strip.innerHTML = list.map((o) => `<button type="button" role="option" class="${o.key === cur ? 'on' : ''}" data-look="${o.key}" aria-selected="${o.key === cur}">${o.pic ? `<img data-pic="${o.pic}" alt="" loading="lazy">` : outfitPicture(o.c, 64)}<span>${o.name}</span></button>`).join(''); for (const im of strip.querySelectorAll('img[data-pic]')) im.src = heroPic(im.dataset.pic); };
       draw();
-      strip.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-look]'); if (!b) return;
-        cur = b.dataset.look;
+      const setLook = (k) => {
+        if (!list.some((o) => o.key === k)) return;
+        cur = k;
         try { const have = new Set(JSON.parse(localStorage.getItem('bw-outfits') || '[]')); have.add(cur); localStorage.setItem('bw-outfits', JSON.stringify([...have])); localStorage.setItem('bw-outfit', cur); } catch (err) { /* not kept */ }
         draw();
+      };
+      window.__bwLooks = { list, get cur() { return cur; }, set: setLook };          // the hall of characters reads the same list
+      strip.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-look]'); if (!b) return;
+        setLook(b.dataset.look);
         document.getElementById('menu').classList.remove('picking');
       });
       const on = strip.querySelector('.on'); if (on) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.clientWidth) / 2;     // only the strip moves, never the page
@@ -547,6 +574,39 @@
     });
     document.getElementById('lobby').addEventListener('click', (e) => { if (!quick.hidden && !e.target.closest('.lb-quick, .lb-menu')) setQuick(false); });
     window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !quick.hidden) setQuick(false); });
+    // ---- the hall of characters: fifteen at a time round the oasis (the heroes of the oasis first); a press on a figure
+    // shows it in the middle, «اختيار الشخصية» wears it. Held upright there is no room for two rows: the list opens instead.
+    const hallEl = $('.hl'), hallNames = $('.hl-names'), PER = 15;
+    let hall = null, hallPage = 0, hallKey = '';
+    const hallList = () => { const L = window.__bwLooks.list; return [...L.filter((o) => o.pack === 'oasis'), ...L.filter((o) => o.pack !== 'oasis')]; };
+    const slim = (o) => o && { key: o.key, name: o.name, c: o.c };
+    const drawNames = () => { if (hall) hallNames.innerHTML = hall.labels().map((l) => '<span class="' + (l.big ? 'big' : '') + '" style="left:' + l.x.toFixed(0) + 'px;top:' + l.y.toFixed(0) + 'px">' + esc(l.name) + '</span>').join(''); };
+    const showPage = () => {
+      const all = hallList(), pages = Math.max(1, Math.ceil(all.length / PER)); hallPage = (hallPage + pages) % pages;
+      hall.show(all.slice(hallPage * PER, hallPage * PER + PER).map(slim), hallKey, slim(all.find((o) => o.key === hallKey)));
+      $('.hl-page').textContent = (hallPage + 1) + ' / ' + pages;
+      hall.fit(); drawNames();
+    };
+    const openHall = async () => {
+      if (!window.__bwLooks || matchMedia('(orientation: portrait)').matches) return false;
+      closePops(); setQuick(false); menuEl.classList.remove('picking');
+      hallEl.hidden = false;
+      if (lobby.hero) lobby.hero.stop();
+      if (!hall) { const m = await import('./shared/lobby.js'); hall = lobby.hall = m.createHall($('.hl-cv'), { onPick: (k) => { hallKey = k; hall.choose(k); drawNames(); } }); }
+      hallKey = window.__bwLooks.cur; hallPage = 0;          // the heroes of the oasis first; the one worn now floats in the middle whatever the page
+      showPage(); hall.start();
+      return true;
+    };
+    const closeHall = () => { hallEl.hidden = true; menuEl.classList.remove('picking'); if (hall) hall.stop(); if (lobby.hero && menuEl.classList.contains('lobby')) lobby.hero.start(); };
+    lobby.openHall = openHall; lobby.closeHall = closeHall;
+    $('.hl-back').addEventListener('click', closeHall);
+    $('.hl-prev').addEventListener('click', () => { hallPage--; showPage(); });
+    $('.hl-next').addEventListener('click', () => { hallPage++; showPage(); });
+    $('.hl-pick').addEventListener('click', () => { window.__bwLooks.set(hallKey); closeHall(); });
+    $('.hl-custom').addEventListener('click', () => menuEl.classList.toggle('picking'));
+    window.addEventListener('resize', () => { if (hall && !hallEl.hidden) { if (matchMedia('(orientation: portrait)').matches) closeHall(); else { hall.fit(); drawNames(); } } });
+    window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !hallEl.hidden && !menuEl.classList.contains('picking')) closeHall(); });
+    window.addEventListener('bw-look', () => { if (hall && !hallEl.hidden && window.__bwLooks.cur !== hallKey) { hallKey = window.__bwLooks.cur; hallPage = Math.max(0, Math.floor(hallList().findIndex((o) => o.key === hallKey) / PER)); showPage(); } });      // taken from the whole list while the hall is up
     import('./shared/lobby.js').then((m) => {
       if (!document.getElementById('lobby')) return;      // a world opened meanwhile
       lobby.hero = m.createHero($('.lb-hero'));
@@ -567,7 +627,7 @@
     else if (go === 'map') { menuEl.classList.remove('lobby', 'picking'); lobby.hero && lobby.hero.stop(); }
     else if (go === 'lobby') { menuEl.classList.add('lobby'); lobby.hero && lobby.hero.start(); }
     else if (go === 'friends') { sheet.hidden = false; const c = sheet.querySelector('.join input[name="code"]'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } }
-    else if (go === 'who' && menuEl.classList.contains('lobby')) menuEl.classList.toggle('picking');
+    else if (go === 'who' && menuEl.classList.contains('lobby')) { if (menuEl.classList.contains('picking')) menuEl.classList.remove('picking'); else lobby.openHall().then((ok) => { if (!ok) menuEl.classList.add('picking'); }); }      // the hall of characters; held upright, the list
     else if (go === 'who') { const t = document.querySelector('#menu .who'); if (t) t.animate([{ boxShadow: '0 0 0 3px #f6d27a' }, { boxShadow: '0 0 0 3px transparent' }], { duration: 1400 }); }
   });
   if (sheet) sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.hidden = true; });
@@ -627,7 +687,8 @@
 
   async function launch(key) {
     if (window.__GAME) return;
-    if (typeof lobby !== 'undefined' && lobby.hero) { lobby.hero.dispose(); lobby.hero = null; }      // the world gets the GPU to itself
+    if (typeof lobby !== 'undefined' && lobby.hero) { lobby.hero.dispose(); lobby.hero = null; }
+    if (typeof lobby !== 'undefined' && lobby.hall) { lobby.hall.dispose(); lobby.hall = null; }      // the world gets the GPU to itself
     try { localStorage.setItem('bw-last', key); } catch (e) { /* the next visit starts from the wilds */ }
     window.__GAME = { key, onMenu: backToMenu };
     loading.hidden = false;

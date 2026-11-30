@@ -54,6 +54,7 @@ npm run play:together
 1. اربط المستودع بمشروع Vercel جديد (بلا إعدادات بناء: Framework = Other).
 2. للغرف والملاحظات أضف متغيّرَي التخزين (Upstash Redis): `UPSTASH_REDIS_REST_URL` و`UPSTASH_REDIS_REST_TOKEN`.
 3. لقراءة الملاحظات أضف `BLOCKWORLD_ADMIN_KEY` بقيمة تختارها، ثمّ افتح `/api/feedback?key=<القيمة>`.
+4. لصفحة «مدينتك الحقيقيّة» أضف `GOOGLE_MAPS_KEY` (مفتاح خرائط مقيَّد بنطاق الموقع: `https://<النطاق>/*`).
 
 بلا المتغيّرات اللعبة تعمل؛ «العب مع ربعك» و«أرسل ملاحظة» يقولان إنّهما متوقّفان.
 

@@ -214,6 +214,30 @@
   .lb-feats { position: absolute; z-index: 2; right: var(--m); bottom: calc(max(calc(var(--u) * 4), env(safe-area-inset-bottom)) + var(--u) * 17.4); width: calc(var(--u) * 41); height: calc(var(--u) * 6); display: flex; direction: ltr; align-items: center; gap: calc(var(--u) * 1.4); padding: 0 calc(var(--u) * 1.2); font-size: calc(var(--u) * 2.6); font-weight: 700; }
   .lb-feats svg { width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); flex: none; } .lb-feats span { flex: 1; text-align: right; }
   .to-lobby { font: inherit; cursor: pointer; }
+  /* the quick menu (the owner's picture, 30 November: «هذه في ثلاث خطوط»): the three lines open it down the right */
+  .lb-quick { position: absolute; z-index: 8; top: 0; right: 0; bottom: 0; width: min(calc(var(--u) * 70), 100vw); display: flex; flex-direction: column; background: rgba(36, 40, 48, .94); box-shadow: calc(var(--u) * -1) 0 calc(var(--u) * 4) rgba(0, 0, 0, .4); }
+  .lb-quick[hidden] { display: none; }
+  .lb-quick header { display: flex; direction: ltr; align-items: center; justify-content: space-between; height: calc(var(--u) * 11.6); padding: 0 calc(var(--u) * 2.4) 0 calc(var(--u) * 2.2); background: rgba(20, 22, 28, .7); flex: none; }
+  .lb-quick h2 { margin: 0; font-size: calc(var(--u) * 2.8); font-weight: 500; order: -1; }
+  .lb-qclose { width: calc(var(--u) * 7.6); height: calc(var(--u) * 7.6); display: grid; place-items: center; padding: 0; background: rgba(0, 0, 0, .25); border: 2px solid #f5c84c; border-radius: 2px; }
+  .lb-qclose svg { width: 78%; height: 78%; }
+  .lb-qgrid { display: grid; grid-template-columns: repeat(3, calc(var(--u) * 17)); gap: calc(var(--u) * 1.6); justify-content: end; padding: calc(var(--u) * 2.2) calc(var(--u) * 2.4); }
+  .lb-qt { position: relative; height: calc(var(--u) * 17); display: grid; place-items: center; align-content: center; gap: calc(var(--u) * 1.4); padding: 0; background: rgba(16, 18, 24, .72); border: 1px solid rgba(255, 255, 255, .22); border-radius: 2px; font-size: calc(var(--u) * 2.6); }
+  .lb-qt svg { width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
+  .lb-qt:hover, .lb-qt.on { border-color: #f5c84c; } .lb-qt.on { background: rgba(80, 64, 14, .7); }
+  .lb-qt small { position: absolute; top: calc(var(--u) * .6); left: calc(var(--u) * .8); font-size: calc(var(--u) * 1.9); color: #f5c84c; }
+  .lb-qt .dot { position: absolute; top: calc(var(--u) * .8); right: calc(var(--u) * .8); min-width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); padding: 0 calc(var(--u) * .5); border-radius: 99px; background: #e2433a; font-style: normal; font-size: calc(var(--u) * 1.8); display: grid; place-items: center; }
+  .lb-qt .dot[hidden] { display: none; }
+  .lb-qfoot { margin-top: auto; display: flex; direction: rtl; gap: calc(var(--u) * 1.4); justify-content: flex-start; padding: calc(var(--u) * 1.4) calc(var(--u) * 2.4) calc(var(--u) * 4.4); border-top: 2px solid rgba(255, 255, 255, .22); margin-inline: calc(var(--u) * 2.4); padding-inline: 0; }
+  .lb-qfoot .lb-qt { width: calc(var(--u) * 12.6); height: calc(var(--u) * 9.4); gap: calc(var(--u) * .5); font-size: calc(var(--u) * 2.2); } .lb-qfoot .lb-qt svg { width: calc(var(--u) * 4); height: calc(var(--u) * 4); }
+  .lb-qview { position: absolute; inset: calc(var(--u) * 11.6) 0 0; overflow-y: auto; padding: calc(var(--u) * 2) calc(var(--u) * 3); background: rgba(36, 40, 48, .98); font-size: calc(var(--u) * 2.6); line-height: 1.65; }
+  .lb-qview[hidden] { display: none; }
+  .lb-qback { display: flex; align-items: center; gap: calc(var(--u) * .6); padding: 0; background: none; border: 0; color: #f5c84c !important; font-weight: 700; }
+  .lb-qback svg { width: calc(var(--u) * 3); height: calc(var(--u) * 3); }
+  .lb-qview h3 { margin: calc(var(--u) * 1.2) 0; font-size: calc(var(--u) * 3.2); color: #f5c84c; }
+  .lb-qview ol, .lb-qview ul { margin: 0; padding-inline-start: 1.3em; display: grid; gap: calc(var(--u) * 1); } .lb-qview p { margin: 0 0 calc(var(--u) * 1); } .lb-qview small { opacity: .75; }
+  .lb-qview .row { display: flex; justify-content: space-between; gap: calc(var(--u) * 2); padding: calc(var(--u) * 1) calc(var(--u) * 1.4); background: rgba(0, 0, 0, .25); border-radius: 3px; } .lb-qview .row b { color: #f5c84c; }
+  .lb-qview ul.keys { list-style: none; padding: 0; gap: calc(var(--u) * .6); margin-bottom: calc(var(--u) * 1.6); }
   /* a phone held upright: the figure in the middle, the worlds and «بدء» below, the rank and the right-hand cards above */
   @media (orientation: portrait) {
     #lobby { --u: min(.6vh, 1.12vw); }
@@ -258,7 +282,7 @@
       <button type="button" class="lb-off" data-pop="offline" aria-label="بدون نت" title="بدون نت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 19h16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <button type="button" class="lb-mute" aria-label="الصوت" title="الصوت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#fff"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path class="cross" d="M15 9l6 6M21 9l-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <button type="button" data-go="who" aria-label="الشخصيات" title="الشخصيات"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#fff"/><path d="M3.5 21c.7-5 4-7.5 8.5-7.5s7.8 2.5 8.5 7.5z" fill="#fff"/></svg></button>
-      <button type="button" data-go="rules" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+      <button type="button" class="lb-menu" aria-label="القائمة السريعة" aria-expanded="false" title="القائمة السريعة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button>
     </nav>
     <button type="button" class="lb-panel lb-side lb-reward" data-pop="reward"><span class="txt"><span>استلم المكافآت</span><span class="bar"><i style="width:0%"></i></span></span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18v10H3z" fill="#7a5410"/><path d="M3 10c0-4 3-6 9-6s9 2 9 6z" fill="#a8741a"/><path d="M3 10h18v2.4H3z" fill="#3a2808"/><rect x="10" y="9" width="4" height="6" rx="1" fill="#fff0a8" stroke="#3a2808" stroke-width="1"/></svg></span></button>
     <button type="button" class="lb-panel lb-side lb-chal" data-pop="chal"><span class="txt"><span>تحديات العوالم <small class="n"></small></span><span class="bar"><i style="width:0%"></i></span></span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5 21 7.5 12 12.5 3 7.5z" fill="#d6f2ff"/><path d="M3 7.5l9 5v9.5l-9-5z" fill="#7fc8ee"/><path d="M21 7.5l-9 5v9.5l9-5z" fill="#3f9ad0"/></svg></span></button>
@@ -267,6 +291,12 @@
     <div class="lb-panel lb-pop" data-panel="chal" hidden><h3>تحديات اليوم</h3><ol class="t"></ol><p>نفس التحديات الثلاثة في كل العوالم، وتنعدّ في العالم اللي تلعب فيه.</p></div>
     <div class="lb-panel lb-pop" data-panel="offline" hidden><h3>بدون نت</h3><p class="offl">تنحفظ اللعبة في جهازك أول ما تفتحها بنت، وبعدها تشتغل بدون نت. تلعبون مع بعض بدون نت من «العب مع ربعك» داخل العالم.</p></div>
     <button type="button" class="lb-panel lb-feats" data-go="who" aria-label="إنجازاتك"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="#f5c84c"/><path d="M7 5H3.5a3.5 3.5 0 0 0 3.8 4M17 5h3.5a3.5 3.5 0 0 1-3.8 4" fill="none" stroke="#f5c84c" stroke-width="1.8"/><path d="M10 13h4v4h-4zM7 19h10v2H7z" fill="#f5c84c"/></svg><span>إنجازاتك <b class="n">0</b></span></button>
+    <aside class="lb-quick" hidden aria-label="القائمة السريعة">
+      <header><button type="button" class="lb-qclose" aria-label="سكّر"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" stroke="#f5c84c" stroke-width="2.4" stroke-linecap="round"/></svg></button><h2>القائمة السريعة</h2></header>
+      <div class="lb-qgrid"><button type="button" class="lb-qt" data-q="board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="6" width="6" height="14" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="3.5" y="11" width="5.5" height="9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="15" y="13" width="5.5" height="7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.4 9.2 12.4 8.5v4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>لوحة الصدارة</span></button><button type="button" class="lb-qt" data-q="mail"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 6.5 12 13l8.5-6.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>البريد</span><i class="dot" hidden></i></button><button type="button" class="lb-qt" data-q="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>الإعدادات</span></button><button type="button" class="lb-qt" data-q="train"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="13" r="4.4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="13" r="1.2" fill="#fff"/><path d="M11 13 19.5 4.5M16.5 4.5h3v3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>نمط التدريب</span><small class="st"></small></button><button type="button" class="lb-qt" data-q="private"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 11 4l8 7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 9.5V20h6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 14v7M13.5 17.5h7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/></svg><span>خاص</span></button></div>
+      <div class="lb-qfoot"><button type="button" class="lb-qt" data-q="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="3.5" y="13.5" width="3.5" height="6" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="13.5" width="3.5" height="6" rx="1.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 19.5c0 1.5-2 2-5 2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>مساعدة</span></button><button type="button" class="lb-qt" data-q="offline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 19h16" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>بدون نت</span></button></div>
+      <section class="lb-qview" hidden><button type="button" class="lb-qback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="#f5c84c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>رجوع</span></button><h3></h3><div class="body"></div></section>
+    </aside>
     <div class="lb-row">
       <div class="lb-list" role="listbox" aria-label="وين تلعب">
         <button type="button" class="lb-pick friends" data-pick="friends" role="option"><span class="crew"><img src="./previews/heroes/astro.webp" alt="" loading="lazy"><img src="./previews/heroes/fairy.webp" alt="" loading="lazy"><img src="./previews/heroes/ranger.webp" alt="" loading="lazy"></span><b>العب مع ربعك</b><small>بكود أو بدون نت</small></button>
@@ -476,6 +506,47 @@
       $('.nm2').textContent = e.detail.name;
       if (lobby.hero) lobby.hero.dress(e.detail.c);
     });
+    // ---- the quick menu (the three lines): the records of your worlds, the mail (what the game has to tell you), the settings,
+    // practice (the creative way: everything in the bag, nothing hurts), a private room, help, «بدون نت»
+    const quick = $('.lb-quick'), qview = $('.lb-qview'), menuBtn = $('.lb-menu');
+    const NAMES_W = { kawkab: 'كوكب', waha: 'الواحة', dhalam: 'الظلام', barari: 'البراري', dino: 'عالم الديناصورات' };
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const levelAt = (x) => { let l = 0, r = x; while (r >= 10 + l * 6) { r -= 10 + l * 6; l++; } return l; };
+    const showTrain = () => { const on = rules.mode === 'creative'; const t = $('.lb-qt[data-q="train"]'); t.classList.toggle('on', on); t.querySelector('.st').textContent = on ? 'شغّال' : 'طافي'; };
+    const letters = () => {
+      const out = [];
+      out.push(toFri === 0 ? '🏝️ جزيرة الجمعة طالعة اليوم في البحر! الحقها قبل ما تختفي.' : '🏝️ جزيرة الجمعة تطلع ' + (toFri === 1 ? 'بكرة' : 'بعد ' + toFri + ' أيام') + '.');
+      const chal = $('.lb-chal .n').textContent; if (chal) out.push('🎯 تحديات اليوم: خلّصت ' + chal + '. ' + [...document.querySelectorAll('#lobby [data-panel="chal"] li')].map((l) => l.textContent).join('، ') + '.');
+      out.push(sports ? '🏎️ حصلت السيارة الرياضية «لمسة ذهبية»: تنصنع عند الطاولة في كل العوالم.' : '🏎️ باقي لك ' + (QUESTS_ALL - quests) + ' من مهام المغامرة وتاخذ السيارة الرياضية.');
+      if (lobby.look) out.push('👕 عندك ' + lobby.look.count + ' شخصية تقدر تلعب فيها: من «العتاد».');
+      if ($('.lb-off').classList.contains('on')) out.push('📶 اللعبة محفوظة في جهازك: تشتغل بدون نت.');
+      return out;
+    };
+    const VIEWS = {
+      board: () => {
+        const rows = WORLDS.map((w) => { const m = json('bw-save-' + w, null), c = (m && m.me && m.me.counts) || {}; return { w, xp: Number(c.xp) || 0, built: (Number(c.placed) || 0) + (Number(c.broken) || 0), walked: Math.round(Number(c.walked) || 0) }; }).sort((a, b) => b.xp - a.xp || b.built - a.built);
+        return ['لوحة الصدارة', '<p><small>عوالمك مرتّبة بالخبرة، من الحفظ اللي في هذا الجهاز.</small></p><ol>' + rows.map((r) => '<li><div class="row"><span>' + NAMES_W[r.w] + '</span><span>المستوى <b>' + levelAt(r.xp) + '</b> · ' + r.xp + ' خبرة · ' + r.built + ' مكعب · ' + r.walked + ' خطوة</span></div></li>').join('') + '</ol>'];
+      },
+      mail: () => ['البريد', '<ul>' + letters().map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>'],
+      help: () => ['مساعدة', '<p><b>على الحاسوب</b> <small>(تتغيّر من القائمة داخل العالم)</small></p><ul class="keys"><li><div class="row"><span>تمشي</span><b dir="auto">W A S D</b></div></li><li><div class="row"><span>تنقز</span><b dir="auto">المسافة</b></div></li><li><div class="row"><span>تلتفت</span><b dir="auto">الماوس</b></div></li><li><div class="row"><span>تحفر</span><b dir="auto">الزر اليسار</b></div></li><li><div class="row"><span>تحط</span><b dir="auto">الزر اليمين أو F</b></div></li><li><div class="row"><span>الحقيبة</span><b dir="auto">E</b></div></li><li><div class="row"><span>القائمة</span><b dir="auto">Q</b></div></li><li><div class="row"><span>الكاميرا</span><b dir="auto">V</b></div></li><li><div class="row"><span>الصوت</span><b dir="auto">M</b></div></li></ul><p><b>على الجوال:</b> العب والجهاز بالعرض: العصا للمشي، وأزرار النقز والحفر والحط والحقيبة. أماكنها تتغيّر من الإعدادات داخل العالم.</p><p><b>البداية:</b> «اختر عالمك» يفتح خريطة الجزر، أو اختر بطاقة تحت واضغط «بدء». مهام المغامرة في القائمة داخل العالم، وآخرها السيارة الرياضية.</p>'],
+      offline: () => ['بدون نت', '<p>' + esc($('.offl').textContent) + '</p>'],
+    };
+    const openView = (k) => { const [t, body] = VIEWS[k](); qview.querySelector('h3').textContent = t; qview.querySelector('.body').innerHTML = body; qview.hidden = false; qview.scrollTop = 0; };
+    const setQuick = (open) => { quick.hidden = !open; menuBtn.setAttribute('aria-expanded', open); menuBtn.classList.toggle('on', open); qview.hidden = true; if (open) { closePops(); showTrain(); const n = letters().length; const dot = $('.lb-qt[data-q="mail"] .dot'); dot.textContent = n; dot.hidden = !n; } };
+    menuBtn.addEventListener('click', (e) => { e.stopPropagation(); setQuick(quick.hidden); });
+    $('.lb-qclose').addEventListener('click', () => setQuick(false));
+    $('.lb-qback').addEventListener('click', () => { qview.hidden = true; });
+    quick.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const t = e.target.closest('.lb-qt'); if (!t) return;
+      const k = t.dataset.q;
+      if (VIEWS[k]) openView(k);
+      else if (k === 'gear') { setQuick(false); sheet.hidden = false; }
+      else if (k === 'private') { setQuick(false); $('.lb-room').click(); }
+      else if (k === 'train') { rules.mode = rules.mode === 'creative' ? 'survival' : 'creative'; try { localStorage.setItem('bw-rules', JSON.stringify(rules)); } catch (err) { /* not kept */ } showRules(); showTrain(); }
+    });
+    document.getElementById('lobby').addEventListener('click', (e) => { if (!quick.hidden && !e.target.closest('.lb-quick, .lb-menu')) setQuick(false); });
+    window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !quick.hidden) setQuick(false); });
     import('./shared/lobby.js').then((m) => {
       if (!document.getElementById('lobby')) return;      // a world opened meanwhile
       lobby.hero = m.createHero($('.lb-hero'));

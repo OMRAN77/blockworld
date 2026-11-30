@@ -356,3 +356,14 @@ test('الصالة بشكل صورة المالك الثانية: الشخصية
   assert.match(lb, /av\.place\(0, 0, 0, Math\.PI \+ yaw/, 'وجهه للاعب');
   assert.ok(read('sw.js').includes('shared/lobby.js'), 'الصالة تشتغل بدون نت');
 });
+
+test('القائمة السريعة (الخطوط الثلاثة): لوحة الصدارة، البريد، الإعدادات، نمط التدريب، خاص، مساعدة، بدون نت — وكلها تشتغل', () => {
+  const html = read('index.html');
+  assert.match(html, /<button type="button" class="lb-menu" aria-label="القائمة السريعة"/, 'الخطوط الثلاثة تفتح القائمة السريعة');
+  for (const [k, t] of [['board', 'لوحة الصدارة'], ['mail', 'البريد'], ['gear', 'الإعدادات'], ['train', 'نمط التدريب'], ['private', 'خاص'], ['help', 'مساعدة'], ['offline', 'بدون نت']]) assert.match(html, new RegExp(`data-q="${k}">[\\s\\S]{0,1400}?<span>${t}</span>`), t);
+  assert.ok(!html.includes('شاهد الإعلانات'), 'الإعلانات فلوس: باب مقفل، ما انحطّت');
+  assert.match(html, /else if \(k === 'train'\) \{ rules\.mode = rules\.mode === 'creative' \? 'survival' : 'creative';/, 'نمط التدريب = طريقة الإبداع نفسها اللي في الإعدادات');
+  assert.match(html, /else if \(k === 'gear'\) \{ setQuick\(false\); sheet\.hidden = false; \}/);
+  assert.match(html, /const rows = WORLDS\.map\(\(w\) => \{ const m = json\('bw-save-' \+ w, null\)/, 'لوحة الصدارة من حفظ العوالم في الجهاز');
+  assert.ok(/class="lb-panel lb-pop" data-panel="/.test(html) && !/class="lb-panel lb-pop" data-for="/.test(html), 'data-for محجوز للإعدادات (showRules تكتب فوقه)');
+});

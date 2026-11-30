@@ -721,14 +721,14 @@ async function startGame() {
   });
   panel.show('start');
   // health, oxygen and suit power are real: oxygen runs down away from the habitat and refills near it,
-  // power is spent by the drill and by flying and recovers at rest
+  // power is spent by the drill and recovers at rest; high up the oxygen runs down faster (vitals.js, thin air)
   const vq = (sel) => document.querySelector('#hud .vit.' + sel);
   const write = { hp: bars.width(vq('hp .bar i'), vq('hp .num')), o2: bars.width(vq('o2 .bar i'), vq('o2 .num'), '%'), pw: bars.width(vq('pw .bar i'), vq('pw .num'), '%') };
   vitals = createVitals({
     play, kit, world, hp: 86,
     needs: [
-      { key: 'o2', start: 72, drain: 0.3, how: 'home', home: { get x() { return airAt().x; }, get z() { return airAt().z; } }, get range() { return airAt().r; }, gain: 12, low: 'الأكسجين قليل. ارجع صوب القاعدة، أو دوّر فوهة أكسجين (عمود نور أزرق) ووقف جنبها يتعبّى.' },
-      { key: 'pw', start: 34, how: 'rest', gain: 1.6, hurts: false, use: (s) => (s.dig.on && toolInHand ? 3 : 0) + (s.flying ? 2.2 : 0), low: 'طاقة البدلة قليلة. وقّف الحفر والطيران شوي.', onEmpty: (s) => { if (s.flying) play.setFlying(false); } },
+      { key: 'o2', thin: true, start: 72, drain: 0.3, how: 'home', home: { get x() { return airAt().x; }, get z() { return airAt().z; } }, get range() { return airAt().r; }, gain: 12, low: 'الأكسجين قليل. ارجع صوب القاعدة، أو دوّر فوهة أكسجين (عمود نور أزرق) ووقف جنبها يتعبّى.' },
+      { key: 'pw', start: 34, how: 'rest', gain: 1.6, hurts: false, use: (s) => (s.dig.on && toolInHand ? 3 : 0), low: 'طاقة البدلة قليلة. وقّف الحفر شوي.' },   // v-blockworld-sky-high: flying never stops on its own
     ],
     render(v) { write.hp(v.hp); write.o2(v.o2); write.pw(v.pw); vq('pw').classList.toggle('warn', v.pw < 40); vq('o2').classList.toggle('warn', v.o2 < 25); },
   });

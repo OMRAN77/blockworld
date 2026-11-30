@@ -2,11 +2,12 @@
 // along it, a fire burning in its hall, and veins of coal, gold and diamond in its walls. Everyone in the same world on the same day gets the
 // same cave, so friends in a shared game walk the same tunnels.
 //
-//   const cave = makeCave({ play, kit, rnd, spawn });      -> { mouth: { x, y, z }, cells, coal, gold, diamond, fires } | null
+//   const cave = makeCave({ play, kit, rnd, spawn, avoid });  -> { mouth: { x, y, z }, cells, coal, gold, diamond, fires, pockets } | null
+//   avoid: mouths of the day's other caves, so each cave is somewhere else (v-blockworld-caves); pockets: the room at the end of each passage
 
 import { K } from './kit.js';
 
-export function makeCave({ play, kit, rnd, spawn }) {
+export function makeCave({ play, kit, rnd, spawn, avoid = [] }) {
   const w = kit.world, solid = (x, y, z) => w.inb(x, y, z) && play.isSolid(w.get(x, y, z)), wet = (x, y, z) => w.inb(x, y, z) && play.isLiquid(w.get(x, y, z));
   const A = w.area || { x0: 0, z0: 0, x1: w.sx, z1: w.sz };      // where the mouth may be: all of a small world, a square round the start of an endless one
   const top = (x, z) => { for (let y = w.sy - 3; y > 1; y--) if (solid(x, y - 1, z)) return w.get(x, y, z) === 0 ? y : null; return null; };
@@ -14,7 +15,7 @@ export function makeCave({ play, kit, rnd, spawn }) {
   let mouth = null, dir = null;
   for (let i = 0; i < 400 && !mouth; i++) {
     const x = A.x0 + 16 + Math.floor(rnd() * (A.x1 - A.x0 - 32)), z = A.z0 + 16 + Math.floor(rnd() * (A.z1 - A.z0 - 32)), y = top(x, z), d = Math.hypot(x - spawn.x, z - spawn.z);
-    if (y === null || y < 13 || d < 16 || d > 90) continue;
+    if (y === null || y < 13 || d < 16 || d > 90 || avoid.some((m) => Math.hypot(m.x - x, m.z - z) < 36)) continue;
     const a = Math.floor(rnd() * 4), dx = [1, -1, 0, 0][a], dz = [0, 0, 1, -1][a];
     let ok = true;
     for (let k = -2; k <= 26 && ok; k++) { const t = top(x + dx * k, z + dz * k); if (t === null || Math.abs(t - y) > (k < 4 ? 1 : 7)) ok = false; }
@@ -30,7 +31,7 @@ export function makeCave({ play, kit, rnd, spawn }) {
   const carve = new Map(), key = (x, y, z) => x + ',' + y + ',' + z;
   const dig = (x, y, z) => { if (y > 1 && x > 2 && z > 2 && x < w.sx - 3 && z < w.sz - 3) carve.set(key(x, y, z), [x, y, z]); };
   const room = (cx, cy, cz, rx, ry, rz) => { for (let y = -ry; y <= ry; y++) for (let z = -rz; z <= rz; z++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 + (z / rz) ** 2 <= 1.05 && y >= -ry + 1) dig(cx + x, cy + y, cz + z); };
-  const [dx, dz] = dir, px = -dz, pz = dx, floor = [];
+  const [dx, dz] = dir, px = -dz, pz = dx, floor = [], pockets = [];
   // the way down: a stair two wide and three high, one step down every two paces
   let x = mouth.x, y = mouth.y, z = mouth.z;
   for (let k = 0; k < 18; k++) {
@@ -56,6 +57,7 @@ export function makeCave({ play, kit, rnd, spawn }) {
     }
     room(Math.round(ax), ay + 1, Math.round(az), 3, 2, 3);
     floor.push([Math.round(ax), ay, Math.round(az)]);
+    pockets.push({ x: Math.round(ax), y: ay, z: Math.round(az) });
   }
   // never open a lake into the cave: a cell that touches water stays rock
   const cells = [...carve.values()].filter(([cx, cy, cz]) => !wet(cx, cy, cz) && !wet(cx + 1, cy, cz) && !wet(cx - 1, cy, cz) && !wet(cx, cy, cz + 1) && !wet(cx, cy, cz - 1) && !wet(cx, cy + 1, cz));
@@ -84,5 +86,5 @@ export function makeCave({ play, kit, rnd, spawn }) {
     kit.setBlock(fx, fy, fz, fire ? K.FIRE : K.TORCH); if (kit.lit) kit.lit(fx, fy, fz, fire ? K.FIRE : K.TORCH);
     if (fire) fires.push([fx, fy, fz]); else lit++;
   }
-  return { mouth, hall, cells: cells.length, coal: veins.coal, gold: veins.gold, diamond: veins.diamond, torches: lit, fires };
+  return { mouth, hall, cells: cells.length, coal: veins.coal, gold: veins.gold, diamond: veins.diamond, torches: lit, fires, pockets };
 }

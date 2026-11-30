@@ -443,3 +443,37 @@ test('«مدينتك الحقيقيّة»: مدن عند Google مبانيها �
   for (const m of places.matchAll(/lat: (-?[\d.]+), lon: (-?[\d.]+), h: (\d+), d: (\d+), az: (\d+)/g)) assert.ok(Math.abs(+m[1]) <= 85 && Math.abs(+m[2]) <= 180 && +m[3] > 100 && +m[4] > 300, 'إحداثيات معقولة');
   assert.equal([...places.matchAll(/lat: /g)].length, 9);
 });
+
+test('v-blockworld-sky-high: الطيران بلا سقف ولا يوقف بروحه، وفوق العالم الهواء يخفّ شوي شوي وأسرع كل ما ارتفعت', () => {
+  const play = read('shared/play.js');
+  assert.ok(!/sy \+ 40/.test(play), 'ما في سقف للطيران');
+  const k = read('styles/kawkab/main.js');
+  assert.ok(!/s\.flying \? 2\.2/.test(k) && !/onEmpty: \(s\) => \{ if \(s\.flying\) play\.setFlying\(false\)/.test(k), 'طاقة البدلة ما توقّف الطيران');
+  assert.match(k, /key: 'o2', thin: true/, 'في «كوكب» الهواء الخفيف ياخذ من أكسجين البدلة');
+  const v = read('shared/vitals.js');
+  const from = Number(/export const THIN_FROM = (\d+);/.exec(v)[1]);
+  const rate = new Function('return ' + /export const thinRate = (\(h\) => [^;]+);/.exec(v)[1])();
+  assert.equal(from, 6);
+  assert.equal(rate(0), 0, 'تحت الخط ما يخفّ');
+  assert.ok(rate(1) > 0 && rate(1) < 0.5, 'أوّله شوي: ' + rate(1));
+  assert.ok(rate(100) > rate(20) && rate(20) > rate(1), 'كل ما ارتفعت أسرع');
+  assert.ok(100 / rate(20) > 60, 'عشرين فوق: أكثر من دقيقة هواء (' + Math.round(100 / rate(20)) + ' ث)');
+  assert.match(v, /if \(n\.thin && high > 0\) d = -\(n\.drain \+ rate\);/, 'فوق، القاعدة ما تعبّي الأكسجين');
+  assert.match(v, /airNow \+ \(high > 0 \? -rate : 10\) \* dt/, 'تحت يرجع يتعبّى');
+  assert.match(v, /if \(airNow <= 0\) \{ starving = true;/, 'الهواء صفر = الصحة تنزل');
+  assert.match(v, /airNum\.textContent = n \+ '%'/, 'العدّاد نصّ لا HTML');
+});
+
+test('v-blockworld-caves: ثلاث كهوف في اليوم متباعدة، وصندوق كنز في آخر كل ممرّ، واللي انفتح يبقى فاضي لين بكرة', () => {
+  const cave = read('shared/cave.js');
+  assert.match(cave, /avoid\.some\(\(m\) => Math\.hypot\(m\.x - x, m\.z - z\) < 36\)/, 'كل كهف بعيد عن الثاني');
+  assert.match(cave, /pockets\.push\(/);
+  const adv = read('shared/adventure.js');
+  assert.match(adv, /for \(let i = 1; i <= 2; i\+\+\)/, 'كهفين زيادة على كهف اليوم');
+  assert.match(adv, /'cave\|' \+ worldKey \+ '\|' \+ today \+ '\|' \+ i/, 'نفس الكهوف للكل في نفس اليوم');
+  assert.match(adv, /caveBoxKey = 'bw-cavebox-' \+ worldKey \+ '-' \+ today/);
+  assert.match(adv, /if \(caveOpened\.has\(k\)\) continue;/, 'اللي انفتح ما يرجع يتعبّى');
+  assert.match(adv, /لقيت كنز الكهف!/);
+  assert.match(adv, /for \(const cv of caves\)/, 'كل الكهوف على الخريطة');
+  assert.match(read('shared/gadgets.js'), /for \(const cv of adv\.caves/, 'وعلى خريطة اليد');
+});

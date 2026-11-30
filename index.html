@@ -129,10 +129,90 @@
     .who { left: 12px; right: 12px; width: auto; bottom: 186px; } .bar { left: 12px; right: 12px; bottom: 84px; justify-content: center; flex-wrap: wrap; row-gap: 8px; } .bar button { min-height: 40px; font-size: 14px; padding: 0 12px; }
     .play-now { left: 12px; right: 12px; min-width: 0; min-height: 60px; }
   }
+  /* the lobby (the owner's picture of a lobby, made our own): before the map, the player's figure big in the middle, the ways
+     to play down the right, what waits on the left, the profile and the settings on top, «العب الآن» below */
+  #lobby { position: absolute; inset: 0; z-index: 12; display: none; overflow: hidden; }
+  #menu.lobby #lobby { display: block; }
+  #menu.lobby > :not(#lobby):not(.sheet):not(.who) { visibility: hidden; }
+  #menu.lobby .who { display: none; }
+  #menu.lobby.picking .who { display: block; z-index: 30; left: 50%; right: auto; bottom: 18px; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); }
+  .lb-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .lb-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(4, 10, 20, .62) 0%, rgba(4, 10, 20, .08) 30%, rgba(4, 10, 20, .08) 70%, rgba(4, 10, 20, .62) 100%), linear-gradient(0deg, rgba(4, 10, 20, .55), transparent 30%); }
+  .lb-hero { position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%); width: min(44vw, 72vh); height: 82vh; touch-action: none; cursor: grab; }
+  .lb-heroname { position: absolute; left: 50%; bottom: 2vh; transform: translateX(-50%); padding: 3px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; background: rgba(6, 12, 22, .6); white-space: nowrap; pointer-events: none; }
+  .lb-top { position: absolute; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 10px; flex-direction: row-reverse; }
+  .lb-top .lb-brand { margin-inline-end: auto; display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 12px; font-size: clamp(17px, 2.2vw, 26px); font-weight: 700; }
+  .lb-top .lb-brand svg { width: 28px; height: 28px; }
+  .lb-me { display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 6px; border-radius: 12px; color: #fff; font: inherit; cursor: pointer; min-width: 190px; }
+  .lb-me .pic { width: 44px; height: 44px; border-radius: 9px; overflow: hidden; border: 2px solid #f6d27a; background: #0c1017; display: grid; place-items: center; flex: none; }
+  .lb-me .pic img, .lb-me .pic svg { width: 44px; height: 54px; object-fit: cover; object-position: top; }
+  .lb-me .who-txt { display: grid; gap: 2px; text-align: start; flex: 1; } .lb-me b { font-size: 15px; } .lb-me small { font-size: 11.5px; opacity: .9; }
+  .lb-me .xp { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .22); overflow: hidden; } .lb-me .xp i { display: block; height: 100%; background: linear-gradient(90deg, #f6d27a, #ffef9a); }
+  .lb-me i.nm, .lb-me .pn { font-style: normal; }
+  .lb-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; color: #fff; cursor: pointer; padding: 0; }
+  .lb-icon svg { width: 30px; height: 30px; }
+  .lb-modes { position: absolute; z-index: 2; right: max(14px, env(safe-area-inset-right)); top: 18%; width: min(300px, 27vw); display: grid; gap: 10px; }
+  .lb-mode { display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 10px; padding: 8px 12px 8px 14px; border-radius: 12px 4px 4px 12px; text-align: start; text-decoration: none; color: #fff; font: inherit; cursor: pointer;
+    background: linear-gradient(90deg, rgba(10, 16, 26, .55), rgba(10, 16, 26, .85)); border: 1px solid rgba(255, 255, 255, .22); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+  .lb-mode:hover { border-color: #f6d27a; }
+  .lb-mode .bdg { width: 42px; height: 42px; display: grid; place-items: center; font-size: 21px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: linear-gradient(180deg, #2d3a4e, #151d2a); }
+  .lb-mode b { display: block; font-size: 16px; } .lb-mode small { display: block; font-size: 11.5px; color: #f6d27a; }
+  .lb-mode.main { background: linear-gradient(90deg, rgba(120, 82, 20, .65), rgba(60, 40, 8, .9)); border-color: #f6d27a; } .lb-mode.main .bdg { background: linear-gradient(180deg, #f9dc8e, #c48a2a); }
+  .lb-cards { position: absolute; z-index: 2; left: max(14px, env(safe-area-inset-left)); top: 18%; width: min(250px, 23vw); display: grid; gap: 10px; }
+  .lb-card { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; color: #fff; font: inherit; text-align: start; background: rgba(10, 16, 26, .72); border: 1px solid rgba(255, 255, 255, .2); }
+  button.lb-card { cursor: pointer; } button.lb-card:hover { border-color: #f6d27a; }
+  .lb-card i { font-style: normal; font-size: 24px; text-align: center; } .lb-card b { display: block; font-size: 14.5px; } .lb-card small { display: block; font-size: 11.5px; opacity: .85; line-height: 1.45; }
+  .lb-card.gold { border-color: rgba(246, 210, 122, .7); background: linear-gradient(90deg, rgba(90, 62, 12, .8), rgba(10, 16, 26, .72)); }
+  .lb-bottom { position: absolute; z-index: 2; right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; }
+  .lb-bottom .play-now { position: static; }
+  .lb-gear { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 0 18px; border-radius: 12px; color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .to-lobby { font: inherit; cursor: pointer; }
+  @media (max-height: 520px) {
+    .lb-me { min-width: 0; padding: 3px 10px 3px 4px; } .lb-me .pic { width: 34px; height: 34px; } .lb-me .pic img, .lb-me .pic svg { width: 34px; height: 42px; } .lb-me b { font-size: 13px; }
+    .lb-icon { width: 38px; height: 38px; } .lb-top .lb-brand { padding: 4px 10px; }
+    .lb-modes, .lb-cards { top: 64px; gap: 6px; } .lb-mode { grid-template-columns: 34px 1fr; padding: 5px 8px; } .lb-mode .bdg { width: 32px; height: 32px; font-size: 16px; } .lb-mode b { font-size: 13px; } .lb-mode small { font-size: 10px; }
+    .lb-card { grid-template-columns: 28px 1fr; padding: 5px 8px; } .lb-card i { font-size: 18px; } .lb-card b { font-size: 12.5px; } .lb-card small { font-size: 10px; } .lb-cards .lb-card:nth-child(n+4) { display: none; }
+    .lb-gear { min-height: 46px; font-size: 14px; padding: 0 12px; } .lb-heroname { font-size: 12px; }
+  }
+  @media (orientation: portrait) {
+    .lb-modes { top: auto; bottom: 170px; right: 12px; left: 12px; width: auto; grid-template-columns: 1fr 1fr; } .lb-cards { display: none; }
+    .lb-hero { width: 90vw; height: 52vh; bottom: auto; top: 12vh; } .lb-heroname { bottom: auto; top: 62vh; }
+    .lb-bottom { left: 12px; right: 12px; } .lb-bottom .play-now { flex: 1; min-width: 0; }
+    .lb-me { min-width: 0; flex: 1 1 0; max-width: 280px; } .lb-me .who-txt { min-width: 0; } .lb-top .lb-brand { min-width: 0; padding: 4px 10px; } .lb-top .lb-brand svg { display: none; }      /* the narrow phones: nothing pushed off the edge */
+  }
+  @media (orientation: portrait) and (max-width: 370px) { .lb-top .lb-brand { display: none; } }      /* 320–360 px wide: the profile and the settings only */
+
 </style>
 </head>
 <body>
-<main id="menu">
+<main id="menu" class="lobby">
+  <section id="lobby" aria-label="الصالة">
+    <img class="lb-bg" alt="" data-bg>
+    <div class="lb-shade"></div>
+    <canvas class="lb-hero" aria-label="شخصيتك: اسحب تلفّها"></canvas>
+    <div class="lb-heroname"></div>
+    <header class="lb-top">
+      <button type="button" class="lb-icon glass" data-go="rules" aria-label="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#f6d27a"><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(0 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(45 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(90 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(135 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(180 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(225 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(270 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="6.6" fill="#f6d27a"/><circle cx="12" cy="12" r="2.8" fill="#1b2433"/></svg></button>
+      <div class="lb-brand glass"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30 L24 14" stroke="#7a4a22" stroke-width="5" stroke-linecap="round"/><path d="M14 8 Q26 6 34 16 Q27 13 22 14 Q20 12 14 8z" fill="#cfd6df" stroke="#59616c" stroke-width="1.5"/></svg>عالم المكعبات</div>
+      <button type="button" class="lb-me me-card glass" data-go="who" aria-label="الملف الشخصي: غيّر شخصيتك"><span class="pic" aria-hidden="true"></span><span class="who-txt"><b class="pn">لاعب</b><small class="lv">المستوى 0</small><span class="xp"><i style="width:0%"></i></span><i class="nm" hidden></i></span></button>
+    </header>
+    <aside class="lb-cards" aria-label="وش ينتظرك">
+      <div class="lb-card gold"><i aria-hidden="true">🏎️</i><span><b>لمسة ذهبية</b><small class="sports">خلّص كل المهام وتحصل السيارة الرياضية.</small></span></div>
+      <button type="button" class="lb-card" data-go="who"><i aria-hidden="true">👕</i><span><b>الشخصيات</b><small class="nwho">اختر مين تلعب فيه.</small></span></button>
+      <div class="lb-card"><i aria-hidden="true">⛵</i><span><b>سفينة الجزر</b><small>عند بداية كل عالم: أبحر لأي جزيرة.</small></span></div>
+      <div class="lb-card"><i aria-hidden="true">📶</i><span><b>بدون نت</b><small class="offl">تنحفظ في جهازك أول ما تفتحها بنت.</small></span></div>
+    </aside>
+    <nav class="lb-modes" aria-label="طرق اللعب">
+      <button type="button" class="lb-mode main" data-go="map"><span class="bdg" aria-hidden="true">🗺️</span><span><b>اختر عالمك</b><small>خمس جزر ما لها آخر</small></span></button>
+      <button type="button" class="lb-mode" data-go="friends"><span class="bdg" aria-hidden="true">👥</span><span><b>العب مع ربعك</b><small>ادخل غرفة بكود، أو بدون نت</small></span></button>
+      <a class="lb-mode" href="./extras/real3d.html"><span class="bdg" aria-hidden="true">🌍</span><span><b>مدينتك الحقيقيّة</b><small>مباني حقيقية وسيارات</small></span></a>
+      <a class="lb-mode" href="./extras/car-lab.html"><span class="bdg" aria-hidden="true">🚗</span><span><b>مختبر السيّارات</b><small>سيّاراتك من كل الجهات</small></span></a>
+    </nav>
+    <div class="lb-bottom">
+      <button type="button" class="play-now" data-go="play">العب الآن<small></small></button>
+      <button type="button" class="lb-gear glass" data-go="who"><span aria-hidden="true">🎒</span>العتاد</button>
+    </div>
+  </section>
   <svg class="bridges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="bw-br" x1="0" x2="1"><stop offset="0" stop-color="#dff6ff"/><stop offset="1" stop-color="#9fe7ff"/></linearGradient></defs>
     <g fill="none" stroke="url(#bw-br)" stroke-linecap="round" style="filter: drop-shadow(0 0 3px rgba(160, 230, 255, .9))">
@@ -154,6 +234,7 @@
     <button type="button" class="me-card glass" data-go="who" aria-label="الملف الشخصي: غيّر شخصيتك"><span class="pic" aria-hidden="true"></span><span><small>الملف الشخصي</small><b class="pn">لاعب</b><i class="nm">المستكشف</i></span></button>
   </header>
   <nav class="extras" aria-label="من تطبيق عمران">
+    <button type="button" class="glass to-lobby" data-go="lobby"><i aria-hidden="true">↩</i>الصالة</button>
     <a class="glass" href="./extras/real3d.html"><i aria-hidden="true">🌍</i>مدينتك الحقيقيّة</a>
     <a class="glass" href="./extras/car-lab.html"><i aria-hidden="true">🚗</i>مختبر السيّارات</a>
   </nav>
@@ -192,7 +273,7 @@
   <nav class="bar" aria-label="طريقة اللعب">
     <button type="button" class="glass" data-mode="creative"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l8-8" stroke="#f6d27a" stroke-width="3" stroke-linecap="round"/><path d="M11 5l3-2 7 7-2 3z" fill="#f6d27a"/></svg>طريقة الإبداع</button>
     <button type="button" class="glass" data-mode="survival"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6d27a"/></svg>طريقة البقاء</button>
-    <button type="button" class="glass" data-go="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#f6d27a" stroke-width="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#f6d27a" stroke-width="2.2" stroke-linecap="round"/></svg>الإعدادات</button>
+    <button type="button" class="glass" data-go="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#f6d27a"><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(0 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(45 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(90 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(135 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(180 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(225 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(270 12 12)"/><rect x="10.6" y="1.6" width="2.8" height="4.2" rx="0.8" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="6.6" fill="#f6d27a"/><circle cx="12" cy="12" r="2.8" fill="#1b2433"/></svg>الإعدادات</button>
   </nav>
   <button type="button" class="play-now" data-go="play">العب الآن<small></small></button>
 </main>
@@ -232,7 +313,11 @@
       const strip = document.querySelector('.who .strip');
       if (!strip) return;                        // a world was opened meanwhile: the first page is gone
       const heroPic = (k) => './previews/heroes/' + k + '.webp';
-      const showMe = () => { const o = list.find((q) => q.key === cur) || list[0], card = document.querySelector('.me-card'); if (!card || !o) return; card.querySelector('.nm').textContent = o.name; const pic = card.querySelector('.pic'); if (o.pic) { pic.innerHTML = '<img alt="">'; pic.firstChild.src = heroPic(o.pic); } else pic.innerHTML = outfitPicture(o.c, 58); };
+      const showMe = () => {
+        const o = list.find((q) => q.key === cur) || list[0]; if (!o) return;
+        for (const card of document.querySelectorAll('.me-card')) { card.querySelector('.nm').textContent = o.name; const pic = card.querySelector('.pic'); if (o.pic) { pic.innerHTML = '<img alt="">'; pic.firstChild.src = heroPic(o.pic); } else pic.innerHTML = outfitPicture(o.c, 58); }
+        window.dispatchEvent(new CustomEvent('bw-look', { detail: { name: o.name, c: o.c, count: list.length } }));      // the lobby dresses its figure
+      };
       const draw = () => { showMe(); strip.innerHTML = list.map((o) => `<button type="button" role="option" class="${o.key === cur ? 'on' : ''}" data-look="${o.key}" aria-selected="${o.key === cur}">${o.pic ? `<img data-pic="${o.pic}" alt="" loading="lazy">` : outfitPicture(o.c, 64)}<span>${o.name}</span></button>`).join(''); for (const im of strip.querySelectorAll('img[data-pic]')) im.src = heroPic(im.dataset.pic); };
       draw();
       strip.addEventListener('click', (e) => {
@@ -240,13 +325,50 @@
         cur = b.dataset.look;
         try { const have = new Set(JSON.parse(localStorage.getItem('bw-outfits') || '[]')); have.add(cur); localStorage.setItem('bw-outfits', JSON.stringify([...have])); localStorage.setItem('bw-outfit', cur); } catch (err) { /* not kept */ }
         draw();
+        document.getElementById('menu').classList.remove('picking');
       });
       const on = strip.querySelector('.on'); if (on) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.clientWidth) / 2;     // only the strip moves, never the page
     } catch (e) { const who = document.querySelector('.who'); if (who) who.hidden = true; /* the picker is a help, not a need: the game still picks in its bag */ }
   })();
   // ---- the buttons of the first page: the two ways to play, «الإعدادات», «العب الآن», and the profile (to the characters)
   for (const b of document.querySelectorAll('.bar [data-mode]')) b.addEventListener('click', () => { rules.mode = b.dataset.mode; try { localStorage.setItem('bw-rules', JSON.stringify(rules)); } catch (err) { /* not kept */ } showRules(); });
-  const sheet = document.querySelector('#menu .sheet');
+  const sheet = document.querySelector('#menu .sheet'), menuEl = document.getElementById('menu');
+  // ---- the lobby: the last world behind, the figure in the middle (shared/lobby.js), the level from the worlds' saves
+  const lobby = { hero: null, look: null };
+  (() => {
+    let lastW = 'barari'; try { const l = localStorage.getItem('bw-last'); if (["kawkab","waha","dhalam","barari","dino"].includes(l)) lastW = l; } catch (e) { /* the wilds */ }
+    const bg = document.querySelector('#lobby [data-bg]'); if (bg) bg.src = './previews/' + lastW + '.webp';
+    let xp = 0;
+    for (const w of ["kawkab","waha","dhalam","barari","dino"]) { try { const m = JSON.parse(localStorage.getItem('bw-save-' + w) || 'null'); const v = m && m.me && m.me.counts && m.me.counts.xp; if (Number.isFinite(v)) xp += v; } catch (e) { /* a save that does not read: no experience from it */ } }
+    let lv = 0, into = xp; while (into >= 10 + lv * 6) { into -= 10 + lv * 6; lv++; }      // = levelOf in shared/status.js
+    const lvEl = document.querySelector('#lobby .lv'), bar = document.querySelector('#lobby .xp i');
+    if (lvEl) lvEl.textContent = 'المستوى ' + lv + ' · ' + xp + ' خبرة'; if (bar) bar.style.width = Math.round(100 * into / (10 + lv * 6)) + '%';
+    let sports = false; try { sports = !!localStorage.getItem('bw-sportscar'); } catch (e) { /* not earned here */ }
+    const sp = document.querySelector('#lobby .sports'); if (sp && sports) sp.textContent = 'حصلتها! تنصنع عند الطاولة في كل العوالم.';
+    window.addEventListener('bw-look', (e) => {
+      lobby.look = e.detail;
+      const n = document.querySelector('#lobby .lb-heroname'); if (n) n.textContent = e.detail.name;
+      const k = document.querySelector('#lobby .nwho'); if (k) k.textContent = e.detail.count + ' شخصية: اختر مين تلعب فيه.';
+      if (lobby.hero) lobby.hero.dress(e.detail.c);
+    });
+    // on a phone held upright the cards sit under the figure, and how tall they are depends on the phone: the figure and
+    // its name fit in the space left between the top bar and the cards, measured (lobby portrait screenshots, 30 November)
+    const fitHero = () => {
+      const cv = document.querySelector('#lobby .lb-hero'), nm = document.querySelector('#lobby .lb-heroname');
+      const top = document.querySelector('#lobby .lb-top'), modes = document.querySelector('#lobby .lb-modes');
+      if (!cv || !nm || !top || !modes) return;
+      if (!matchMedia('(orientation: portrait)').matches) { cv.style.top = cv.style.height = nm.style.top = ''; return; }
+      const y0 = top.getBoundingClientRect().bottom + 6, y1 = modes.getBoundingClientRect().top - 34;
+      cv.style.top = y0 + 'px'; cv.style.height = Math.max(60, y1 - y0) + 'px'; nm.style.top = (y1 + 4) + 'px';
+    };
+    fitHero(); window.addEventListener('resize', fitHero);
+    import('./shared/lobby.js').then((m) => {
+      if (!document.getElementById('lobby')) return;      // a world opened meanwhile
+      lobby.hero = m.createHero(document.querySelector('#lobby .lb-hero'));
+      if (lobby.look) lobby.hero.dress(lobby.look.c);
+      if (menuEl.classList.contains('lobby')) lobby.hero.start();
+    }).catch((e) => { console.warn('lobby figure', e); });
+  })();
   const NAMES_AR = { kawkab: 'كوكب', waha: 'واحة', dhalam: 'ظلام', barari: 'البراري', dino: 'الديناصورات' };
   let last = 'barari'; try { const l = localStorage.getItem('bw-last'); if (["kawkab","waha","dhalam","barari","dino"].includes(l)) last = l; } catch (e) { /* the wilds first */ }
   const nowSmall = document.querySelector('.play-now small'); if (nowSmall) nowSmall.textContent = 'تكمل في ' + NAMES_AR[last];
@@ -255,11 +377,15 @@
     if (go === 'rules') { sheet.hidden = false; const c = sheet.querySelector('.close'); if (c) c.focus({ preventScroll: true }); }
     else if (go === 'close') sheet.hidden = true;
     else if (go === 'play') launch(last);
+    else if (go === 'map') { menuEl.classList.remove('lobby', 'picking'); lobby.hero && lobby.hero.stop(); }
+    else if (go === 'lobby') { menuEl.classList.add('lobby'); lobby.hero && lobby.hero.start(); }
+    else if (go === 'friends') { sheet.hidden = false; const c = sheet.querySelector('.join input[name="code"]'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } }
+    else if (go === 'who' && menuEl.classList.contains('lobby')) menuEl.classList.toggle('picking');
     else if (go === 'who') { const t = document.querySelector('#menu .who'); if (t) t.animate([{ boxShadow: '0 0 0 3px #f6d27a' }, { boxShadow: '0 0 0 3px transparent' }], { duration: 1400 }); }
   });
   if (sheet) sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.hidden = true; });
   window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && sheet && !sheet.hidden) sheet.hidden = true; });
-  try { const n = localStorage.getItem('bw-name'); const pn = document.querySelector('.me-card .pn'); if (n && pn) pn.textContent = n; } catch (e) { /* «لاعب» */ }
+  try { const n = localStorage.getItem('bw-name'); if (n) for (const pn of document.querySelectorAll('.me-card .pn')) pn.textContent = n; } catch (e) { /* «لاعب» */ }
   // ---- joining: ask which world the room is in, open that world, and let it join once the player presses start
   const jf = document.querySelector('.join form'), jmsg = document.querySelector('.join .msg');
   try { jf.name.value = localStorage.getItem('bw-name') || ''; } catch (e) { /* storage may be closed */ }
@@ -314,6 +440,7 @@
 
   async function launch(key) {
     if (window.__GAME) return;
+    if (typeof lobby !== 'undefined' && lobby.hero) { lobby.hero.dispose(); lobby.hero = null; }      // the world gets the GPU to itself
     try { localStorage.setItem('bw-last', key); } catch (e) { /* the next visit starts from the wilds */ }
     window.__GAME = { key, onMenu: backToMenu };
     loading.hidden = false;
@@ -343,6 +470,7 @@
     if (!offline || !window.caches) return;
     let kept = false;
     try { kept = !!(await caches.match(new URL('__bw_ready', location.href).href)); } catch (e) { kept = false; }
+    const offl = document.querySelector('#lobby .offl'); if (kept && offl) offl.textContent = navigator.onLine === false ? 'أنت بدون نت، واللعبة شغّالة من جهازك.' : '✓ محفوظة في جهازك: تشتغل بدون نت.';
     if (kept) { offline.hidden = false; offline.textContent = navigator.onLine === false ? '✓ أنت بدون نت، واللعبة شغّالة من جهازك. تلعبون مع بعض بدون نت من «العب مع ربعك» ← «بدون نت».' : '✓ اللعبة محفوظة في جهازك: تشتغل بدون نت، وتلعبون مع بعض على نفس الواي فاي أو هوتسبوت الجوال.'; }
   }
   if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href)) {

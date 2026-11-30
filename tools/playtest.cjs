@@ -91,6 +91,7 @@ function serve(root, prefix) {
     }
     const t0 = Date.now();
     await page.goto('http://127.0.0.1:' + port + prefix + '/' + String(args.page).replace(/^\/+/, ''), { waitUntil: 'load', timeout: 180000 });
+    if (args.pick) await page.evaluate(() => { const l = document.getElementById('menu'); if (l && l.classList.contains('lobby')) { const b = l.querySelector('#lobby [data-go="map"]'); if (b) b.click(); } });      // the lobby first: «اختر عالمك» opens the map of the islands
     if (args.pick) await page.click(String(args.pick), { timeout: 60000 });          // e.g. a world card in the launcher
     await page.waitForFunction(() => window.__READY === true && !!window.__play, null, { timeout: 240000 });
     report.loadMs = Date.now() - t0;
@@ -1029,7 +1030,7 @@ function serve(root, prefix) {
       });
       await page.reload({ waitUntil: 'load', timeout: 180000 });
       // from the world picker the page may open the same world again by itself; if it shows the picker, choose the world as before
-      if (args.pick) { await page.waitForFunction((sel) => !!window.__play || !!document.querySelector(sel), String(args.pick), { timeout: 120000 }); const b = await page.$(String(args.pick)); if (b && await b.isVisible() && !(await page.evaluate(() => !!window.__play))) await b.click(); }
+      if (args.pick) { await page.waitForFunction((sel) => !!window.__play || !!document.querySelector(sel), String(args.pick), { timeout: 120000 }); if (!(await page.evaluate(() => !!window.__play))) await page.evaluate(() => { const l = document.getElementById('menu'); if (l && l.classList.contains('lobby')) { const q = l.querySelector('#lobby [data-go="map"]'); if (q) q.click(); } }); const b = await page.$(String(args.pick)); if (b && await b.isVisible() && !(await page.evaluate(() => !!window.__play))) await b.click(); }
       await page.waitForFunction(() => window.__READY === true && !!window.__play && !!window.__GAME_SAVE, null, { timeout: 240000 });
       await page.waitForTimeout(500);
       const after = await page.evaluate(([x, y, z]) => {

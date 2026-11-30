@@ -327,3 +327,22 @@ test('من تطبيق عمران: «مدينتك الحقيقيّة» و«مخت
   assert.deepEqual(Object.keys(fns), ['api/*.js'], 'نمط واحد: نمطين يمسكون نفس الملف كسروا النشر (30 نوفمبر)');
   assert.ok(fns['api/*.js'].maxDuration >= 30, 'الطرق من Overpass تاخذ لين 28 ثانية');
 });
+
+test('الصالة قبل خريطة الجزر: شخصيتك في الوسط، «اختر عالمك» يفتح الخريطة، و«الصالة» ترجّع، والشخصية تفكّ الرسم قبل العالم', () => {
+  const html = read('index.html');
+  assert.match(html, /<main id="menu" class="lobby">\s*<section id="lobby"/, 'اللعبة تفتح على الصالة');
+  for (const t of ['اختر عالمك', 'العب مع ربعك', 'لمسة ذهبية', 'الشخصيات', 'سفينة الجزر', 'بدون نت', 'العتاد', 'العب الآن']) assert.ok(html.includes(t), t);
+  assert.match(html, /<canvas class="lb-hero"/);
+  assert.match(html, /else if \(go === 'map'\) \{ menuEl\.classList\.remove\('lobby', 'picking'\);/, '«اختر عالمك» يفتح الخريطة');
+  assert.match(html, /else if \(go === 'lobby'\) \{ menuEl\.classList\.add\('lobby'\);/, '«الصالة» من الخريطة ترجّع');
+  assert.match(html, /data-go="lobby"[^>]*>.*الصالة/);
+  assert.match(html, /lobby\.hero\.dispose\(\); lobby\.hero = null;/, 'قبل ما يفتح العالم، رسم الصالة ينفكّ كله');
+  assert.match(html, /const fitHero = \(\) => \{/, 'الجوال الطولي: الشخصية واسمها بين الشريط فوق والبطاقات، ما تغطيهم (30 نوفمبر)');
+  // ما فيه شي من شكل اللعبة اللي في صورة المالك: لا عملة شراء ولا أسماء أطوارها
+  for (const bad of ['CP', 'DMZ', 'باتل رويال', 'مصنف']) assert.ok(!new RegExp('>[^<]*' + bad).test(html.replace(/<script[\s\S]*?<\/script>/g, '')), 'ما فيه ' + bad);
+  const lb = read('shared/lobby.js');
+  assert.match(lb, /export function createHero\(canvas\)/);
+  assert.match(lb, /forceContextLoss\(\)/, 'سياق WebGL ينفكّ');
+  assert.match(lb, /av\.place\(0, 0, 0, Math\.PI \+ yaw/, 'وجهه للاعب');
+  assert.ok(read('sw.js').includes('shared/lobby.js'), 'الصالة تشتغل بدون نت');
+});

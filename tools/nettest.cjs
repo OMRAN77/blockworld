@@ -73,6 +73,7 @@ function memoryKV() {
       const page = await ctx.newPage();
       page.on('pageerror', (e) => report.pageErrors.push(who + ': ' + String((e && e.stack) || e).slice(0, 500)));
       await page.goto('http://127.0.0.1:' + port + prefix + '/' + String(args.page).replace(/^\/+/, ''), { waitUntil: 'load', timeout: 180000 });
+      if (args.pick) await page.evaluate(() => { const l = document.getElementById('menu'); if (l && l.classList.contains('lobby')) { const b = l.querySelector('#lobby [data-go="map"]'); if (b) b.click(); } });      // the lobby first: «اختر عالمك» opens the map of the islands
       if (args.pick) await page.click(String(args.pick), { timeout: 60000 });
       await page.waitForFunction(() => window.__READY === true && !!window.__play, null, { timeout: 240000 });
       await page.evaluate(() => { const p = window.__play; p.start0 = p.start; p.start = () => { p.state.running = true; }; window.__GAME_LIFE.setMonsters(false); window.__game.life.kinds.forEach((k) => { k.max0 = k.max; k.max = 0; }); });

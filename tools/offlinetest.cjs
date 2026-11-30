@@ -64,6 +64,7 @@ fs.mkdirSync(outdir, { recursive: true });
 
     // ---- a world opens with no internet, and the game starts
     const start = async (x) => {
+      await x.page.evaluate(() => { const l = document.getElementById('menu'); if (l && l.classList.contains('lobby')) { const b = l.querySelector('#lobby [data-go="map"]'); if (b) b.click(); } });      // the lobby first: «اختر عالمك» opens the map of the islands
       await x.page.click('button[data-world="' + world + '"]', { timeout: 30000 });
       const ok = await x.page.waitForFunction(() => window.__READY === true && !!window.__play, null, { timeout: 240000 }).then(() => true).catch(() => false);
       if (!ok) return false;

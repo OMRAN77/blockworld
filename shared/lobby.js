@@ -1,41 +1,97 @@
-// The lobby's showcase (the first page, before the map of the islands): the player's own figure, the same one the game
-// dresses, big in the middle on a ring of light, facing the player and swaying a little; dragged, it turns by hand. Drawn only while the lobby
-// is up, and let go of entirely (its WebGL context too) before a world opens, so the world has the GPU to itself.
+// The lobby's scene (the first page, before the map of the islands), drawn over the whole screen behind the buttons:
+// the player's own figure (the same one the game dresses) big in the middle on a ring of light, facing the player and
+// swaying a little (dragged, it turns by hand); beside it, as in the owner's picture of a lobby, «ملك الأنياب» of the
+// world of the dinosaurs and a car of the game (the sports car once earned), and two islands floating in the sky.
+// All of them are the game's own models (shared/avatar.js, dinos.js, cars.js). On a screen held upright only the figure
+// stays. Drawn only while the lobby is up, and let go of entirely (its WebGL context too) before a world opens, so the
+// world has the GPU to itself.
 //
-//   const hero = createHero(canvas);   hero.dress(outfitColours);   hero.start();   hero.stop();   hero.dispose()
+//   const hero = createHero(canvas);   hero.dress(outfitColours);   hero.ride('jeep');   hero.start();   hero.stop();   hero.dispose()
 
 import * as THREE from 'three';
 import { makeAvatar } from './avatar.js';
+import { fangKing } from './dinos.js';
+import { makeCar } from './cars.js';
+
+// where the figure stands on the screen: its feet this far down, its height this part of the screen
+export const FRAME = { wide: { feet: 0.80, size: 0.64 }, tall: { feet: 0.75, size: 0.46 } };
+const HERO_H = 2.05;
+
+const std = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...(o || {}) });
+const shine = (c, k) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.3 });
+
+/** An island of cubes floating in the sky: grass on top, earth narrowing below, crystals or a palm on it. */
+function floatingIsle(kind) {
+  const g = new THREE.Group(), add = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+  const grass = std(kind === 'crystal' ? 0x7a5ab8 : 0x5aa83a), earth = std(0x8a6038), rock = std(0x6f6a64);
+  add(3, 0.5, 3, 0, 0, 0, grass); add(2.6, 0.6, 2.6, 0, -0.55, 0, earth); add(1.8, 0.6, 1.8, 0, -1.15, 0, earth); add(1.0, 0.6, 1.0, 0, -1.75, 0, rock); add(0.4, 0.5, 0.4, 0, -2.3, 0, rock);
+  if (kind === 'crystal') {
+    for (const [x, z, h, c, tilt] of [[0, 0, 2.2, 0x9fe8ff, 0], [-0.6, 0.3, 1.5, 0xc08aff, 0.35], [0.6, -0.2, 1.7, 0x7fd0ff, -0.3], [0.3, 0.7, 1.1, 0xe0a8ff, -0.2], [-0.4, -0.6, 1.2, 0x9fe8ff, 0.25]]) {
+      const c2 = add(0.45, h, 0.45, x, 0.25 + h / 2, z, shine(c, 0.75)); c2.rotation.z = tilt; c2.rotation.y = 0.6;
+    }
+  } else {
+    add(0.28, 1.8, 0.28, 0.4, 1.15, 0, std(0x8a6a44));
+    const leaf = std(0x3f9a3a);
+    for (const [x, z, ry] of [[1, 0, 0], [-0.2, 0, 0], [0.4, 0.6, Math.PI / 2], [0.4, -0.6, Math.PI / 2]]) { const l = add(1.3, 0.16, 0.5, x, 2.05, z, leaf); l.rotation.y = ry; l.rotation.z = x > 0.5 ? -0.3 : x < 0.3 && ry === 0 ? 0.3 : 0; }
+    add(1.2, 0.5, 0.9, -0.7, 0.5, 0.5, std(0xd8c08a));
+  }
+  return g;
+}
+
+/** Scale a model so that it is h tall, its feet on y = 0. */
+function standTo(obj, h) {
+  const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3());
+  const k = h / (size.y || 1); obj.scale.setScalar(k);
+  const b2 = new THREE.Box3().setFromObject(obj); obj.position.y -= b2.min.y;
+  return obj;
+}
 
 export function createHero(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
-  cam.position.set(0, 1.0, 5.6); cam.lookAt(0, 0.93, 0);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
   scene.add(new THREE.HemisphereLight(0xfff2dc, 0x3a4a5c, 1.7));
   const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(2.4, 4, 3.2); scene.add(sun);
   const rim = new THREE.DirectionalLight(0x9fd8ff, 1.0); rim.position.set(-3, 2.2, -2.5); scene.add(rim);
+  const shadow = (r) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.005; return m; };
   // the stand: a soft shadow and a ring of light under the feet
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.66, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false }));
-  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.005; scene.add(disc);
+  scene.add(shadow(0.66));
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.03, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffd36a }));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.02; scene.add(ring);
   const glow = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.95, 64), new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
   glow.rotation.x = -Math.PI / 2; glow.position.y = 0.015; scene.add(glow);
   const av = makeAvatar();
   scene.add(av.group);
+  // the company: the dinosaur behind on the right, a car in front of it, two islands in the sky
+  const side = new THREE.Group(); scene.add(side);
+  const dino = new THREE.Group(), rex = standTo(fangKing(), 2.2); dino.add(rex, shadow(0.9)); rex.rotation.y = -0.55; side.add(dino);
+  const carSpot = new THREE.Group(); side.add(carSpot);
+  let carKey = '';
+  const isles = [floatingIsle('crystal'), floatingIsle('palm')];
+  isles[0].scale.setScalar(0.42); isles[1].scale.setScalar(0.3); for (const i of isles) side.add(i);
 
   let yaw = 0, t = 0, raf = 0, last = 0, running = false, drag = null, w = 0, h = 0;
+  // put a thing at a point of the screen (fractions of its width and height) at depth z
+  const atScreen = (obj, fx, fy, z, d, hv) => { const k = (d - z) / d, wv = hv * cam.aspect; obj.position.x = (fx - 0.5) * wv * k; obj.position.y = obj.userData.baseY = (0.5 - fy) * hv * k + cam.position.y; obj.position.z = z; };
   function fit() {
     const r = canvas.getBoundingClientRect();
     if (!r.width || !r.height || (r.width === w && r.height === h)) return;
     w = r.width; h = r.height;
-    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-    // the whole figure in view whatever the shape of the space: further back when it is narrow
-    const need = Math.max(2.25 / (2 * Math.tan(cam.fov * Math.PI / 360)), 1.3 / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect));
-    cam.position.set(0, 1.0, need + 0.4); cam.lookAt(0, 0.93, 0);
+    renderer.setSize(w, h, false); cam.aspect = w / h;
+    const tall = w < h * 1.05, f = tall ? FRAME.tall : FRAME.wide;
+    // so much of the world is seen up and down at the figure's depth that it is f.size of the screen; narrow screens back off so it fits across
+    let hv = HERO_H / f.size; if (tall) hv = Math.max(hv, (HERO_H * 0.62) / 0.6 / cam.aspect);
+    const d = hv / 2 / Math.tan(cam.fov * Math.PI / 360);
+    cam.position.set(0, (f.feet - 0.5) * hv, d); cam.lookAt(0, cam.position.y, 0); cam.updateProjectionMatrix();
+    side.visible = !tall;
+    if (!tall) {
+      // as in the picture: the dinosaur further back just right of the figure, the car further right, the islands high up
+      dino.position.set(0.17 * hv * cam.aspect * (d + 5) / d, 0, -5);
+      carSpot.position.set(0.27 * hv * cam.aspect * (d + 2.5) / d, 0, -2.5);
+      atScreen(isles[0], 0.67, 0.21, -7, d, hv); atScreen(isles[1], 0.38, 0.2, -9, d, hv);
+    }
   }
   function frame(now) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; t += dt;
@@ -44,6 +100,11 @@ export function createHero(canvas) {
     if (!drag) yaw *= Math.max(0, 1 - dt * 0.8);
     av.place(0, 0, 0, Math.PI + yaw + Math.sin(t * 0.45) * 0.42); av.walk(t, 0); av.nod(Math.sin(t * 0.7) * 0.06);
     glow.material.opacity = 0.16 + 0.08 * Math.sin(t * 2.2);
+    if (side.visible) {
+      if (rex.userData.anim) rex.userData.anim(t, false, false);
+      isles[0].position.y = isles[0].userData.baseY + Math.sin(t * 0.8) * 0.18; isles[0].rotation.y = t * 0.12;
+      isles[1].position.y = isles[1].userData.baseY + Math.sin(t * 0.6 + 1) * 0.14;
+    }
     renderer.render(scene, cam);
     if (running) raf = requestAnimationFrame(frame);
   }
@@ -51,13 +112,21 @@ export function createHero(canvas) {
   canvas.addEventListener('pointermove', (e) => { if (drag) yaw = drag.yaw + (e.clientX - drag.x) * 0.012; });
   const end = () => { drag = null; };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  const free = (o) => o.traverse((q) => { if (q.geometry) q.geometry.dispose(); if (q.material) (Array.isArray(q.material) ? q.material : [q.material]).forEach((m) => m.dispose()); });
   return {
     dress(c) { av.dress(c || null, null); },
+    /** The car beside the figure: 'sport', 'rover', 'buggy', 'jeep', 'dino' or 'ghost'. */
+    ride(key) {
+      if (!key || key === carKey) return;
+      carKey = key;
+      for (const o of [...carSpot.children]) { carSpot.remove(o); free(o); }
+      const car = makeCar(key).g; standTo(car, 0.95); car.rotation.y = -0.85; carSpot.add(car, shadow(1.0));
+    },
     start() { if (running) return; running = true; last = 0; raf = requestAnimationFrame(frame); },
     stop() { running = false; cancelAnimationFrame(raf); },
     dispose() {
       running = false; cancelAnimationFrame(raf);
-      scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose()); });
+      free(scene);
       renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already lost */ }
     },
     get running() { return running; },

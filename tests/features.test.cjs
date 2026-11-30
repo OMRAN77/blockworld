@@ -328,20 +328,30 @@ test('من تطبيق عمران: «مدينتك الحقيقيّة» و«مخت
   assert.ok(fns['api/*.js'].maxDuration >= 30, 'الطرق من Overpass تاخذ لين 28 ثانية');
 });
 
-test('الصالة قبل خريطة الجزر: شخصيتك في الوسط، «اختر عالمك» يفتح الخريطة، و«الصالة» ترجّع، والشخصية تفكّ الرسم قبل العالم', () => {
+test('الصالة بشكل صورة المالك الثانية: الشخصية والديناصور والسيارة، الرتبة والربع، المكافآت والتحديات، العوالم صور تحت و«بدء»', () => {
   const html = read('index.html');
   assert.match(html, /<main id="menu" class="lobby">\s*<section id="lobby"/, 'اللعبة تفتح على الصالة');
-  for (const t of ['اختر عالمك', 'العب مع ربعك', 'لمسة ذهبية', 'الشخصيات', 'سفينة الجزر', 'بدون نت', 'العتاد', 'العب الآن']) assert.ok(html.includes(t), t);
-  assert.match(html, /<canvas class="lb-hero"/);
-  assert.match(html, /else if \(go === 'map'\) \{ menuEl\.classList\.remove\('lobby', 'picking'\);/, '«اختر عالمك» يفتح الخريطة');
-  assert.match(html, /else if \(go === 'lobby'\) \{ menuEl\.classList\.add\('lobby'\);/, '«الصالة» من الخريطة ترجّع');
-  assert.match(html, /data-go="lobby"[^>]*>.*الصالة/);
+  for (const t of ['اختر عالمك', 'غرفة خاصة (كود)', 'ادعُ صاحبك', 'استلم المكافآت', 'تحديات العوالم', 'العتاد', 'إنجازاتك', 'بدء', 'مدينتك الحقيقيّة', 'مختبر السيّارات', 'بدون نت']) assert.ok(html.includes(t), t);
+  for (const k of ['friends', 'dino', 'kawkab', 'friday', 'barari', 'waha', 'dhalam']) assert.match(html, new RegExp(`data-pick="${k}"`), 'بطاقة ' + k);
+  assert.match(html, /<button type="button" class="lb-panel lb-pickmode" data-go="map"/, '«اختر عالمك» فوق يفتح خريطة الجزر (والأدوات تدخل منه)');
+  assert.match(html, /if \(go === 'start'\) \{ const to = lobby\.start\(\); if \(to !== 'friends'\) \{ launch\(to\); return; \} go = 'friends'; \}/, '«بدء» يفتح العالم المختار، أو غرفة الربع');
+  assert.match(html, /lobby\.start = \(\) => \(pick === 'friends' \? 'friends' : worldOf\(pick\)\)/, 'جزيرة الجمعة في كل العوالم: تفتح آخر عالم');
+  assert.match(html, /else if \(go === 'map'\) \{ menuEl\.classList\.remove\('lobby', 'picking'\);/);
+  assert.match(html, /data-go="lobby"[^>]*>.*الصالة/, '«الصالة» من الخريطة ترجّع');
   assert.match(html, /lobby\.hero\.dispose\(\); lobby\.hero = null;/, 'قبل ما يفتح العالم، رسم الصالة ينفكّ كله');
-  assert.match(html, /const fitHero = \(\) => \{/, 'الجوال الطولي: الشخصية واسمها بين الشريط فوق والبطاقات، ما تغطيهم (30 نوفمبر)');
-  // ما فيه شي من شكل اللعبة اللي في صورة المالك: لا عملة شراء ولا أسماء أطوارها
-  for (const bad of ['CP', 'DMZ', 'باتل رويال', 'مصنف']) assert.ok(!new RegExp('>[^<]*' + bad).test(html.replace(/<script[\s\S]*?<\/script>/g, '')), 'ما فيه ' + bad);
+  // كل رقم من شي حقيقي في اللعبة: الخبرة من حفظ العوالم، المهام (bw-quests)، الإنجازات (bw-feats)، تحديات اليوم، الصوت (bw-mute)
+  for (const k of ["'bw-save-' + w", "json('bw-quests', [])", "json('bw-feats', [])", "'bw-daily-' + w + '-' + today", "get('bw-mute')"]) assert.ok(html.includes(k), k);
+  assert.match(html, /const QUESTS_ALL = 11/);
+  const adv = read('shared/adventure.js'), quests = adv.slice(adv.indexOf('const QUESTS = ['), adv.indexOf('];', adv.indexOf('const QUESTS = [')));
+  assert.equal((quests.match(/^\s*\['/gm) || []).length, 11, 'عدد مهام المغامرة نفسه اللي في الصالة');
+  // ما فيه شي من اللعبة اللي انرسمت عليها الصورة الأولى: لا عملة شراء ولا أسماء أطوارها ولا سلاح
+  const visible = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
+  for (const bad of ['CP', 'DMZ', 'باتل رويال', 'مصنف', 'تصنيف', 'رشاش', 'بندقية']) assert.ok(!new RegExp('>[^<]*' + bad).test(visible), 'ما فيه ' + bad);
   const lb = read('shared/lobby.js');
   assert.match(lb, /export function createHero\(canvas\)/);
+  assert.match(lb, /import \{ fangKing \} from '\.\/dinos\.js';/, 'الديناصور من نماذج اللعبة');
+  assert.match(lb, /import \{ makeCar \} from '\.\/cars\.js';/, 'السيارة من نماذج اللعبة');
+  assert.match(lb, /side\.visible = !tall;/, 'الجوال الطولي: الشخصية بس');
   assert.match(lb, /forceContextLoss\(\)/, 'سياق WebGL ينفكّ');
   assert.match(lb, /av\.place\(0, 0, 0, Math\.PI \+ yaw/, 'وجهه للاعب');
   assert.ok(read('sw.js').includes('shared/lobby.js'), 'الصالة تشتغل بدون نت');

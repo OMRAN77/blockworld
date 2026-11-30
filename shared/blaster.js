@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { K, kitItem } from './kit.js';
 import { EMPTY } from './play.js';
-import { GUNS, RELOAD_S, MELEE, NADE, AIM, GIFT, canHit, blastAt, spreadOf, rayHit, takeFrom, countIn } from './blaster-rules.js';
+import { GUNS, MELEE, NADE, AIM, GIFT, LOADOUT_KEY, reloadOf, canHit, blastAt, spreadOf, rayHit, rayHitAll, takeFrom, countIn } from './blaster-rules.js';
 
 export function createBlaster({ play, kit, world: worldKey }) {
   const st = play.state, scene = kit.scene, w = kit.world, camera = play.camera, P = play.tuning;
@@ -28,13 +28,14 @@ export function createBlaster({ play, kit, world: worldKey }) {
   const beamGeo = new THREE.BoxGeometry(1, 1, 1); beamGeo.translate(0, 0, -0.5);
   const beams = [], sparks = [], nades = [], bursts = [];
   const glowMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
-  const sparkGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12), nadeGeo = new THREE.OctahedronGeometry(0.16), burstGeo = new THREE.SphereGeometry(1, 20, 14);
+  const sparkGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12), nadeGeo = new THREE.OctahedronGeometry(0.16), burstGeo = new THREE.SphereGeometry(1, 20, 14), rocketGeo = new THREE.BoxGeometry(0.14, 0.14, 0.5);
+  const _v3 = new THREE.Vector3();
   const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
   function lookDir(out) { const cp = Math.cos(st.pitch); return out.set(-Math.sin(st.yaw) * cp, Math.sin(st.pitch), -Math.cos(st.yaw) * cp); }
   function eye(out) { return out.set(st.pos.x, st.pos.y + P.eye - (st.crouch || 0) * 0.5, st.pos.z); }
-  function beam(from, to, color) {
+  function beam(from, to, color, thick = 0.035) {
     const m = new THREE.Mesh(beamGeo, glowMat(color, 0.9)); m.frustumCulled = false;
-    const len = from.distanceTo(to); m.position.copy(from); m.lookAt(to); m.scale.set(0.035, 0.035, len);
+    const len = from.distanceTo(to); m.position.copy(from); m.lookAt(to); m.scale.set(thick, thick, len);
     scene.add(m); beams.push({ m, t: 0.07 });
   }
   function spark(at, color, n = 5) {
@@ -99,29 +100,52 @@ export function createBlaster({ play, kit, world: worldKey }) {
   });
 
   // ------------------------------------------------------------------ firing, reloading, the blow, the grenade
+  let reloadFull = 1.3;
   let cool = 0, reloadT = 0, kick = 0, swing = 0, meleeCool = 0, lastTrig = false, emptyNote = 0;
+  const _b = new THREE.Vector3();
   function shoot(s, g) {
     s.mag--; cool = g.rate; kick = 1;
-    eye(_o); lookDir(_d);
+    eye(_o); lookDir(_b);
     const moving = Math.hypot(st.vel.x, st.vel.z) > 1, sp = spreadOf(g, aimK, (st.crouch || 0) > 0.5, moving);
-    _r.set(Math.cos(st.yaw), 0, -Math.sin(st.yaw)); _u.crossVectors(_r, _d);
-    _d.addScaledVector(_r, (Math.random() - 0.5) * 2 * sp).addScaledVector(_u, (Math.random() - 0.5) * 2 * sp).normalize();
-    const wall = blockAt(_o, _d, g.range), l = life(), got = l ? rayHit(_o, _d, l.ents, wall) : null;
-    const t = got ? got.t : wall;
-    _e.copy(_o).addScaledVector(_d, t);
+    _r.set(Math.cos(st.yaw), 0, -Math.sin(st.yaw)); _u.crossVectors(_r, _b);
     // the beam leaves the gun's muzzle (lower right, or the middle when aiming)
-    const from = _o.clone().addScaledVector(_d, 0.55).addScaledVector(_r, 0.22 * (1 - aimK)).add(new THREE.Vector3(0, -0.16 + 0.06 * aimK, 0));
-    beam(from, _e, g.color);
-    if (got) { l.hurtEntity(got.e, g.dmg); showHit(); spark(_e, 0xffffff, 6); st.shotsHit = (st.shotsHit || 0) + 1; }
-    else if (t < g.range) spark(_e, g.color, 4);
+    const from = _o.clone().addScaledVector(_b, 0.55).addScaledVector(_r, 0.22 * (1 - aimK)).add(new THREE.Vector3(0, -0.16 + 0.06 * aimK, 0));
     st.shots = (st.shots || 0) + 1;
+    if (g.proj) {                                                  // a rocket or a grenade: it flies, then bursts
+      const rocket = g.proj === 'rocket';
+      const m = new THREE.Mesh(rocket ? rocketGeo : nadeGeo, new THREE.MeshStandardMaterial({ color: g.color, emissive: g.color, emissiveIntensity: 0.9, roughness: 0.3 }));
+      const v = _b.clone().multiplyScalar(rocket ? 42 : 21); if (!rocket) v.y += 3;
+      m.position.copy(from); if (rocket) m.lookAt(from.clone().add(_b)); scene.add(m);
+      nades.push({ m, p: from.clone(), v, t: rocket ? 3 : 1.5, rocket, blast: { r: g.blast || NADE.radius, dmg: g.dmg } });
+      if (sound()) sound().swing();
+      play.changed(); return;
+    }
+    const l = life(); let any = false;
+    for (let k = 0; k < (g.pellets || 1); k++) {
+      _d.copy(_b).addScaledVector(_r, (Math.random() - 0.5) * 2 * sp).addScaledVector(_u, (Math.random() - 0.5) * 2 * sp).normalize();
+      const wall = blockAt(_o, _d, g.range);
+      const hits = !l ? [] : g.pierce ? rayHitAll(_o, _d, l.ents, wall) : [rayHit(_o, _d, l.ents, wall)].filter(Boolean);
+      const t = g.pierce || !hits.length ? wall : hits[0].t;
+      _e.copy(_o).addScaledVector(_d, t);
+      beam(from, _e, g.color, g.pierce ? 0.09 : g.pellets ? 0.02 : 0.035);
+      for (const hit1 of hits) { l.hurtEntity(hit1.e, g.dmg); if (g.push && !hit1.e.k.still && !(l.share && l.share.mode === 'guest')) { hit1.e.x += _d.x * g.push; hit1.e.z += _d.z * g.push; } any = true; }
+      if (hits.length) spark(g.pierce ? _v3.copy(_o).addScaledVector(_d, hits[0].t) : _e, 0xffffff, g.pellets ? 2 : 6);
+      else if (t < g.range) spark(_e, g.color, g.pellets ? 2 : 4);
+    }
+    if (any) { showHit(); st.shotsHit = (st.shotsHit || 0) + 1; }
+    if (g.breaks && play.breakHit) {                               // the block-breaker: the block it is pointed at comes away, as if dug
+      for (let t = 0.3; t < g.breaks; t += 0.1) {
+        const x = Math.floor(_o.x + _b.x * t), y = Math.floor(_o.y + _b.y * t), z = Math.floor(_o.z + _b.z * t), id = w.get(x, y, z);
+        if (id && play.isSolid(id)) { play.breakHit({ x, y, z, id, nx: 0, ny: 1, nz: 0 }); break; }
+      }
+    }
     if (sound()) sound().zap(g.auto);
     play.changed();
   }
   function startReload(s, g) {
     if (reloadT > 0 || s.mag >= g.mag) return;
     if (!creative() && countIn(lists(), K.CELLS) <= 0) { play.notice('ما عندك خلايا طاقة. اصنعها عند الطاولة من زجاج وحجر.', false, 2600); return; }
-    reloadT = RELOAD_S; setAim(false);
+    reloadT = reloadFull = reloadOf(g); setAim(false);
     if (sound()) sound().clip();
   }
   function finishReload(s, g) {
@@ -153,14 +177,15 @@ export function createBlaster({ play, kit, world: worldKey }) {
     m.position.copy(p); scene.add(m); nades.push({ m, p, v, t: NADE.fuse });
     if (sound()) sound().swing();
   }
-  function burst(p) {
-    const m = new THREE.Mesh(burstGeo, glowMat(0xaef4ff, 0.8)); m.position.copy(p); m.scale.setScalar(0.3); scene.add(m); bursts.push({ m, t: 0 });
+  function burst(p, blast) {
+    const R = (blast && blast.r) || NADE.radius, D = (blast && blast.dmg) || NADE.dmg;
+    const m = new THREE.Mesh(burstGeo, glowMat(0xaef4ff, 0.8)); m.position.copy(p); m.scale.setScalar(0.3); scene.add(m); bursts.push({ m, t: 0, r: R });
     spark(p, 0x9fe8ff, 14); spark(p, 0xffffff, 6);
     if (sound()) sound().boom();
     const l = life();
     if (l) for (const e of l.ents) {
       if (!canHit(e)) continue;
-      const d = Math.hypot(e.x - p.x, e.y + (e.lift || 0) + e.k.height * 0.5 - p.y, e.z - p.z), pow = blastAt(d);
+      const d = Math.hypot(e.x - p.x, e.y + (e.lift || 0) + e.k.height * 0.5 - p.y, e.z - p.z), pow = blastAt(d, R, D);
       if (pow > 0) { l.hurtEntity(e, pow); showHit(); }
     }
     const near = Math.hypot(st.pos.x - p.x, st.pos.y - p.y, st.pos.z - p.z);
@@ -174,7 +199,8 @@ export function createBlaster({ play, kit, world: worldKey }) {
   });
 
   // ------------------------------------------------------------------ every frame
-  let gifted = false, playedT = 0;
+  let gifted = false, playedT = 0, loaded = false;
+  let lastGun = '';
   const giftKey = 'bw-guns-' + (worldKey || 'world');
   play.onTick((s0, dt) => {
     // once in each world, a few seconds in (after the save has been read): the pistol and something to fire
@@ -186,7 +212,18 @@ export function createBlaster({ play, kit, world: worldKey }) {
         play.notice(touch() ? 'هدية: «مسدس الضوء». زر الحفر يطلق، زر البناء يقرّب، وتحت: تعبئة وقنبلة وضربة.' : 'هدية: «مسدس الضوء». الزر الأيسر يطلق، الأيمن يقرّب، R يعبّي، G قنبلة، V ضربة قريبة.', false, 6500);
       }
     }
+    if (gifted && !loaded && st.running && !st.modal) {
+      loaded = true;
+      let want = ''; try { want = window.localStorage.getItem(LOADOUT_KEY) || ''; } catch (e) { want = ''; /* storage closed: nothing was taken */ }
+      const G = GUNS[want];
+      if (G && !lists().some((l) => l.some((q) => q && q.gun === want))) {
+        play.give(kitItem(G.id, 1));
+        if (!creative() && countIn(lists(), K.CELLS) <= 0) play.give(kitItem(K.CELLS, GIFT.cells));
+        play.notice('سلاحك من الترسانة: «' + G.name + '».', false, 3600);
+      }
+    }
     const s = held(), g = gunOf(s);
+    if ((s && s.gun || '') !== lastGun) { lastGun = (s && s.gun) || ''; cool = Math.min(cool, 0.3); reloadT = 0; setAim(false); }      // another gun in the hand: a short draw, not the last one's wait
     st.armed = !!g && !st.modal;
     if (g && s.mag == null) s.mag = g.mag;                         // a new gun comes full
     cool -= dt; meleeCool -= dt; kick = Math.max(0, kick - dt * 9); swing = Math.max(0, swing - dt * 4); hitT -= dt;
@@ -206,7 +243,7 @@ export function createBlaster({ play, kit, world: worldKey }) {
     if (aimK < 0.002 && !st.aiming) aimK = 0;
     const spy = window.__GAME_GEAR && window.__GAME_GEAR.zoom;
     if (!spy) {
-      if (aimK > 0) { if (fov0 == null) { fov0 = camera.fov; mouse0 = P.mouse; look0 = P.touchLook; } camera.fov = fov0 * (1 - AIM.zoom * aimK); camera.updateProjectionMatrix(); P.mouse = mouse0 * (1 - AIM.look * aimK); P.touchLook = look0 * (1 - AIM.look * aimK); }
+      if (aimK > 0) { if (fov0 == null) { fov0 = camera.fov; mouse0 = P.mouse; look0 = P.touchLook; } camera.fov = fov0 * (1 - ((g && g.zoom) || AIM.zoom) * aimK); camera.updateProjectionMatrix(); P.mouse = mouse0 * (1 - AIM.look * aimK); P.touchLook = look0 * (1 - AIM.look * aimK); }
       else if (fov0 != null) { camera.fov = fov0; camera.updateProjectionMatrix(); P.mouse = mouse0; P.touchLook = look0; fov0 = null; }
     }
     if (shake > 0) { st.pitch += (Math.random() - 0.5) * shake * 0.03; st.yaw += (Math.random() - 0.5) * shake * 0.03; shake = Math.max(0, shake - dt * 2.5); }
@@ -220,24 +257,26 @@ export function createBlaster({ play, kit, world: worldKey }) {
       hud.querySelector('.am').innerHTML = s.mag + ' <i>/ ' + (creative() ? '∞' : countIn(lists(), K.CELLS)) + '</i>';
       const left = creative() ? '∞' : countIn(lists(), K.GRENADE);
       hud.querySelector('.cl').textContent = reloadT > 0 ? 'جاري التعبئة…' : s.mag === 0 ? 'فاضي: ' + 'R للتعبئة' : 'قنابل: ' + left;
-      hud.querySelector('.rl i').style.width = reloadT > 0 ? Math.round(100 * (1 - reloadT / RELOAD_S)) + '%' : '0%';
+      hud.querySelector('.rl i').style.width = reloadT > 0 ? Math.round(100 * (1 - reloadT / reloadFull)) + '%' : '0%';
     }
     const showBtns = !!g && !st.modal && touch();
     if (showBtns && btns.hidden) { btns.hidden = false; seatButtons(); } else if (!showBtns) btns.hidden = true;
     // what flies
     for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; if ((b.t -= dt) <= 0) { scene.remove(b.m); b.m.material.dispose(); beams.splice(i, 1); } else b.m.material.opacity = b.t / 0.07; }
     for (let i = sparks.length - 1; i >= 0; i--) { const q = sparks[i]; if ((q.t -= dt) <= 0) { scene.remove(q.m); q.m.material.dispose(); sparks.splice(i, 1); continue; } q.v.y -= 12 * dt; q.m.position.addScaledVector(q.v, dt); q.m.material.opacity = q.t / 0.3; }
-    for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.t += dt; const k = b.t / 0.35; if (k >= 1) { scene.remove(b.m); b.m.material.dispose(); bursts.splice(i, 1); continue; } b.m.scale.setScalar(0.3 + NADE.radius * k); b.m.material.opacity = 0.8 * (1 - k); }
+    for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.t += dt; const k = b.t / 0.35; if (k >= 1) { scene.remove(b.m); b.m.material.dispose(); bursts.splice(i, 1); continue; } b.m.scale.setScalar(0.3 + (b.r || NADE.radius) * k); b.m.material.opacity = 0.8 * (1 - k); }
     for (let i = nades.length - 1; i >= 0; i--) {
       const n = nades[i];
-      n.v.y -= NADE.gravity * dt;
+      if (!n.rocket) n.v.y -= NADE.gravity * dt;
+      let met = false;
       for (const ax of ['x', 'y', 'z']) {
         const was = n.p[ax]; n.p[ax] += n.v[ax] * dt;
         const id = w.get(Math.floor(n.p.x), Math.floor(n.p.y), Math.floor(n.p.z));
-        if (id && play.isSolid(id)) { n.p[ax] = was; n.v[ax] *= -0.35; if (ax === 'y') { n.v.x *= 0.7; n.v.z *= 0.7; } }
+        if (id && play.isSolid(id)) { n.p[ax] = was; n.v[ax] *= -0.35; if (ax === 'y') { n.v.x *= 0.7; n.v.z *= 0.7; } if (n.rocket) met = true; }
       }
       n.m.position.copy(n.p); n.m.rotation.x += dt * 8; n.m.rotation.y += dt * 6;
-      if ((n.t -= dt) <= 0 || n.p.y < 0) { scene.remove(n.m); n.m.material.dispose(); nades.splice(i, 1); burst(n.p); }
+      if (n.blast) { const l2 = life(); if (l2 && l2.ents.some((e) => canHit(e) && Math.hypot(e.x - n.p.x, e.y + e.k.height * 0.5 - n.p.y, e.z - n.p.z) < e.k.radius + 0.5)) met = true; }      // fired from a launcher: it bursts on a creature
+      if ((n.t -= dt) <= 0 || n.p.y < 0 || met) { scene.remove(n.m); n.m.material.dispose(); nades.splice(i, 1); burst(n.p, n.blast); }
     }
   });
 

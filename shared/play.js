@@ -791,6 +791,8 @@ export function createPlay(o) {
     onUseFirst(fn) { firsts.push(fn); },
     /** Call fn(hit) after this player has dug a block away (hit.id is what it was). */
     onBreakAny(fn) { breaks.push(fn); },
+    /** Break the block at h ({ x, y, z, id }) as the hand would (kept, counted, told to the others): the block-breaker of the armoury. */
+    breakHit(h) { if (!h || h.y <= 0 || !world.inb(h.x, h.y, h.z) || world.get(h.x, h.y, h.z) !== h.id || (o.canBreak && o.canBreak(h.id, h.x, h.y, h.z) === false)) return false; breakBlock(h); aim(); return true; },
     /** Call fn(name) when the player presses the key of 'reload', 'throw' or 'melee' (shared/blaster.js); fire(name) does the same from a button. */
     onAction(fn) { actions.push(fn); },
     fire(name) { for (const f of actions) f(name); },

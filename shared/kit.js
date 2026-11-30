@@ -29,7 +29,7 @@ const nameOfColor = Object.fromEntries(COLORS.map(([k, n]) => [k, n]));
 export const K = { GOLD: 140, DIAMOND: 141, GLASS: 142, WATER: 150, FIRE: 151, CHEST: 170, TABLE: 171, TORCH: 172, DOOR: 173, DOOR_TOP: 174, DOOR_OPEN: 175, DOOR_OPEN_TOP: 176, ROCK_COAL: 177, ROCK_GOLD: 178, ROCK_DIAMOND: 179, MEAT: 200, FUR: 201, FEATHER: 202, CHICKEN: 203, FISH: 204, SHRIMP: 205, COAL: 206, PEARL: 207, SEAWEED: 208, SEEDS: 209, FURCOAT: 228, ORE: 230, GEM: 231, DATES: 232, WOOL: 233, WHEAT: 234, BREAD: 235, EMERALD: 236, RUBY: 237, AMETHYST: 238,
   CROP0: 180, CROP1: 181, CROP2: 182, CROP3: 183, ROCK_EMERALD: 184, ROCK_RUBY: 185, ROCK_AMETHYST: 186, EMERALD_BLOCK: 187, RUBY_BLOCK: 188, AMETHYST_BLOCK: 189, LUCKY: 190, PORTAL_FRAME: 191, PORTAL: 192, FARMLAND: 193, CARROT0: 194, POTATO0: 143, FURNACE: 147,
   IRON: 260, APPLE: 276, STEAK: 277, GOLDEN_APPLE: 278, CARROT: 279, POTATO: 280, BAKED_POTATO: 281, COOKED_FISH: 282, BUCKET: 283, BUCKET_WATER: 284, BUCKET_MILK: 285,
-  SHEARS: 286, LEAD: 287, SADDLE: 288, COMPASS: 289, CLOCK: 290, BOW: 291, ARROW: 292, PEARL_JUMP: 293, FLINT: 294, BOOK: 295, NAME_TAG: 296, SPYGLASS: 297, SHIELD: 274, WINGS: 275, CAR_ROVER: 298, CAR_BUGGY: 299, CAR_JEEP: 300, CAR_DINO: 301, CAR_GHOST: 302, CAR_SPORT: 303, PISTOL: 304, BLASTER: 305, CELLS: 306, GRENADE: 307,
+  SHEARS: 286, LEAD: 287, SADDLE: 288, COMPASS: 289, CLOCK: 290, BOW: 291, ARROW: 292, PEARL_JUMP: 293, FLINT: 294, BOOK: 295, NAME_TAG: 296, SPYGLASS: 297, SHIELD: 274, WINGS: 275, CAR_ROVER: 298, CAR_BUGGY: 299, CAR_JEEP: 300, CAR_DINO: 301, CAR_GHOST: 302, CAR_SPORT: 303, PISTOL: 304, BLASTER: 305, CELLS: 306, GRENADE: 307, GUN_SMG: 308, GUN_SNIPER: 309, GUN_LAVA: 310, GUN_LMG: 311, GUN_GRAVITY: 312, GUN_LBOW: 313, GUN_SCATTER: 314, GUN_ROCKET: 315, GUN_BREAKER: 316, GUN_HAWK: 317, GUN_FROST: 318, GUN_MIRAGE: 319, GUN_RAILGUN: 320,
   ROD: 247, CAN: 248, BOAT: 249, HAMOUR: 250, SAFI: 251, KANAD: 252, SHERI: 253, GOLDFISH: 254, SHELL: 255 };
 /** Block definitions, in the same shape the worlds use (see voxel.js). Blocks live under 200 (the world stores a byte); 200 and up are carried things. */
 export const KIT_BLOCKS = {};
@@ -168,6 +168,20 @@ gear(K.PISTOL, 'light-pistol', 'مسدس الضوء', 'pistol', '#7fe6f5', { gun
 gear(K.BLASTER, 'crystal-blaster', 'رشّاش بلّوري', 'blaster', '#c08aff', { gun: 'rifle', model: 'rifle', tier: '#c08aff' });
 gear(K.CELLS, 'energy-cells', 'خلايا طاقة', 'cells', '#5ff0ff', { tool: false, n: 32, ammo: true });
 gear(K.GRENADE, 'crystal-grenade', 'قنبلة بلّورية', 'grenade', '#9fe8ff', { tool: false, n: 4, grenade: true });
+// the rest of the armoury (shared/blaster-rules.js GUNS): thirteen more, each its own model in the hand (shared/gunmodels.js)
+gear(K.GUN_SMG, 'gun-smg', 'رشّاش الواحة', 'blaster', '#5fe0c0', { gun: 'smg', model: 'smg', tier: '#5fe0c0' });
+gear(K.GUN_SNIPER, 'gun-sniper', 'قنّاص الجليد', 'blaster', '#9fe8ff', { gun: 'sniper', model: 'sniper', tier: '#9fe8ff' });
+gear(K.GUN_LAVA, 'gun-lava', 'بندقية الحمم', 'blaster', '#ff8a2a', { gun: 'lava', model: 'lava', tier: '#ff8a2a' });
+gear(K.GUN_LMG, 'gun-lmg', 'رشّاش ملك الأنياب', 'blaster', '#b8e04a', { gun: 'lmg', model: 'lmg', tier: '#b8e04a' });
+gear(K.GUN_GRAVITY, 'gun-gravity', 'مسدس الجاذبية', 'pistol', '#9a6aff', { gun: 'gravity', model: 'gravity', tier: '#9a6aff' });
+gear(K.GUN_LBOW, 'gun-lbow', 'قوس الضوء', 'bow', '#5ff0e0', { gun: 'lbow', model: 'lbow', tier: '#5ff0e0' });
+gear(K.GUN_SCATTER, 'gun-scatter', 'بندقية البلّور', 'blaster', '#bfeaff', { gun: 'scatter', model: 'scatter', tier: '#bfeaff' });
+gear(K.GUN_ROCKET, 'gun-rocket', 'قاذف الصحراء', 'blaster', '#ffc24a', { gun: 'rocket', model: 'rocket', tier: '#ffc24a' });
+gear(K.GUN_BREAKER, 'gun-breaker', 'كاسر المكعبات', 'blaster', '#f0bd3f', { gun: 'breaker', model: 'breaker', tier: '#f0bd3f' });
+gear(K.GUN_HAWK, 'gun-hawk', 'صقر الصحراء', 'blaster', '#ffe08a', { gun: 'hawk', model: 'hawk', tier: '#ffe08a' });
+gear(K.GUN_FROST, 'gun-frost', 'شعاع الصقيع', 'blaster', '#dff6ff', { gun: 'frost', model: 'frost', tier: '#dff6ff' });
+gear(K.GUN_MIRAGE, 'gun-mirage', 'قاذف السراب', 'blaster', '#ffd84a', { gun: 'mirage', model: 'mirage', tier: '#ffd84a' });
+gear(K.GUN_RAILGUN, 'gun-railgun', 'مدفع الكوكب', 'blaster', '#7fd8ff', { gun: 'railgun', model: 'railgun', tier: '#7fd8ff' });
 // the iron tier and the tools that were missing: each tool digs fast only what it is for (dig: what kind of block)
 const IRONC = '#c9ced6';
 gear(261, 'sword-iron', 'سيف حديد', 'sword', IRONC, { weapon: 6, model: 'sword', tier: IRONC });

@@ -247,16 +247,33 @@
   .hl-names span { position: absolute; transform: translate(-50%, -100%); padding: calc(var(--u) * .2) calc(var(--u) * .9); border-radius: calc(var(--u) * .4); background: rgba(14, 18, 26, .74); font-size: calc(var(--u) * 1.9); font-weight: 700; white-space: nowrap; }
   .hl-names span.big { font-size: calc(var(--u) * 2.9); background: rgba(14, 18, 26, .84); border: 1px solid rgba(160, 240, 255, .7); }
   .hl-back { top: calc(var(--u) * 2.6); left: var(--m); height: calc(var(--u) * 6.4); display: flex; direction: ltr; align-items: center; gap: calc(var(--u) * .8); padding: 0 calc(var(--u) * 1.8) 0 calc(var(--u) * 1); font-size: calc(var(--u) * 3); font-weight: 700; }
-  .hl .chv { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); color: #f5c84c; }
+  .hl .chv, .ar .chv { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); color: #f5c84c; }
   .hl-pages { position: absolute; z-index: 2; top: calc(var(--u) * 2.6); right: var(--m); display: flex; direction: ltr; align-items: center; gap: calc(var(--u) * 1); }
   .hl-pages .lb-panel { position: static; height: calc(var(--u) * 6.4); min-width: calc(var(--u) * 6.4); display: grid; place-items: center; padding: 0 calc(var(--u) * 1.2); font-size: calc(var(--u) * 2.8); font-weight: 700; }
   .hl-row { position: absolute; z-index: 2; left: 50%; bottom: max(calc(var(--u) * 3.4), env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; direction: rtl; align-items: stretch; gap: calc(var(--u) * 2); }
   .hl-pick { width: calc(var(--u) * 32); height: calc(var(--u) * 9); display: grid; grid-template-rows: 1fr; } .hl-pick b { font-size: calc(var(--u) * 3.8); }
   .hl-custom { position: static; display: grid; place-items: center; padding: 0 calc(var(--u) * 3); font-size: calc(var(--u) * 3.2); font-weight: 700; background: rgba(240, 236, 226, .94); color: #2a2620 !important; border: 2px solid #8a8272; }
+  /* the armoury (the owner's picture, 30 November): fifteen guns on blocks, five across; the one pressed is shown bigger and turning
+     (shared/armory.js draws them on one canvas over the cards); «تجهيز السلاح» takes it into every world */
+  .lb-arm { top: calc(var(--u) * 58.5); }
+  .ar { position: absolute; inset: 0; z-index: 9; background: linear-gradient(180deg, #58b0ee 0%, #bfe4f8 52%, #efdcaa 52.2%, #e6cf98 100%); }
+  .ar[hidden] { display: none; }
+  .ar-title { position: absolute; top: calc(var(--u) * 2.6); right: var(--m); margin: 0; height: calc(var(--u) * 6.4); display: grid; place-items: center; font-size: calc(var(--u) * 4.2); font-weight: 700; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .35); border-bottom: 2px solid rgba(255, 255, 255, .7); }
+  .ar-grid { position: absolute; top: calc(var(--u) * 11.5); bottom: calc(var(--u) * 19.5); left: 13%; right: 13%; display: grid; direction: ltr; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(3, 1fr); gap: calc(var(--u) * 1.4); }
+  .ar-card { position: relative; padding: 0; border-radius: calc(var(--u) * .8); background: rgba(110, 160, 190, .34); border: 2px solid rgba(200, 238, 255, .75); overflow: hidden; }
+  .ar-card b { position: absolute; top: calc(var(--u) * .8); left: 0; right: 0; text-align: center; font-size: calc(var(--u) * 2.5); text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+  .ar-card .blk { position: absolute; left: 14%; right: 14%; bottom: 6%; height: 20%; border-radius: calc(var(--u) * .6); background: linear-gradient(180deg, #fffdf4, #e6dcc2); box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1) rgba(0, 0, 0, .25); }
+  .ar-card .blk::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 1.6); height: calc(var(--u) * 1.6); transform: translate(-50%, -50%); border-radius: 3px; background: #9fe8ff; box-shadow: 0 0 calc(var(--u) * 1) #9fe8ff; }
+  .ar-card:hover { border-color: #fff; } .ar-card.on { border-color: #ffd84a; background: rgba(255, 220, 110, .3); box-shadow: 0 0 calc(var(--u) * 1.8) rgba(255, 216, 74, .65); } .ar-card.on .blk::after { background: #ffd84a; box-shadow: 0 0 calc(var(--u) * 1) #ffd84a; }
+  .ar-card.mine b::after { content: ' ✓'; color: #9be38c; }
+  .ar-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .ar-info { position: absolute; left: 50%; bottom: calc(var(--u) * 13.4); transform: translateX(-50%); margin: 0; padding: calc(var(--u) * .5) calc(var(--u) * 2); font-size: calc(var(--u) * 2.4); font-weight: 700; white-space: nowrap; }
+  .ar-pick { position: absolute; left: 50%; bottom: max(calc(var(--u) * 3), env(safe-area-inset-bottom)); transform: translateX(-50%); width: calc(var(--u) * 36); height: calc(var(--u) * 9); display: grid; grid-template-rows: 1fr; } .ar-pick b { font-size: calc(var(--u) * 4); }
   /* a phone held upright: the figure in the middle, the worlds and «بدء» below, the rank and the right-hand cards above */
   @media (orientation: portrait) {
     #lobby { --u: min(.6vh, 1.12vw); }
     .lb-party, .lb-room, .lb-invite, .lb-feats, .lb-gear { display: none; }
+    .ar-grid { left: 4%; right: 4%; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(5, 1fr); bottom: calc(var(--u) * 24); } .ar-title { font-size: calc(var(--u) * 3.2); } .ar-info { white-space: normal; width: 90%; text-align: center; bottom: calc(var(--u) * 15); }
     .lb-rank { top: calc(var(--u) * 11); width: calc(var(--u) * 24); } .lb-rank svg { width: calc(var(--u) * 8); height: calc(var(--u) * 7.4); }
     .lb-side { width: calc(var(--u) * 40); } .lb-reward { top: calc(var(--u) * 11); } .lb-chal { top: calc(var(--u) * 21.5); }
     .lb-row { height: auto; flex-wrap: wrap; bottom: max(calc(var(--u) * 3), env(safe-area-inset-bottom)); }
@@ -302,6 +319,7 @@
     <button type="button" class="lb-panel lb-side lb-reward" data-pop="reward"><span class="txt"><span>استلم المكافآت</span><span class="bar"><i style="width:0%"></i></span></span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18v10H3z" fill="#7a5410"/><path d="M3 10c0-4 3-6 9-6s9 2 9 6z" fill="#a8741a"/><path d="M3 10h18v2.4H3z" fill="#3a2808"/><rect x="10" y="9" width="4" height="6" rx="1" fill="#fff0a8" stroke="#3a2808" stroke-width="1"/></svg></span></button>
     <button type="button" class="lb-panel lb-side lb-chal" data-pop="chal"><span class="txt"><span>تحديات العوالم <small class="n"></small></span><span class="bar"><i style="width:0%"></i></span></span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5 21 7.5 12 12.5 3 7.5z" fill="#d6f2ff"/><path d="M3 7.5l9 5v9.5l-9-5z" fill="#7fc8ee"/><path d="M21 7.5l-9 5v9.5l9-5z" fill="#3f9ad0"/></svg></span></button>
     <button type="button" class="lb-panel lb-gear" data-go="who"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6" fill="none" stroke="#fff" stroke-width="2"/><rect x="4" y="6" width="16" height="15" rx="3" fill="#fff"/><path d="M4 12h16" stroke="#8a6a10" stroke-width="2"/><rect x="10" y="10.5" width="4" height="3.5" rx="1" fill="#8a6a10"/></svg>العتاد</button>
+    <button type="button" class="lb-panel lb-gear lb-arm" data-go="armory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h17v4h-7l-1.500 3H8l1-3H6l-1.500 5H2z" fill="#fff"/><path d="M19 9h3v2h-3z" fill="#f5c84c"/><path d="M5 9.500h12v1H5z" fill="#8a6a10"/></svg>الترسانة</button>
     <div class="lb-panel lb-pop" data-panel="reward" hidden><h3>لمسة ذهبية</h3><p class="t"></p></div>
     <div class="lb-panel lb-pop" data-panel="chal" hidden><h3>تحديات اليوم</h3><ol class="t"></ol><p>نفس التحديات الثلاثة في كل العوالم، وتنعدّ في العالم اللي تلعب فيه.</p></div>
     <div class="lb-panel lb-pop" data-panel="offline" hidden><h3>بدون نت</h3><p class="offl">تنحفظ اللعبة في جهازك أول ما تفتحها بنت، وبعدها تشتغل بدون نت. تلعبون مع بعض بدون نت من «العب مع ربعك» داخل العالم.</p></div>
@@ -331,6 +349,14 @@
       <button type="button" class="lb-panel hl-back"><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>الصالة</span></button>
       <div class="hl-pages"><button type="button" class="lb-panel hl-prev" aria-label="الشخصيات اللي قبل"><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="lb-panel hl-page">1 / 1</span><button type="button" class="lb-panel hl-next" aria-label="شخصيات ثانية"><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div class="hl-row"><button type="button" class="lb-start hl-pick"><b>اختيار الشخصية</b></button><button type="button" class="lb-panel hl-custom">كل الشخصيات</button></div>
+    </div>
+    <div class="ar" hidden role="dialog" aria-label="الترسانة">
+      <button type="button" class="lb-panel hl-back ar-back"><svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>الصالة</span></button>
+      <h2 class="ar-title">الترسانة - 15 سلاحًا</h2>
+      <div class="ar-grid" role="listbox" aria-label="الأسلحة"></div>
+      <canvas class="ar-cv" aria-hidden="true"></canvas>
+      <p class="lb-panel ar-info" role="status"></p>
+      <button type="button" class="lb-start ar-pick"><b>تجهيز السلاح</b></button>
     </div>
   </section>
   <svg class="bridges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -607,6 +633,41 @@
     window.addEventListener('resize', () => { if (hall && !hallEl.hidden) { if (matchMedia('(orientation: portrait)').matches) closeHall(); else { hall.fit(); drawNames(); } } });
     window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !hallEl.hidden && !menuEl.classList.contains('picking')) closeHall(); });
     window.addEventListener('bw-look', () => { if (hall && !hallEl.hidden && window.__bwLooks.cur !== hallKey) { hallKey = window.__bwLooks.cur; hallPage = Math.max(0, Math.floor(hallList().findIndex((o) => o.key === hallKey) / PER)); showPage(); } });      // taken from the whole list while the hall is up
+    // ---- the armoury: fifteen guns (shared/blaster-rules.js), drawn over their cards (shared/armory.js); the one equipped is
+    // kept under LOADOUT_KEY and every world hands it to the player (shared/blaster.js)
+    const armEl = $('.ar'), armGrid = $('.ar-grid');
+    let arm = null, armKey = '', GUNS = null, LOAD = 'bw-gun';
+    const armInfo = () => {
+      const g = GUNS[armKey], mine = get(LOAD) === armKey;
+      for (const b of armGrid.children) { b.classList.toggle('on', b.dataset.gun === armKey); b.setAttribute('aria-selected', b.dataset.gun === armKey); b.classList.toggle('mine', b.dataset.gun === get(LOAD)); }
+      $('.ar-info').textContent = g.name + ' · ' + g.kind + ' · الضرر ' + g.dmg + (g.pellets ? ' × ' + g.pellets : '') + ' · المخزن ' + g.mag;
+      $('.ar-pick b').textContent = mine ? 'مجهّز ✓' : 'تجهيز السلاح';
+      if (arm) arm.choose(armKey);
+    };
+    const armLayout = () => {
+      if (!arm) return;
+      const base = $('.ar-cv').getBoundingClientRect();
+      arm.place([...armGrid.children].map((b) => { const r = b.getBoundingClientRect(); return { key: b.dataset.gun, x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height * 0.47, size: Math.min(r.width * 0.8, r.height * 1.5) }; }));
+    };
+    const openArmory = async () => {
+      closePops(); setQuick(false); menuEl.classList.remove('picking');
+      armEl.hidden = false;
+      if (lobby.hero) lobby.hero.stop();
+      if (!GUNS) {
+        const R = await import('./shared/blaster-rules.js'); GUNS = R.GUNS; LOAD = R.LOADOUT_KEY;
+        armGrid.innerHTML = Object.entries(GUNS).map(([k, g]) => '<button type="button" class="ar-card" role="option" data-gun="' + k + '"><b>' + esc(g.name) + '</b><i class="blk" aria-hidden="true"></i></button>').join('');
+        armGrid.addEventListener('click', (e) => { const b = e.target.closest('[data-gun]'); if (b) { armKey = b.dataset.gun; armInfo(); } });
+      }
+      if (!arm) { const m = await import('./shared/armory.js'); arm = lobby.arm = m.createArmory($('.ar-cv')); }
+      armKey = GUNS[get(LOAD)] ? get(LOAD) : 'pistol';
+      armLayout(); armInfo(); arm.start();
+    };
+    const closeArmory = () => { armEl.hidden = true; if (arm) arm.stop(); if (lobby.hero && menuEl.classList.contains('lobby')) lobby.hero.start(); };
+    lobby.openArmory = openArmory;
+    $('.ar-back').addEventListener('click', closeArmory);
+    $('.ar-pick').addEventListener('click', () => { try { localStorage.setItem(LOAD, armKey); } catch (e) { /* not kept */ } armInfo(); $('.ar-info').textContent = '«' + GUNS[armKey].name + '» يكون معك أول ما تدخل أي عالم.'; });
+    window.addEventListener('resize', () => { if (arm && !armEl.hidden) armLayout(); });
+    window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !armEl.hidden) closeArmory(); });
     import('./shared/lobby.js').then((m) => {
       if (!document.getElementById('lobby')) return;      // a world opened meanwhile
       lobby.hero = m.createHero($('.lb-hero'));
@@ -627,6 +688,7 @@
     else if (go === 'map') { menuEl.classList.remove('lobby', 'picking'); lobby.hero && lobby.hero.stop(); }
     else if (go === 'lobby') { menuEl.classList.add('lobby'); lobby.hero && lobby.hero.start(); }
     else if (go === 'friends') { sheet.hidden = false; const c = sheet.querySelector('.join input[name="code"]'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } }
+    else if (go === 'armory') lobby.openArmory();
     else if (go === 'who' && menuEl.classList.contains('lobby')) { if (menuEl.classList.contains('picking')) menuEl.classList.remove('picking'); else lobby.openHall().then((ok) => { if (!ok) menuEl.classList.add('picking'); }); }      // the hall of characters; held upright, the list
     else if (go === 'who') { const t = document.querySelector('#menu .who'); if (t) t.animate([{ boxShadow: '0 0 0 3px #f6d27a' }, { boxShadow: '0 0 0 3px transparent' }], { duration: 1400 }); }
   });
@@ -688,7 +750,8 @@
   async function launch(key) {
     if (window.__GAME) return;
     if (typeof lobby !== 'undefined' && lobby.hero) { lobby.hero.dispose(); lobby.hero = null; }
-    if (typeof lobby !== 'undefined' && lobby.hall) { lobby.hall.dispose(); lobby.hall = null; }      // the world gets the GPU to itself
+    if (typeof lobby !== 'undefined' && lobby.hall) { lobby.hall.dispose(); lobby.hall = null; }
+    if (typeof lobby !== 'undefined' && lobby.arm) { lobby.arm.dispose(); lobby.arm = null; }      // the world gets the GPU to itself
     try { localStorage.setItem('bw-last', key); } catch (e) { /* the next visit starts from the wilds */ }
     window.__GAME = { key, onMenu: backToMenu };
     loading.hidden = false;

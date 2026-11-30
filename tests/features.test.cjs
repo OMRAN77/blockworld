@@ -402,7 +402,7 @@ test('الأسلحة البلّورية (قائمة المالك): الأزرا�
   assert.match(read('shared/life.js'), /atkCool <= 0 && !st\.armed\)/, 'بالسلاح الضغطة تطلق، ما تضرب باليد');
   // the module, the items, the hand, the recipes, the gift
   const bl = read('shared/blaster.js');
-  for (const k of ["a === 'melee'", "a === 'throw'", "a === 'reload'", 'l.hurtEntity(got.e, g.dmg)', "how === 'use'", 'GIFT.cells']) assert.ok(bl.includes(k), k);
+  for (const k of ["a === 'melee'", "a === 'throw'", "a === 'reload'", 'l.hurtEntity(hit1.e, g.dmg)', "how === 'use'", 'GIFT.cells']) assert.ok(bl.includes(k), k);
   assert.ok(!/hurtPlayer|share\.players/.test(bl), 'ما تصيب لاعب ثاني أبد');
   const kit = read('shared/kit.js');
   for (const [k, n] of [['PISTOL: 304', 'مسدس الضوء'], ['BLASTER: 305', 'رشّاش بلّوري'], ['CELLS: 306', 'خلايا طاقة'], ['GRENADE: 307', 'قنبلة بلّورية']]) assert.ok(kit.includes(k) && kit.includes(n), n);
@@ -556,4 +556,42 @@ test('قاعة الشخصيات وأبطال الواحة: خمسة عشر شخ�
   assert.match(html, /lobby\.hall\.dispose\(\); lobby\.hall = null;/, 'القاعة تفكّ الرسم قبل ما يفتح العالم');
   const visible = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
   for (const bad of ['CP', 'Rank', 'باتل رويال', 'مصنف', 'ربط الحساب']) assert.ok(!new RegExp('>[^<]*' + bad).test(visible), 'ما فيه ' + bad);
+});
+
+test('الترسانة: خمسة عشر سلاح بأسماء عربية، كل واحد له غرض ومجسّم، و«تجهيز السلاح» يعطيه في كل عالم', async () => {
+  const R = await esm('shared/blaster-rules.js');
+  const keys = Object.keys(R.GUNS);
+  assert.equal(keys.length, 15);
+  assert.equal(new Set(keys.map((k) => R.GUNS[k].id)).size, 15, 'لكل سلاح غرض في الحقيبة');
+  const kit = read('shared/kit.js'), craft = read('shared/craft.js'), models = read('shared/gunmodels.js');
+  for (const k of keys) {
+    const g = R.GUNS[k];
+    assert.ok(/^[؀-ۿ\s]+$/.test(g.name) && g.kind, g.name + ': الاسم عربي');
+    assert.ok(kit.includes(`gun: '${k}', model: '${k}'`), k + ' في الحقيبة ومجسّمه في اليد');
+    assert.ok(new RegExp(`^  ${k}: \\{ body:`, 'm').test(models), k + ' له مجسّم');
+    assert.ok(g.mag >= 1 && g.dmg > 0 && g.rate > 0 && g.range >= 10);
+  }
+  for (const n of ['GUN_SMG', 'GUN_SNIPER', 'GUN_LAVA', 'GUN_LMG', 'GUN_GRAVITY', 'GUN_LBOW', 'GUN_SCATTER', 'GUN_ROCKET', 'GUN_BREAKER', 'GUN_HAWK', 'GUN_FROST', 'GUN_MIRAGE', 'GUN_RAILGUN']) assert.ok(craft.includes('out: K.' + n), n + ' ينصنع عند الطاولة');
+  // each has its own way
+  assert.ok(R.GUNS.scatter.pellets === 10 && R.GUNS.lava.pellets === 7, 'بنادق الرشّ: كذا شعاع في الطلقة');
+  assert.ok(R.GUNS.sniper.zoom > R.AIM.zoom && R.GUNS.hawk.zoom > R.AIM.zoom, 'القنّاصات تقرّب أكثر');
+  assert.ok(R.GUNS.rocket.proj === 'rocket' && R.GUNS.mirage.proj === 'nade' && R.GUNS.rocket.blast > 0);
+  assert.ok(R.GUNS.railgun.pierce && R.GUNS.breaker.breaks > 0 && R.GUNS.gravity.push > 0);
+  assert.equal(R.reloadOf(R.GUNS.pistol), R.RELOAD_S); assert.equal(R.reloadOf(R.GUNS.lmg), 3);
+  // a shot that goes through: every creature in its line, nearest first, never a befriended one
+  const cow = (z, extra) => ({ x: 0, y: 0, z, hp: 10, k: { radius: 0.6, height: 1.4 }, ...extra });
+  const line = [cow(-9), cow(-5), cow(-7, { tamed: true }), cow(-30)];
+  const all = R.rayHitAll({ x: 0, y: 0.7, z: 0 }, { x: 0, y: 0, z: -1 }, line, 20);
+  assert.deepEqual(all.map((h) => h.e.z), [-5, -9], 'يخترق الاثنين، والجدار يوقفه قبل الثالث، وحيوانك ما ينصاب');
+  // the wiring
+  const bl = read('shared/blaster.js'), play = read('shared/play.js'), html = read('index.html');
+  for (const k of ['g.proj', 'g.pierce ? rayHitAll', 'g.pellets || 1', 'g.breaks && play.breakHit', 'LOADOUT_KEY', "reloadOf(g)"]) assert.ok(bl.includes(k), k);
+  assert.ok(!/hurtPlayer|share\.players/.test(bl), 'ولا سلاح يصيب لاعب');
+  assert.match(play, /breakHit\(h\) \{ if \(!h \|\| h\.y <= 0 \|\| !world\.inb\(h\.x, h\.y, h\.z\) \|\| world\.get\(h\.x, h\.y, h\.z\) !== h\.id \|\| \(o\.canBreak && o\.canBreak\(h\.id, h\.x, h\.y, h\.z\) === false\)\) return false;/, 'كاسر المكعبات يحترم اللي ما ينكسر');
+  assert.match(read('shared/held.js'), /gunOn = !!\(tool && tool\.gun\);/);
+  assert.match(html, /<div class="ar" hidden role="dialog" aria-label="الترسانة">/);
+  for (const t of ['الترسانة - 15 سلاحًا', 'تجهيز السلاح']) assert.ok(html.includes(t), t);
+  assert.match(html, /\$\('\.ar-pick'\)\.addEventListener\('click', \(\) => \{ try \{ localStorage\.setItem\(LOAD, armKey\); \}/, '«تجهيز السلاح» يحفظ الاختيار');
+  assert.match(html, /data-go="armory"/); assert.match(html, /lobby\.arm\.dispose\(\); lobby\.arm = null;/);
+  assert.ok(read('sw.js').includes('shared/gunmodels.js') && read('sw.js').includes('shared/armory.js'), 'تشتغل بدون نت');
 });

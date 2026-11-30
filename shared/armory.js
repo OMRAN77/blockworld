@@ -31,7 +31,7 @@ export function createArmory(canvas) {
         const m = gunModel(it.key), box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
         m.position.sub(c);                                    // turns about its own middle
         const hold = new THREE.Group(); hold.add(m); scene.add(hold);
-        q = { hold, i, len: Math.max(s.z, 0.3), spin: m.userData.spin || null }; guns.set(it.key, q);
+        q = { hold, i, len: Math.max(s.z, s.y * 1.7, 0.6), spin: m.userData.spin || null }; guns.set(it.key, q);          // short guns and the tall bow stay inside their cards
       }
       q.hold.position.set(it.x, -it.y, 0); q.size = it.size / q.len; q.i = i;
     });

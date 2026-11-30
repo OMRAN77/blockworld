@@ -427,3 +427,11 @@ test('«مدينتك الحقيقيّة»: صور الأرض تنرسم بترش
   assert.match(h, /renderer\.capabilities\.getMaxAnisotropy\(\)/);
   assert.match(h, /if \(tiles\) tiles\.errorTarget = 4;/, 'الدقّة نفسها: ما نطلب قطع أكثر من الخرائط (كلفة)');
 });
+
+test('«مدينتك الحقيقيّة»: ضغطة بعيدة عن وسط المدينة تنزّل السيّارة على أقرب شارع للوسط، بين المباني', () => {
+  const h = read('extras/real3d.html');
+  assert.match(h, /if \(Math\.hypot\(h\.point\.x, h\.point\.z\) > 1500\) \{/, 'أبعد من ١٥٠٠ م عن الوسط');
+  assert.match(h, /for \(const ln of \(life\.state\.lanes \|\| \[\]\)\)/, 'من شوارع الزحمة نفسها');
+  assert.match(h, /DRV\.heading = laneHeading != null \? laneHeading : Math\.atan2\(f\.x, f\.z\);/, 'ووجهها مع الشارع');
+  assert.match(h, /say\(snapped \? T\('نزّلنا سيّارتك في وسط المدينة بين المباني'/, 'ويقول للاعب');
+});

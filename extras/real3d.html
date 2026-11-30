@@ -183,15 +183,24 @@ renderer.domElement.addEventListener('click', (e) => {
   if (DRV.car) scene.remove(DRV.car);
   DRV.car = DRV.pick; DRV.pick = null; DRV.placing = false;
   DRV.car.position.copy(h.point);
+  // المالك (٣٠ نوفمبر): «مافي اي شي كاني اجوط في الصحراء» — ضغطة أبعد من ١٥٠٠ م عن وسط المدينة المختارة تنزّل
+  // السيّارة على أقرب شارع للوسط (من شوارع OpenStreetMap اللي جابتها الزحمة)، بين المباني، ووجهها مع الشارع
+  let snapped = false, laneHeading = null;
+  if (Math.hypot(h.point.x, h.point.z) > 1500) {
+    let best = null, bd = Infinity;
+    for (const ln of (life.state.lanes || [])) { const v = ln.line.v; for (let i = 0; i + 1 < v.length; i++) { const d = Math.hypot(v[i].x, v[i].z); if (d < bd) { bd = d; best = [v[i], v[i + 1]]; } } }
+    const gy = best ? groundAt(best[0].x, best[0].z, 800) : null;
+    if (best && gy != null) { DRV.car.position.set(best[0].x, gy, best[0].z); laneHeading = Math.atan2(best[1].x - best[0].x, best[1].z - best[0].z); snapped = true; }
+  }
   const f = new THREE.Vector3(); camera.getWorldDirection(f);
-  DRV.heading = Math.atan2(f.x, f.z); DRV.speed = 0;
+  DRV.heading = laneHeading != null ? laneHeading : Math.atan2(f.x, f.z); DRV.speed = 0;
   scene.add(DRV.car);
   controls.enabled = false; $('exitBtn').style.display = ''; $('raceBtn').style.display = ''; $('chaseBtn').style.display = '';
   if (START_MODE === 'chase' && !modes.state.mode) setTimeout(() => modes.startChase(), 2500); // الشوارع حول السيّارة تُجلب أوّلًا $('speedo').style.display = 'block';
   engineOn();
   if (tiles) tiles.errorTarget = 4; // دقّة أعلى على مستوى الشارع وقت القيادة
   life.nearPlayer(DRV.car.position);
-  say(''); $('hint').textContent = T('W/↑ تقدّم · S/↓ رجوع وفرامل · A D/← → دوران · F اقلب اتّجاه السيّارة', 'W/↑ go · S/↓ brake/reverse · A D/← → steer · F flip car');
+  say(snapped ? T('نزّلنا سيّارتك في وسط المدينة بين المباني', 'Your car is in the city centre') : ''); $('hint').textContent = T('W/↑ تقدّم · S/↓ رجوع وفرامل · A D/← → دوران · F اقلب اتّجاه السيّارة', 'W/↑ go · S/↓ brake/reverse · A D/← → steer · F flip car');
 });
 $('dropBtn').onclick = openGarage;
 // v-city-life: الزحمة والمشاة وسباق الدراج والطقس بالأمر (inspire/real3d-life.js)

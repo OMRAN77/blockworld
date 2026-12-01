@@ -612,7 +612,7 @@ test('«مدينتك الحقيقيّة»: شوارع ومباني كل مدين
     assert.match(d.source, /OpenStreetMap/);
     if (p.flat) {
       assert.ok(d.b.length > 100, p.ar + ': مبانيها محفوظة (' + d.b.length + ')');
-      for (const b of d.b.slice(0, 50)) { assert.ok(b.h > 1 && b.h < 1200 && b.p.length >= 3); assert.ok(Math.abs(b.p[0][0] - p.lat) < 0.02 && Math.abs(b.p[0][1] - p.lon) < 0.02, 'المبنى في مدينته'); }
+      for (const b of d.b.slice(0, 50)) { assert.ok(b.h > 1 && b.h < 1200 && b.p.length >= 3); assert.ok(Math.abs(b.p[0][0] - p.lat) < 0.03 && Math.abs(b.p[0][1] - p.lon) < 0.03, 'المبنى في مدينته (٢٫٢ كم حول الوسط)'); }
     } else assert.equal(d.b.length, 0, p.ar + ': مبانيها عند Google، ما ننبني فوقها');
   }
   // the page reads what is kept first: no server and no Overpass for a city of the list

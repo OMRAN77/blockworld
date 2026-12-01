@@ -14,12 +14,12 @@ export function initLife(ctx) {
   const { THREE, scene, camera, renderer, getTiles, gl, say, T, $ } = ctx;
   const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
   const DOWN = new THREE.Vector3(0, -1, 0);
-  const groundAt = (x, z, fromY) => {
+  const groundAt = ctx.ground || ((x, z, fromY) => {          // الصفحة تعطينا دالّتها: الشعاع على القطع المرئيّة بس
     const tiles = getTiles(); if (!tiles) return null;
     ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = 3000;
     const h = ray.intersectObject(tiles.group, true)[0];
     return h ? h.point.y : null;
-  };
+  });
   const L = { place: null, lanes: [], walks: [], cars: [], peds: [], models: [], root: new THREE.Group(), gi: 0, weather: null, race: null };
   scene.add(L.root);
 
@@ -228,10 +228,10 @@ export function initLife(ctx) {
       p.ph += dt * p.v * 5.2; const sw = Math.sin(p.ph) * 0.55;
       p.b.legL.rotation.x = sw; p.b.legR.rotation.x = -sw; p.b.armL.rotation.x = -sw * 0.8; p.b.armR.rotation.x = sw * 0.8;
     }
-    // ثمانية أشعّة أرض في الإطار، بالتناوب على الكلّ
+    // شعاعان للأرض في الإطار (كانت ثمانية)، بالتناوب على الكلّ: ارتفاع الأرض يتغيّر ببطء، وكل شعاع ثقيل على صور Google
     if (tiles) {
       const all = L.cars.length + L.peds.length;
-      for (let k = 0; k < 8 && all; k++) {
+      for (let k = 0; k < 2 && all; k++) {
         L.gi = (L.gi + 1) % all;
         const e = L.gi < L.cars.length ? L.cars[L.gi] : L.peds[L.gi - L.cars.length];
         const o = e.o || e.b.g;

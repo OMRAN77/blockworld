@@ -54,8 +54,8 @@ import { GoogleCloudAuthPlugin } from '3d-tiles-renderer/index.core-plugins.js';
 import { GLTFExtensionsPlugin, ReorientationPlugin, TilesFadePlugin } from '3d-tiles-renderer/index.three-plugins.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { initLife } from './real3d-life.js?v=7';
-import { initBuildings } from './real3d-build.js?v=5';
+import { initLife } from './real3d-life.js?v=8';
+import { initBuildings } from './real3d-build.js?v=6';
 import { initModes } from './real3d-modes.js?v=1';
 
 // لغة التطبيق من ?lang= (بطاقة «تجارب حيّة»)، وإلّا لغة الوثيقة ثمّ المتصفّح
@@ -163,12 +163,15 @@ $('exitBtn').textContent = T('اخرج من السيّارة', 'Exit car');
 // الشعاع على القطع المرئيّة بس: tiles.group فيها كل قطع Google اللي نزلت، حتّى المخفيّة (غير المعروضة)، والشعاع يفحص كلّها —
 // وكلّ مبنى ياخذ شعاع، فالمباني كانت تنبني ببطء (المالك ١ ديسمبر: سيّارة على الشارع وما حولها إلّا برج بعيد). القائمة تتجدّد كل ٧٠٠ م.ث.
 let visMeshes = [], visAt = 0;
+function visibleMeshes() {
+  const now = performance.now();
+  if (tiles && now - visAt > 700) { visAt = now; visMeshes = []; tiles.group.traverseVisible((o) => { if (o.isMesh) visMeshes.push(o); }); }
+  return visMeshes;
+}
 function groundAt(x, z, fromY) {
   if (!tiles) return null;
-  const now = performance.now();
-  if (now - visAt > 700) { visAt = now; visMeshes = []; tiles.group.traverseVisible((o) => { if (o.isMesh) visMeshes.push(o); }); }
   ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = 2000;
-  const h = ray.intersectObjects(visMeshes, false)[0];
+  const h = ray.intersectObjects(visibleMeshes(), false)[0];
   return h ? h.point.y : null;
 }
 async function openGarage() {
@@ -227,7 +230,7 @@ renderer.domElement.addEventListener('click', (e) => {
 });
 $('dropBtn').onclick = openGarage;
 // v-city-life: الزحمة والمشاة وسباق الدراج والطقس بالأمر (inspire/real3d-life.js)
-const life = initLife({ THREE, scene, camera, renderer, getTiles: () => tiles, gl, say, T, $ });
+const life = initLife({ THREE, scene, camera, renderer, getTiles: () => tiles, gl, say, T, $, ground: (x, z, y) => groundAt(x, z, y) });
 // v-blockworld-city-3d: مباني مدن الخليج مجسّمة من OpenStreetMap فوق الأرض المصوّرة (real3d-build.js)
 const build = initBuildings({ THREE, scene, groundAt, toLocal: life.toLocal, say, T });
 if (window.__diag.on) window.__city = { build, life, camera };          // للفحص بـ?debug=1 (tools/citytest.cjs)
@@ -296,7 +299,7 @@ function driveTick() {
   if (Math.abs(DRV.speed) > 0.1) {
     const dir = new THREE.Vector3(fx, 0, fz).multiplyScalar(Math.sign(DRV.speed));
     ray.set(new THREE.Vector3(p.x, p.y + 1.2, p.z), dir); ray.far = Math.abs(DRV.speed) * dt + 3;
-    const hit = tiles && ray.intersectObjects([tiles.group, build.group], true)[0];          // المدينة المصوّرة والمباني المبنيّة
+    const hit = tiles && ray.intersectObjects([...visibleMeshes(), build.group], true)[0];          // المدينة المصوّرة (المرئيّ بس) والمباني المبنيّة
     if (hit && Math.abs(hit.face ? hit.face.normal.y : 0) < 0.6) DRV.speed = 0;
   }
   const nx = p.x + fx * DRV.speed * dt, nz = p.z + fz * DRV.speed * dt;

@@ -17,7 +17,7 @@ const ROOFS = [0xcfc9bd, 0xbdb6a8, 0xd8d2c6, 0xaaa59a];
 
 export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBuildings = buildingsNear }) {
   const group = new THREE.Group(); group.name = 'osm-buildings'; scene.add(group);
-  const ground = new Map();          // الأرض كلّ ٤٠ م (أرض الخليج مستوية تقريبًا): مبنى يجاور مبنى يأخذ نفس القياس بدل شعاع جديد
+  const ground = new Map();          // الأرض كلّ ١٠٠ م (أرض الخليج مستوية تقريبًا): مبنى يجاور مبنى يأخذ نفس القياس بدل شعاع جديد
   const S = { place: null, queue: [], seen: new Set(), built: 0, total: 0, real: 0, status: '', centres: [], loading: 0, lastY: null };
 
   // —— خامتان للجدران (عمارة، برج زجاج) وواحدة للسطح. الخليّة الواحدة من الصورة = شبّاك واحد (عرض BAY × دور)
@@ -104,7 +104,7 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
   /** مدينة جديدة: تنمسح مباني القديمة؛ والمدن اللي Google ما يجسّمها (flat) تنبني مبانيها. */
   function onPlace(p) {
     S.place = p; S.queue = []; S.seen = new Set(); S.built = S.total = S.real = 0; S.centres = []; S.lastY = null; batch = fresh();
-    ground.clear();
+    ground.clear(); miss.clear();
     for (const m of [...group.children]) { group.remove(m); m.geometry.dispose(); }
     stat();
     if (!p || !p.flat) return;
@@ -120,16 +120,33 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
   }
   /** كلّ إطار: يبني كم مبنى (الأقرب لـfocus أوّلًا) في حدود ٦ مللي ثانية. */
   let sortT = 0;
+  // الأرض تحت مبنى: من الكاش (كل ١٠٠ م)، وإلّا من جاره (أرض الخليج مستوية تقريبًا)، وإلّا بشعاع — شعاع واحد في الإطار على الأكثر،
+  // ومكان الشعاع فيه ما نزلت أرضه ما نعيده إلّا بعد ثانية ونصّ. (المالك ١ ديسمبر: «اللعبة تعلق وايد»: كل مبنى ينتظر أرضه كان يعيد
+  // شعاع ثقيل على صور Google كلّ إطار.)
+  const CELL = 100, RING = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2]];
+  const miss = new Map();
+  let rayLeft = 1, clock = 0, lastTick = 0;
+  function groundFor(b) {
+    const cx = Math.round(b.cx / CELL), cz = Math.round(b.cz / CELL), key = cx + ',' + cz;
+    let y = ground.get(key); if (y !== undefined) return y;
+    for (const [dx, dz] of RING) { y = ground.get((cx + dx) + ',' + (cz + dz)); if (y !== undefined) return y; }
+    if (rayLeft <= 0 || (miss.get(key) || 0) > clock) return null;
+    rayLeft--; y = groundAt(b.cx, b.cz, 1500);
+    if (y == null) { miss.set(key, clock + 1.5); return null; }
+    ground.set(key, y); return y;
+  }
   function tick(dt, focus) {
     if (!S.queue.length) { if (batch.n) flush(); return; }
+    clock += dt;
+    // إطار بطيء (أكثر من ٤٥ م.ث): ما نزيد عليه شعاع ولا بناء ثقيل — نخلّيه يرجع سريع. (dt في الصفحة محدود بـ٥٠ م.ث، فنقيس بالساعة)
+    const nowT = performance.now(), slow = lastTick && nowT - lastTick > 45; lastTick = nowT;
+    rayLeft = slow ? 0 : 1;
     const fx = focus ? focus.x : 0, fz = focus ? focus.z : 0;
-    if ((sortT -= dt) <= 0) { sortT = 1.5; S.queue.sort((a, b) => Math.hypot(b.cx - fx, b.cz - fz) - Math.hypot(a.cx - fx, a.cz - fz)); }      // الأقرب في آخر القائمة
-    const t0 = performance.now(); let did = 0, looked = 0;
-    for (let i = S.queue.length - 1; i >= 0 && looked < 120 && performance.now() - t0 < 6; i--, looked++) {
+    if ((sortT -= dt) <= 0) { sortT = 1.5; for (const q of S.queue) q.d = Math.hypot(q.cx - fx, q.cz - fz); S.queue.sort((a, b) => b.d - a.d); }      // الأقرب في آخر القائمة
+    const t0 = performance.now(), budget = slow ? 2 : 6; let did = 0, looked = 0;
+    for (let i = S.queue.length - 1; i >= 0 && looked < 200 && performance.now() - t0 < budget; i--, looked++) {
       const b = S.queue[i];
-      const gk = Math.round(b.cx / 40) + ',' + Math.round(b.cz / 40);
-      let y = ground.get(gk);
-      if (y === undefined) { y = groundAt(b.cx, b.cz, 1500); if (y != null) ground.set(gk, y); }          // الوقت المحدّد للإطار (٦ م.ث) هو اللي يحدّ الأشعة
+      let y = groundFor(b);
       if (y == null) {
         // الأرض المصوّرة ما نزلت هني بعد: ننتظرها ٦ ثواني، وبعدها ناخذ ارتفاع آخر أرض عرفناها (مدن الساحل مستوية)
         b.wait = (b.wait || 0) + dt;

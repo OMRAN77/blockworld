@@ -520,7 +520,7 @@ test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجس
   assert.equal((h.match(/flat: true/g) || []).length, 5, 'مدن الخليج الخمس تنبني مبانيها');
   assert.match(h, /const build = initBuildings\(\{ THREE, scene, groundAt, toLocal: life\.toLocal, say, T \}\);/);
   assert.match(h, /if \(typeof build !== 'undefined'\) build\.onPlace\(p\);/);
-  assert.match(h, /ray\.intersectObjects\(\[tiles\.group, build\.group\], true\)\[0\]/, 'السيّارة تصدم في المباني المبنيّة');
+  assert.match(h, /ray\.intersectObjects\(\[\.\.\.visibleMeshes\(\), build\.group\], true\)\[0\]/, 'السيّارة تصدم في المباني المبنيّة');
   assert.match(bl, /if \(!p \|\| !p\.flat\) return;/, 'المدن اللي عند Google مبانيها ما ينبني فوقها شي');
   assert.match(bl, /groundAt\(b\.cx, b\.cz, 1500\)/, 'كل مبنى على الأرض المصوّرة تحته');
   assert.match(life, /await roadsNear\(p\.lat, p\.lon, radius \|\| 700\)/, 'الزحمة والمشاة: الشوارع بنفس الطريق');
@@ -664,12 +664,26 @@ test('«مدينتك الحقيقيّة»: أجزاء المبنى وألوان�
   assert.match(bl, /b\.c \|\| \(tower \? GLASS : WALLS\)\[k % 7\]/, 'لون الخارطة إن انكتب');
 });
 
-test('«مدينتك الحقيقيّة»: المباني تنبني بسرعة — الشعاع على القطع المرئيّة بس، والأرض تنحفظ لكل ٤٠ م', () => {
+test('«مدينتك الحقيقيّة»: المباني تنبني بسرعة وما تعلّق — الشعاع على القطع المرئيّة بس، شعاع واحد في الإطار، والأرض تنحفظ', () => {
   const h = read('extras/real3d.html'), bl = read('extras/real3d-build.js');
   assert.match(h, /tiles\.group\.traverseVisible\(\(o\) => \{ if \(o\.isMesh\) visMeshes\.push\(o\); \}\);/, 'القطع المرئيّة بس (المخفيّة تتفحّص بالشعاع بدون فايدة)');
-  assert.match(h, /ray\.intersectObjects\(visMeshes, false\)\[0\]/);
+  assert.match(h, /ray\.intersectObjects\(visibleMeshes\(\), false\)\[0\]/);
   assert.ok(!/ray\.intersectObject\(tiles\.group, true\)\[0\];\s*\n\s*return h \? h\.point\.y : null;\s*\n\}\nasync function openGarage/.test(h), 'groundAt ما عاد يفحص كل المجموعة');
-  assert.match(bl, /const gk = Math\.round\(b\.cx \/ 40\) \+ ',' \+ Math\.round\(b\.cz \/ 40\);/);
-  assert.match(bl, /for \(let i = S\.queue\.length - 1; i >= 0 && looked < 120 && performance\.now\(\) - t0 < 6;/, 'الوقت المحدّد للإطار هو اللي يحدّ الأشعة');
-  assert.match(bl, /ground\.clear\(\);/, 'مدينة جديدة: الأرض تنمسح');
+  assert.match(bl, /const CELL = 100, RING = /, 'الأرض تنحفظ لكل ١٠٠ م، وجار المكان يعطي ارتفاعه');
+  assert.match(bl, /rayLeft--; y = groundAt\(b\.cx, b\.cz, 1500\);/, 'شعاع واحد في الإطار');
+  assert.match(bl, /miss\.set\(key, clock \+ 1\.5\)/, 'مكان ما نزلت أرضه ما نعيد عليه الشعاع كل إطار');
+  assert.match(bl, /for \(let i = S\.queue\.length - 1; i >= 0 && looked < 200 && performance\.now\(\) - t0 < budget;/, 'الوقت المحدّد للإطار');
+  assert.match(bl, /ground\.clear\(\); miss\.clear\(\);/, 'مدينة جديدة: الأرض تنمسح');
 });
+
+test('«مدينتك الحقيقيّة»: اللعبة ما تعلّق — أشعة الأرض خفيفة (المرئيّ بس، شعاعان للزحمة، شعاع للمباني) والمباني تتمهّل لو الإطار بطيء', () => {
+  const h = read('extras/real3d.html'), bl = read('extras/real3d-build.js'), life = read('extras/real3d-life.js');
+  assert.match(h, /function visibleMeshes\(\) \{/);
+  assert.match(h, /ray\.intersectObjects\(\[\.\.\.visibleMeshes\(\), build\.group\], true\)\[0\]/, 'تصادم السيّارة على المرئيّ بس كل إطار');
+  assert.match(h, /ground: \(x, z, y\) => groundAt\(x, z, y\) \}\);/, 'الزحمة تستعمل نفس الدالّة الخفيفة');
+  assert.match(life, /const groundAt = ctx\.ground \|\|/);
+  assert.match(life, /for \(let k = 0; k < 2 && all; k\+\+\) \{/, 'شعاعان للأرض في الإطار للزحمة والمشاة (كانت ثمانية)');
+  assert.match(bl, /const nowT = performance\.now\(\), slow = lastTick && nowT - lastTick > 45; lastTick = nowT;/, 'إطار بطيء: ما نزيد عليه');
+  assert.match(bl, /rayLeft = slow \? 0 : 1;/); assert.match(bl, /budget = slow \? 2 : 6/);
+});
+

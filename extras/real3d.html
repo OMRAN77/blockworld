@@ -55,7 +55,7 @@ import { GLTFExtensionsPlugin, ReorientationPlugin, TilesFadePlugin } from '3d-t
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { initLife } from './real3d-life.js?v=7';
-import { initBuildings } from './real3d-build.js?v=4';
+import { initBuildings } from './real3d-build.js?v=5';
 import { initModes } from './real3d-modes.js?v=1';
 
 // لغة التطبيق من ?lang= (بطاقة «تجارب حيّة»)، وإلّا لغة الوثيقة ثمّ المتصفّح
@@ -160,10 +160,15 @@ const gl = new GLTFLoader(); const ray = new THREE.Raycaster(); ray.firstHitOnly
 const DOWN = new THREE.Vector3(0, -1, 0);
 $('dropBtn').textContent = T('نزّل سيّارتك', 'Drop your car');
 $('exitBtn').textContent = T('اخرج من السيّارة', 'Exit car');
+// الشعاع على القطع المرئيّة بس: tiles.group فيها كل قطع Google اللي نزلت، حتّى المخفيّة (غير المعروضة)، والشعاع يفحص كلّها —
+// وكلّ مبنى ياخذ شعاع، فالمباني كانت تنبني ببطء (المالك ١ ديسمبر: سيّارة على الشارع وما حولها إلّا برج بعيد). القائمة تتجدّد كل ٧٠٠ م.ث.
+let visMeshes = [], visAt = 0;
 function groundAt(x, z, fromY) {
   if (!tiles) return null;
+  const now = performance.now();
+  if (now - visAt > 700) { visAt = now; visMeshes = []; tiles.group.traverseVisible((o) => { if (o.isMesh) visMeshes.push(o); }); }
   ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = 2000;
-  const h = ray.intersectObject(tiles.group, true)[0];
+  const h = ray.intersectObjects(visMeshes, false)[0];
   return h ? h.point.y : null;
 }
 async function openGarage() {

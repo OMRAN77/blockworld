@@ -17,6 +17,7 @@ const ROOFS = [0xcfc9bd, 0xbdb6a8, 0xd8d2c6, 0xaaa59a];
 
 export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBuildings = buildingsNear }) {
   const group = new THREE.Group(); group.name = 'osm-buildings'; scene.add(group);
+  const ground = new Map();          // الأرض كلّ ٤٠ م (أرض الخليج مستوية تقريبًا): مبنى يجاور مبنى يأخذ نفس القياس بدل شعاع جديد
   const S = { place: null, queue: [], seen: new Set(), built: 0, total: 0, real: 0, status: '', centres: [], loading: 0, lastY: null };
 
   // —— خامتان للجدران (عمارة، برج زجاج) وواحدة للسطح. الخليّة الواحدة من الصورة = شبّاك واحد (عرض BAY × دور)
@@ -103,6 +104,7 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
   /** مدينة جديدة: تنمسح مباني القديمة؛ والمدن اللي Google ما يجسّمها (flat) تنبني مبانيها. */
   function onPlace(p) {
     S.place = p; S.queue = []; S.seen = new Set(); S.built = S.total = S.real = 0; S.centres = []; S.lastY = null; batch = fresh();
+    ground.clear();
     for (const m of [...group.children]) { group.remove(m); m.geometry.dispose(); }
     stat();
     if (!p || !p.flat) return;
@@ -123,9 +125,11 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
     const fx = focus ? focus.x : 0, fz = focus ? focus.z : 0;
     if ((sortT -= dt) <= 0) { sortT = 1.5; S.queue.sort((a, b) => Math.hypot(b.cx - fx, b.cz - fz) - Math.hypot(a.cx - fx, a.cz - fz)); }      // الأقرب في آخر القائمة
     const t0 = performance.now(); let did = 0, looked = 0;
-    for (let i = S.queue.length - 1; i >= 0 && looked < 40 && performance.now() - t0 < 6; i--, looked++) {
+    for (let i = S.queue.length - 1; i >= 0 && looked < 120 && performance.now() - t0 < 6; i--, looked++) {
       const b = S.queue[i];
-      let y = groundAt(b.cx, b.cz, 1500);
+      const gk = Math.round(b.cx / 40) + ',' + Math.round(b.cz / 40);
+      let y = ground.get(gk);
+      if (y === undefined) { y = groundAt(b.cx, b.cz, 1500); if (y != null) ground.set(gk, y); }          // الوقت المحدّد للإطار (٦ م.ث) هو اللي يحدّ الأشعة
       if (y == null) {
         // الأرض المصوّرة ما نزلت هني بعد: ننتظرها ٦ ثواني، وبعدها ناخذ ارتفاع آخر أرض عرفناها (مدن الساحل مستوية)
         b.wait = (b.wait || 0) + dt;

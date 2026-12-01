@@ -663,3 +663,13 @@ test('«مدينتك الحقيقيّة»: أجزاء المبنى وألوان�
   assert.match(bl, /prism\(b\.pts, y \+ mh - sink, b\.h - mh \+ sink, tower \? BAY \* 0\.6 : BAY, FLOOR_M, peak\)/, 'الجزء العالي يبدأ من ارتفاعه');
   assert.match(bl, /b\.c \|\| \(tower \? GLASS : WALLS\)\[k % 7\]/, 'لون الخارطة إن انكتب');
 });
+
+test('«مدينتك الحقيقيّة»: المباني تنبني بسرعة — الشعاع على القطع المرئيّة بس، والأرض تنحفظ لكل ٤٠ م', () => {
+  const h = read('extras/real3d.html'), bl = read('extras/real3d-build.js');
+  assert.match(h, /tiles\.group\.traverseVisible\(\(o\) => \{ if \(o\.isMesh\) visMeshes\.push\(o\); \}\);/, 'القطع المرئيّة بس (المخفيّة تتفحّص بالشعاع بدون فايدة)');
+  assert.match(h, /ray\.intersectObjects\(visMeshes, false\)\[0\]/);
+  assert.ok(!/ray\.intersectObject\(tiles\.group, true\)\[0\];\s*\n\s*return h \? h\.point\.y : null;\s*\n\}\nasync function openGarage/.test(h), 'groundAt ما عاد يفحص كل المجموعة');
+  assert.match(bl, /const gk = Math\.round\(b\.cx \/ 40\) \+ ',' \+ Math\.round\(b\.cz \/ 40\);/);
+  assert.match(bl, /for \(let i = S\.queue\.length - 1; i >= 0 && looked < 120 && performance\.now\(\) - t0 < 6;/, 'الوقت المحدّد للإطار هو اللي يحدّ الأشعة');
+  assert.match(bl, /ground\.clear\(\);/, 'مدينة جديدة: الأرض تنمسح');
+});

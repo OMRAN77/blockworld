@@ -36,7 +36,7 @@ srv.listen(0, async () => {
     if (/action=osm/.test(u)) { asked.osmServer++; return rt.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"overpass_unavailable","detail":"HTTP 429"}' }); }
     return rt.fulfill({ status: 200, contentType: 'application/json', body: '{"cars":[]}' }); });
   await pg.route(/overpass/, (rt) => { const b = rt.request().postData() || ''; asked.overpass++; if (/building/.test(decodeURIComponent(b))) asked.buildings++; return rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(overpass(b)) }); });
-  await pg.goto(`http://127.0.0.1:${port}/extras/real3d.html`);
+  await pg.goto(`http://127.0.0.1:${port}/extras/real3d.html?debug=1`);
   await pg.waitForTimeout(6000);
   const state = await pg.evaluate(() => ({ buttons: [...document.querySelectorAll('#bar button')].map((b) => b.textContent), stat: document.getElementById('lifeStat').textContent, msg: document.getElementById('msg').textContent }));
   await pg.screenshot({ path: path.join(process.argv[2] || __dirname, 'city-marina.png') });
@@ -45,9 +45,19 @@ srv.listen(0, async () => {
   const dt = await pg.evaluate(() => document.getElementById('lifeStat').textContent);
   await pg.screenshot({ path: path.join(process.argv[2] || __dirname, 'city-downtown.png') });
   await pg.evaluate(() => { const c = document.querySelector('canvas'); });
+  // the car far from the middle (the owner's shot, 1 December: Sheikh Zayed Road, 1.3 km east of the Marina, no building round it)
+  await pg.click('#bar button:nth-child(1)'); await pg.waitForTimeout(3500);
+  const far = await pg.evaluate(async () => {
+    const c = window.__city, was = c.build.state.total, built = c.build.state.built;
+    c.build.near({ x: -1300, z: 0 }); await new Promise((r) => setTimeout(r, 4000));
+    c.camera.position.set(-1300, 14, 90); c.camera.lookAt(-1300, 30, -400);
+    await new Promise((r) => setTimeout(r, 2500));
+    return { was, total: c.build.state.total, built: c.build.state.built, wasBuilt: built, status: c.build.state.status };
+  });
+  await pg.screenshot({ path: path.join(process.argv[2] || __dirname, 'city-far.png') });
   // a covered city: nothing is built over it
   await pg.click('#bar button:nth-child(6)'); await pg.waitForTimeout(3500);
   const ny = await pg.evaluate(() => document.getElementById('lifeStat').textContent);
-  console.log(JSON.stringify({ state, downtown: dt, ny, asked, errs }, null, 1));
+  console.log(JSON.stringify({ state, downtown: dt, far, ny, asked, errs }, null, 1));
   await br.close(); srv.close();
 });

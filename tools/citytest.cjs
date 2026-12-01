@@ -40,9 +40,14 @@ srv.listen(0, async () => {
   await pg.waitForTimeout(6000);
   const state = await pg.evaluate(() => ({ buttons: [...document.querySelectorAll('#bar button')].map((b) => b.textContent), stat: document.getElementById('lifeStat').textContent, msg: document.getElementById('msg').textContent }));
   await pg.screenshot({ path: path.join(process.argv[2] || __dirname, 'city-marina.png') });
+  // the second city (برج خليفة): its parts, colours and roofs
+  await pg.click('#bar button:nth-child(2)'); await pg.waitForTimeout(5000);
+  const dt = await pg.evaluate(() => document.getElementById('lifeStat').textContent);
+  await pg.screenshot({ path: path.join(process.argv[2] || __dirname, 'city-downtown.png') });
+  await pg.evaluate(() => { const c = document.querySelector('canvas'); });
   // a covered city: nothing is built over it
   await pg.click('#bar button:nth-child(6)'); await pg.waitForTimeout(3500);
   const ny = await pg.evaluate(() => document.getElementById('lifeStat').textContent);
-  console.log(JSON.stringify({ state, ny, asked, errs }, null, 1));
+  console.log(JSON.stringify({ state, downtown: dt, ny, asked, errs }, null, 1));
   await br.close(); srv.close();
 });

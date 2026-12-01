@@ -631,3 +631,32 @@ test('«مدينتك الحقيقيّة»: شوارع ومباني كل مدين
   assert.match(html, /' · © OpenStreetMap'/, 'نسبة البيانات لأصحابها ظاهرة');
   assert.match(read('tools/citydata.cjs'), /api\.openstreetmap\.org\/api\/0\.6\/map\?bbox=/);
 });
+
+test('«مدينتك الحقيقيّة»: أجزاء المبنى وألوانه وأسقفه من الخارطة — برج خليفة درجات مو عمود', async () => {
+  const O = await esm('extras/real3d-osm.js');
+  assert.equal(O.colourOf('#AABBCC'), '#aabbcc'); assert.equal(O.colourOf('#abc'), '#aabbcc'); assert.equal(O.colourOf('Beige'), '#e0d2b4'); assert.equal(O.colourOf('javascript:1'), '', 'لون غريب ينرفض');
+  assert.equal(O.minHeightOf({ min_height: '120' }), 120); assert.equal(O.minHeightOf({ 'building:min_level': '10' }), 10 * O.FLOOR_M); assert.equal(O.minHeightOf({}), 0);
+  const sq = (lat, lon, d) => [{ lat, lon }, { lat, lon: lon + d }, { lat: lat + d, lon: lon + d }, { lat: lat + d, lon }, { lat, lon }];
+  const got = O.compactBuildings({ elements: [
+    { type: 'way', id: 1, tags: { building: 'yes', height: '828' }, geometry: sq(25, 55, 0.001) },                                                // الحدود: تنشال لأن لها أجزاء
+    { type: 'way', id: 2, tags: { 'building:part': 'yes', height: '300', 'building:colour': '#c0c8d0' }, geometry: sq(25.0002, 55.0002, 0.0004) },
+    { type: 'way', id: 3, tags: { 'building:part': 'yes', height: '828', min_height: '300', 'roof:shape': 'cone' }, geometry: sq(25.0003, 55.0003, 0.0002) },
+    { type: 'way', id: 4, tags: { building: 'yes', height: '20' }, geometry: sq(25.01, 55.01, 0.0005) },                                          // مبنى عادي بعيد: يبقى
+  ] });
+  assert.deepEqual(got.b.map((x) => x.id), [2, 3, 4], 'حدود المبنى اللي له أجزاء تنشال');
+  assert.equal(got.b[0].c, '#c0c8d0'); assert.equal(got.b[1].mh, 300); assert.equal(got.b[1].rs, 'cone'); assert.equal(got.b[1].part, true); assert.equal(got.b[2].mh, 0);
+  assert.equal(O.compactBuildings({ elements: [{ type: 'way', id: 5, tags: { 'building:part': 'yes', height: '10', min_height: '50' }, geometry: sq(25, 55, 0.0005) }] }).b[0].mh, 0, 'بداية أعلى من القمة تنهمل');
+  // a roof that rises to a point: every face looks up, and its top is above the walls
+  const g = O.prism([[0, 0], [10, 0], [10, 10], [0, 10]], 100, 20, 3.2, O.FLOOR_M, 6);
+  assert.equal(g.roof.idx.length, 4 * 3, 'سقف هرمي: أربع مثلّثات');
+  for (let i = 1; i < g.roof.nor.length; i += 3) assert.ok(g.roof.nor[i] > 0, 'وجه السقف لفوق');
+  assert.equal(Math.max(...g.roof.pos.filter((v, i) => i % 3 === 1)), 126, 'القمّة فوق الجدار بالارتفاع المطلوب');
+  assert.equal(O.roofPeak('dome'), 0.5); assert.equal(O.roofPeak('flat'), 0);
+  // the kept data carries them: Burj Khalifa's tiers, and the parts that start high
+  const dt = JSON.parse(read('extras/data/osm-25.197-55.274.json'));
+  assert.ok(dt.b.filter((x) => x.part).length > 50, 'أجزاء برج خليفة والأبراج حوله');
+  assert.ok(dt.b.some((x) => x.h > 800), 'برج خليفة بارتفاعه (828)'); assert.ok(dt.b.filter((x) => x.mh > 0).length > 5);
+  const bl = read('extras/real3d-build.js');
+  assert.match(bl, /prism\(b\.pts, y \+ mh - sink, b\.h - mh \+ sink, tower \? BAY \* 0\.6 : BAY, FLOOR_M, peak\)/, 'الجزء العالي يبدأ من ارتفاعه');
+  assert.match(bl, /b\.c \|\| \(tower \? GLASS : WALLS\)\[k % 7\]/, 'لون الخارطة إن انكتب');
+});

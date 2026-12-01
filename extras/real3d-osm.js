@@ -32,18 +32,43 @@ export function heightOf(tags, id = 0) {
   const base = BY_TYPE[t.building] || 11;
   return { h: Math.round(base * (0.8 + ((id * 2654435761 >>> 0) % 1000) / 1000 * 0.5)), real: false };
 }
-/** ردّ Overpass للمباني: { b: [{ id, h, real, t, name, p: [[lat, lon], …] }] } — حلقة خارجيّة واحدة لكلّ مبنى، مغلقة بلا تكرار آخر نقطة. */
+// ألوان المباني من الخارطة (building:colour وroof:colour): hex، أو اسم لون شائع
+const NAMED = { white: '#f4f4f0', grey: '#9a9a9a', gray: '#9a9a9a', beige: '#e0d2b4', brown: '#8a6a4a', red: '#b8453a', blue: '#4f7fb8', black: '#2a2a2e', yellow: '#e8d070', green: '#5a8a5a', silver: '#c4c8cc', gold: '#d4af37', cream: '#efe6c8', tan: '#c8b08a', orange: '#d98a3a', lightgrey: '#c8c8c8', darkgrey: '#5a5a5e' };
+export function colourOf(v) {
+  const s = String(v || '').trim().toLowerCase().replace(/[\s_-]/g, '');
+  if (/^#[0-9a-f]{6}$/.test(s)) return s;
+  if (/^#[0-9a-f]{3}$/.test(s)) return '#' + s.slice(1).split('').map((c) => c + c).join('');
+  return NAMED[s] || '';
+}
+/** الارتفاع اللي يبدأ منه الجزء (min_height أو building:min_level): الجزء الأعلى من البرج ما يبدأ من الأرض. */
+export function minHeightOf(tags) {
+  const t = tags || {}, m = parseFloat(String(t.min_height || '').replace(',', '.'));
+  if (m > 0 && m < 1200) return m;
+  const lv = parseFloat(t['building:min_level']);
+  return lv > 0 && lv < 250 ? lv * FLOOR_M : 0;
+}
+const ROOFS_PEAK = { pyramidal: 0.35, hipped: 0.3, dome: 0.5, cone: 0.6, onion: 0.6, round: 0.25 };
+const inRing = (pt, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+/**
+ * ردّ Overpass (أو الخادم الرسمي) للمباني: { b: [{ id, h, mh, real, t, name, c, rc, rs, part, p: [[lat, lon], …] }] } — حلقة خارجيّة لكلّ مبنى،
+ * مغلقة بلا تكرار آخر نقطة. الجزء (building:part) له ارتفاعه وبدايته ولونه وسقفه: برج خليفة مبنيّ في الخارطة درجات، فكلّ درجة جزء.
+ * المبنى اللي له أجزاء داخله ينشال وتبقى أجزاؤه (هذا اتّفاق OpenStreetMap: الأجزاء تحلّ محلّ الحدود).
+ */
 export function compactBuildings(j) {
   const b = [], ring = (geo) => { const p = (geo || []).map((g) => [r6(g.lat), r6(g.lon)]); if (p.length > 1 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]) p.pop(); return p; };
   for (const e of (j && j.elements) || []) {
-    const tags = e.tags || {};
-    if (!tags.building || tags.building === 'no' || tags.location === 'underground') continue;
+    const tags = e.tags || {}, part = !!tags['building:part'] && tags['building:part'] !== 'no';
+    if ((!tags.building && !part) || tags.building === 'no' || tags.location === 'underground') continue;
     const rings = e.type === 'way' ? [ring(e.geometry)] : e.type === 'relation' ? (e.members || []).filter((m) => m.type === 'way' && m.role !== 'inner').map((m) => ring(m.geometry)) : [];
-    const hh = heightOf(tags, e.id);
-    for (const p of rings) if (p.length >= 3 && p.length <= 400) b.push({ id: e.id, h: hh.h, real: hh.real, t: String(tags.building), name: String(tags.name || tags['name:ar'] || ''), p });
+    const hh = heightOf(tags, e.id), mh = minHeightOf(tags), shape = String(tags['roof:shape'] || '');
+    for (const p of rings) if (p.length >= 3 && p.length <= 400) b.push({ id: e.id, h: hh.h, mh: mh < hh.h ? mh : 0, real: hh.real, t: String(tags.building || tags['building:part']), name: String(tags.name || tags['name:ar'] || ''), c: colourOf(tags['building:colour'] || tags['building:colour:wall'] || tags.colour), rc: colourOf(tags['roof:colour']), rs: ROOFS_PEAK[shape] ? shape : '', part, p });
   }
-  return { b };
+  const parts = b.filter((x) => x.part);
+  if (!parts.length) return { b };
+  const mid = (x) => x.p[0];
+  return { b: b.filter((x) => x.part || !parts.some((q) => q.id !== x.id && inRing(mid(q), x.p))) };
 }
+export const roofPeak = (shape) => ROOFS_PEAK[shape] || 0;
 
 // —— المحفوظ في اللعبة: tools/citydata.cjs يجيب شوارع ومباني كلّ مدينة في القائمة مرّة ويحفظها في extras/data/. وقت اللعب ما
 // نحتاج أيّ خادم لها (Overpass ما ردّ على متصفّح المالك يوم ١ ديسمبر: «يجلب الشوارع… · يجيب المباني…» وبقى كذا).
@@ -122,7 +147,7 @@ export function triangulate(p) {
  * الأبراج فوق ٢٥٠ م تضيق لفوق على أربع درجات (ما تطلع عمود سميك).
  * يرجع { wall: { pos, nor, uv, idx }, roof: { pos, nor, idx } } — مصفوفات أرقام عاديّة.
  */
-export function prism(pts, y0, h, bay = 3.2, floor = FLOOR_M) {
+export function prism(pts, y0, h, bay = 3.2, floor = FLOOR_M, peak = 0) {
   let p = pts.map((q) => [q[0], q[1]]);
   if (area2(p) < 0) p.reverse();
   const cx = p.reduce((a, q) => a + q[0], 0) / p.length, cz = p.reduce((a, q) => a + q[1], 0) / p.length;
@@ -146,6 +171,18 @@ export function prism(pts, y0, h, bay = 3.2, floor = FLOOR_M) {
     for (const v of q) { roof.pos.push(v[0], yb, v[1]); roof.nor.push(0, 1, 0); }
     const tri = triangulate(q);
     for (let i = 0; i < tri.length; i += 3) roof.idx.push(base + tri[i], base + tri[i + 2], base + tri[i + 1]);      // وجهه لفوق
+  }
+  if (peak > 0 && tiers.length === 1) {              // a roof that rises to a point: a dome, a cone, a pyramid (a fan to the middle)
+    roof.pos = []; roof.nor = []; roof.idx = [];
+    const yb = y0 + h, top = [cx, yb + peak, cz];
+    for (let i = 0, n = p.length; i < n; i++) {
+      const a = p[i], c = p[(i + 1) % n], base = roof.pos.length / 3;
+      const v1 = [top[0] - a[0], top[1] - yb, top[2] - a[1]], v2 = [c[0] - a[0], 0, c[1] - a[1]];
+      let nx = v1[1] * v2[2] - v1[2] * v2[1], ny = v1[2] * v2[0] - v1[0] * v2[2], nz = v1[0] * v2[1] - v1[1] * v2[0]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      roof.pos.push(a[0], yb, a[1], top[0], top[1], top[2], c[0], yb, c[1]);
+      for (let k = 0; k < 3; k++) roof.nor.push(nx, ny, nz);
+      roof.idx.push(base, base + 1, base + 2);
+    }
   }
   return { wall, roof };
 }

@@ -33,7 +33,7 @@ function parse(xml, nodes, ways, rels) {
     const geo = (w) => w.nd.map((n) => nodes.get(n)).filter(Boolean).map(([lat, lon]) => ({ lat, lon }));
     const near = (pts, r) => pts.some((q) => Math.hypot((q.lat - p.lat) * 110574, (q.lon - p.lon) * k * 111320) < r);
     const els = [];
-    for (const w of ways.values()) { const g = geo(w); if (g.length < 2) continue; if (w.tags.highway && near(g, R_ROAD)) els.push({ type: 'way', id: w.id, tags: w.tags, nodes: w.nd.map(Number), geometry: g }); else if (p.flat && w.tags.building && near(g.slice(0, 1), R_BUILD)) els.push({ type: 'way', id: w.id, tags: w.tags, geometry: g }); }
+    for (const w of ways.values()) { const g = geo(w); if (g.length < 2) continue; if (w.tags.highway && near(g, R_ROAD)) els.push({ type: 'way', id: w.id, tags: w.tags, nodes: w.nd.map(Number), geometry: g }); else if (p.flat && (w.tags.building || w.tags['building:part']) && near(g.slice(0, 1), R_BUILD)) els.push({ type: 'way', id: w.id, tags: w.tags, geometry: g }); }
     if (p.flat) for (const r of rels.values()) { if (!r.tags.building || r.tags.type !== 'multipolygon') continue; const members = r.members.map((m) => ({ type: 'way', role: m.role, geometry: ways.has(m.ref) ? geo(ways.get(m.ref)) : [] })).filter((m) => m.geometry.length >= 3); if (members.length && near(members[0].geometry.slice(0, 1), R_BUILD)) els.push({ type: 'relation', id: r.id, tags: r.tags, members }); }
     const roads = O.compactRoads({ elements: els.filter((e) => e.tags.highway && new RegExp('^(' + O.ROAD_TYPES + ')$').test(e.tags.highway)) });
     const b = p.flat ? O.compactBuildings({ elements: els.filter((e) => !e.tags.highway) }).b : [];

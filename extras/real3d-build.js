@@ -7,7 +7,7 @@
 //   const build = initBuildings({ THREE, scene, groundAt, toLocal, say, T });
 //   build.onPlace(place);   build.near(pos);   build.tick(dt, focus);   build.group   build.state
 
-import { buildingsNear, prism, FLOOR_M } from './real3d-osm.js?v=2';
+import { buildingsNear, prism, roofPeak, FLOOR_M } from './real3d-osm.js?v=3';
 
 const BAY = 3.2;
 // ألوان خليجيّة: عماير بيضاء ورمليّة، وأبراج زجاج أزرق ورماديّ وبرونزيّ
@@ -72,10 +72,13 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
   const hash = (id) => (id * 2654435761 >>> 0);
   function addOne(b, y) {
     const tower = b.h >= 45 || /office|hotel|commercial/.test(b.t) && b.h >= 24;
-    const g = prism(b.pts, y - 0.6, b.h + 0.6, tower ? BAY * 0.6 : BAY, FLOOR_M);       // القاعدة غاطسة شوي عشان ما يبان فراغ تحتها
+    const mh = b.mh || 0, sink = mh ? 0 : 0.6;                                          // القاعدة غاطسة شوي عشان ما يبان فراغ تحتها (الجزء العالي ما يغطس)
+    let peak = 0;
+    if (b.rs) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of b.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); } peak = Math.min(30, Math.max(1.5, Math.min(x1 - x0, z1 - z0) * roofPeak(b.rs))); }
+    const g = prism(b.pts, y + mh - sink, b.h - mh + sink, tower ? BAY * 0.6 : BAY, FLOOR_M, peak);
     const k = hash(b.id);
-    push(tower ? batch.glass : batch.apt, g.wall, (tower ? GLASS : WALLS)[k % 7], true);
-    push(batch.roof, g.roof, ROOFS[(k >>> 3) % 4], false);
+    push(tower ? batch.glass : batch.apt, g.wall, b.c || (tower ? GLASS : WALLS)[k % 7], true);          // لون الخارطة إن انكتب له لون
+    push(batch.roof, g.roof, b.rc || (b.rs ? (b.c || ROOFS[(k >>> 3) % 4]) : ROOFS[(k >>> 3) % 4]), false);
     batch.n++; S.built++;
     if (b.real) S.real++;
   }
@@ -93,7 +96,7 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
       const key = b.id + ':' + b.p[0][0] + ':' + b.p[0][1]; if (S.seen.has(key)) continue; S.seen.add(key);
       const pts = b.p.map(([la, lo]) => { const v = toLocal(la, lo); return [v.x, v.z]; });
       let cx = 0, cz = 0; for (const q of pts) { cx += q[0]; cz += q[1]; } cx /= pts.length; cz /= pts.length;
-      S.queue.push({ id: b.id, h: b.h, real: b.real, t: b.t, pts, cx, cz, wait: 0 }); S.total++;
+      S.queue.push({ id: b.id, h: b.h, mh: b.mh || 0, real: b.real, t: b.t, c: b.c || '', rc: b.rc || '', rs: b.rs || '', pts, cx, cz, wait: 0 }); S.total++;
     }
     stat();
   }

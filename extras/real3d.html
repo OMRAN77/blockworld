@@ -54,8 +54,8 @@ import { GoogleCloudAuthPlugin } from '3d-tiles-renderer/index.core-plugins.js';
 import { GLTFExtensionsPlugin, ReorientationPlugin, TilesFadePlugin } from '3d-tiles-renderer/index.three-plugins.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { initLife } from './real3d-life.js?v=4';
-import { initBuildings } from './real3d-build.js?v=1';
+import { initLife } from './real3d-life.js?v=5';
+import { initBuildings } from './real3d-build.js?v=2';
 import { initModes } from './real3d-modes.js?v=1';
 
 // لغة التطبيق من ?lang= (بطاقة «تجارب حيّة»)، وإلّا لغة الوثيقة ثمّ المتصفّح
@@ -353,7 +353,7 @@ renderer.setAnimationLoop(() => {
     tiles.update();
     if (tiles.stats && (tiles.stats.visible || 0) > 0 && $('msg').textContent === T('يحمّل المدينة…', 'Loading the city…')) say('');
     const c = (tiles.getAttributions() || []).filter((x) => x.type === 'string').map((x) => x.value).join(' · ');
-    const txt = 'Google' + (c ? ' · ' + c : '');
+    const txt = 'Google' + (c ? ' · ' + c : '') + ' · © OpenStreetMap';          // الشوارع والمباني المبنيّة من OpenStreetMap
     if (txt !== lastCredit) { lastCredit = txt; $('credit').textContent = txt; }
   }
   renderer.render(scene, camera);

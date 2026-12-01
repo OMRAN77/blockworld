@@ -509,8 +509,10 @@ test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجس
   // الجلب: الخادم أوّلًا للشوارع، وإن رفضوه (٤٢٩) فالمتصفّح نفسه؛ والمباني من المتصفّح
   const calls = [];
   const f = async (url) => { calls.push(String(url)); if (String(url).includes('api/system')) return { ok: false, status: 502, json: async () => ({ error: 'overpass_unavailable' }) }; return { ok: true, json: async () => ({ elements: [{ type: 'way', tags: { highway: 'primary' }, nodes: [], geometry: sq.slice(0, 2) }] }) }; };
-  const roads = await O.roadsNear(25.079, 55.139, 700, f);
-  assert.equal(roads.ways.length, 1); assert.ok(calls[0].includes('api/system?action=osm') && calls[1] === O.MIRRORS[0], 'الخادم ثمّ المتصفّح مباشرة');
+  O.forgetKept();          // مكان مو من مدن القائمة المحفوظة (v-blockworld-city-data): الخادم ثمّ المتصفّح
+  const roads = await O.roadsNear(25.5, 55.5, 700, f);
+  assert.equal(roads.ways.length, 1); assert.ok(calls[0] === './data/index.json' && calls[1].includes('api/system?action=osm') && calls[2] === O.MIRRORS[0], 'المحفوظ، ثمّ الخادم، ثمّ المتصفّح مباشرة');
+  O.forgetKept();
   assert.equal((await O.buildingsNear(25, 55, 900, async () => ({ ok: true, json: async () => ({ elements: [{ type: 'way', id: 9, tags: { building: 'yes' }, geometry: sq }] }) }))).b.length, 1);
   assert.equal(await O.overpass('x', async () => ({ ok: false })), null, 'كل الخوادم رفضت: null بلا خطأ');
   // الوصل في الصفحة
@@ -594,4 +596,38 @@ test('الترسانة: خمسة عشر سلاح بأسماء عربية، كل 
   assert.match(html, /\$\('\.ar-pick'\)\.addEventListener\('click', \(\) => \{ try \{ localStorage\.setItem\(LOAD, armKey\); \}/, '«تجهيز السلاح» يحفظ الاختيار');
   assert.match(html, /data-go="armory"/); assert.match(html, /lobby\.arm\.dispose\(\); lobby\.arm = null;/);
   assert.ok(read('sw.js').includes('shared/gunmodels.js') && read('sw.js').includes('shared/armory.js'), 'تشتغل بدون نت');
+});
+
+test('«مدينتك الحقيقيّة»: شوارع ومباني كل مدينة محفوظة في اللعبة، وتنقرأ منها أول شي بدون أي خادم', async () => {
+  const O = await esm('extras/real3d-osm.js');
+  const html = read('extras/real3d.html');
+  const places = [...html.matchAll(/\{ ar: '([^']+)', en: '[^']+',( flat: true,)? lat: (-?[\d.]+), lon: (-?[\d.]+)/g)].map((m) => ({ ar: m[1], flat: !!m[2], lat: +m[3], lon: +m[4] }));
+  assert.equal(places.length, 9);
+  const index = JSON.parse(read('extras/data/index.json'));
+  for (const p of places) {
+    const key = O.keptKey(p.lat, p.lon);
+    assert.ok(index.includes(key), p.ar + ' في الفهرس');
+    const d = JSON.parse(read('extras/data/osm-' + key + '.json'));
+    assert.ok(d.ways.length > 100, p.ar + ': شوارعها محفوظة (' + d.ways.length + ')');
+    assert.match(d.source, /OpenStreetMap/);
+    if (p.flat) {
+      assert.ok(d.b.length > 100, p.ar + ': مبانيها محفوظة (' + d.b.length + ')');
+      for (const b of d.b.slice(0, 50)) { assert.ok(b.h > 1 && b.h < 1200 && b.p.length >= 3); assert.ok(Math.abs(b.p[0][0] - p.lat) < 0.02 && Math.abs(b.p[0][1] - p.lon) < 0.02, 'المبنى في مدينته'); }
+    } else assert.equal(d.b.length, 0, p.ar + ': مبانيها عند Google، ما ننبني فوقها');
+  }
+  // the page reads what is kept first: no server and no Overpass for a city of the list
+  const asked = [];
+  const f = async (url) => { asked.push(String(url)); if (String(url).endsWith('data/index.json')) return { ok: true, json: async () => index }; if (/data\/osm-/.test(String(url))) return { ok: true, json: async () => ({ ways: [{ t: 'primary', o: 0, n: [], p: [[25, 55], [25.001, 55]] }], b: [{ id: 1, h: 30, real: true, t: 'yes', name: '', p: [[25, 55], [25, 55.001], [25.001, 55.001]] }] }) }; return { ok: false, status: 502, json: async () => ({}) }; };
+  O.forgetKept();
+  assert.equal((await O.roadsNear(25.079, 55.139, 700, f)).ways.length, 1);
+  assert.equal((await O.buildingsNear(25.079, 55.139, 900, f)).b.length, 1);
+  assert.ok(asked.every((u) => u.startsWith('./data/')), 'ولا طلب لخادم: ' + asked.join(' '));
+  assert.equal(asked.filter((u) => /osm-/.test(u)).length, 1, 'ملف المدينة ينقرأ مرة وحدة للشوارع والمباني');
+  // away from the list's cities (driving far): the old way, the server then the browser
+  asked.length = 0;
+  assert.equal(await O.roadsNear(25.5, 55.5, 700, f), null);
+  assert.ok(asked.some((u) => u.includes('api/system?action=osm')) && asked.some((u) => u === O.MIRRORS[0]));
+  O.forgetKept();
+  assert.match(html, /' · © OpenStreetMap'/, 'نسبة البيانات لأصحابها ظاهرة');
+  assert.match(read('tools/citydata.cjs'), /api\.openstreetmap\.org\/api\/0\.6\/map\?bbox=/);
 });

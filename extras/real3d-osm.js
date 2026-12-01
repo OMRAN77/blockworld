@@ -4,8 +4,8 @@
 // (تسمح بذلك: CORS مفتوح)، والمباني من المتصفّح دائمًا. بلا مفاتيح وبلا كلفة. الملفّ بلا استيراد عشان ينفحص كما هو.
 
 export const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-const ROADS = 'motorway|trunk|primary|secondary|tertiary|residential|unclassified|service|living_street|pedestrian|footway|path|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link';
-export const roadsQuery = (lat, lon, r) => '[out:json][timeout:25];way(around:' + r + ',' + lat + ',' + lon + ')[highway~"^(' + ROADS + ')$"];out geom;';
+export const ROAD_TYPES = 'motorway|trunk|primary|secondary|tertiary|residential|unclassified|service|living_street|pedestrian|footway|path|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link';
+export const roadsQuery = (lat, lon, r) => '[out:json][timeout:25];way(around:' + r + ',' + lat + ',' + lon + ')[highway~"^(' + ROAD_TYPES + ')$"];out geom;';
 export const buildingsQuery = (lat, lon, r) => '[out:json][timeout:25];(way(around:' + r + ',' + lat + ',' + lon + ')[building];relation(around:' + r + ',' + lat + ',' + lon + ')[building][type=multipolygon];);out geom tags;';
 
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
@@ -45,11 +45,25 @@ export function compactBuildings(j) {
   return { b };
 }
 
+// —— المحفوظ في اللعبة: tools/citydata.cjs يجيب شوارع ومباني كلّ مدينة في القائمة مرّة ويحفظها في extras/data/. وقت اللعب ما
+// نحتاج أيّ خادم لها (Overpass ما ردّ على متصفّح المالك يوم ١ ديسمبر: «يجلب الشوارع… · يجيب المباني…» وبقى كذا).
+const kept = new Map();          // 'lat-lon' -> Promise<{ ways, b } | null>
+let index = null;                // Promise<Set<'lat-lon'>>
+export const keptKey = (lat, lon) => (+lat).toFixed(3) + '-' + (+lon).toFixed(3);
+/** بيانات المدينة المحفوظة إن كان (lat, lon) وسط مدينة من القائمة، وإلّا null. */
+export function keptCity(lat, lon, f = (typeof fetch === 'function' ? fetch : null)) {
+  const key = keptKey(lat, lon);
+  if (!index) index = f('./data/index.json').then((r) => (r.ok ? r.json() : [])).then((a) => new Set(Array.isArray(a) ? a : [])).catch(() => new Set());
+  if (!kept.has(key)) kept.set(key, index.then((set) => (set.has(key) ? f('./data/osm-' + key + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null) : null)));
+  return kept.get(key);
+}
+export const forgetKept = () => { kept.clear(); index = null; };          // للاختبارات
+
 /** استعلام واحد من المتصفّح: الخوادم بالترتيب، أوّل ردّ سليم. يرجع JSON أو null. */
 export async function overpass(query, f = (typeof fetch === 'function' ? fetch : null)) {
   for (const url of MIRRORS) {
     try {
-      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 12000);          // ما نعلّق الصفحة على خادم ما يردّ
       const r = await f(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(query), signal: ctl.signal });
       clearTimeout(tm);
       if (!r.ok) continue;
@@ -60,8 +74,10 @@ export async function overpass(query, f = (typeof fetch === 'function' ? fetch :
   }
   return null;
 }
-/** الشوارع حول نقطة: خادم اللعبة أوّلًا (مخبّأ)، وإن رفضته الخوادم فالمتصفّح نفسه. { ways } أو null. */
+/** الشوارع حول نقطة: المحفوظ في اللعبة إن كانت وسط مدينة من القائمة، ثمّ خادم اللعبة، ثمّ المتصفّح نفسه. { ways } أو null. */
 export async function roadsNear(lat, lon, r, f = (typeof fetch === 'function' ? fetch : null)) {
+  const city = await keptCity(lat, lon, f);
+  if (city && Array.isArray(city.ways)) return { ways: city.ways };
   try {
     const x = await f('../api/system?action=osm&lat=' + lat.toFixed(5) + '&lon=' + lon.toFixed(5) + '&r=' + r);
     if (x.ok) { const j = await x.json(); if (j && Array.isArray(j.ways)) return j; }
@@ -69,8 +85,10 @@ export async function roadsNear(lat, lon, r, f = (typeof fetch === 'function' ? 
   const j = await overpass(roadsQuery(lat.toFixed(5), lon.toFixed(5), r), f);
   return j ? compactRoads(j) : null;
 }
-/** المباني حول نقطة، من المتصفّح. { b } أو null. */
+/** المباني حول نقطة: المحفوظ في اللعبة، وإلّا من المتصفّح. { b } أو null. */
 export async function buildingsNear(lat, lon, r, f = (typeof fetch === 'function' ? fetch : null)) {
+  const city = await keptCity(lat, lon, f);
+  if (city && Array.isArray(city.b) && city.b.length) return { b: city.b };
   const j = await overpass(buildingsQuery(lat.toFixed(5), lon.toFixed(5), r), f);
   return j ? compactBuildings(j) : null;
 }

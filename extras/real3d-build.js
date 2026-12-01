@@ -7,7 +7,7 @@
 //   const build = initBuildings({ THREE, scene, groundAt, toLocal, say, T });
 //   build.onPlace(place);   build.near(pos);   build.tick(dt, focus);   build.group   build.state
 
-import { buildingsNear, prism, FLOOR_M } from './real3d-osm.js?v=1';
+import { buildingsNear, prism, FLOOR_M } from './real3d-osm.js?v=2';
 
 const BAY = 3.2;
 // ألوان خليجيّة: عماير بيضاء ورمليّة، وأبراج زجاج أزرق ورماديّ وبرونزيّ
@@ -88,7 +88,7 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
     const res = await fetchBuildings(lat, lon, r).catch(() => null);
     S.loading--;
     if (S.place !== place) return;                                             // انتقل لمدينة ثانية والردّ في الطريق
-    if (!res) { S.status = T('تعذّر جلب المباني الحين — جرّب بعد شوي', 'Buildings unavailable — try again shortly'); return; }
+    if (!res) { if (S.total) stat(); else S.status = T('تعذّر جلب المباني الحين — جرّب بعد شوي', 'Buildings unavailable — try again shortly'); return; }      // اللي انبنى يبقى ظاهر في السطر
     for (const b of res.b) {
       const key = b.id + ':' + b.p[0][0] + ':' + b.p[0][1]; if (S.seen.has(key)) continue; S.seen.add(key);
       const pts = b.p.map(([la, lo]) => { const v = toLocal(la, lo); return [v.x, v.z]; });

@@ -8,7 +8,7 @@ const SIDEWALK_FROM = /^(primary|secondary|tertiary|residential|unclassified)$/;
 const SPEED = { motorway: 27, trunk: 22, primary: 16, secondary: 14, tertiary: 12, residential: 9, unclassified: 9, service: 6, living_street: 5 };
 const N_CARS = 22, N_PEDS = 36, QUARTER = 402.3;
 
-import { roadsNear } from './real3d-osm.js?v=1';
+import { roadsNear } from './real3d-osm.js?v=2';
 
 export function initLife(ctx) {
   const { THREE, scene, camera, renderer, getTiles, gl, say, T, $ } = ctx;

@@ -7,7 +7,7 @@
 //   const build = initBuildings({ THREE, scene, groundAt, toLocal, say, T });
 //   build.onPlace(place);   build.near(pos);   build.tick(dt, focus);   build.group   build.state
 
-import { buildingsNear, prism, roofPeak, FLOOR_M } from './real3d-osm.js?v=3';
+import { buildingsNear, prism, roofPeak, FLOOR_M } from './real3d-osm.js?v=4';
 
 const BAY = 3.2;
 // ألوان خليجيّة: عماير بيضاء ورمليّة، وأبراج زجاج أزرق ورماديّ وبرونزيّ
@@ -106,7 +106,7 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
     for (const m of [...group.children]) { group.remove(m); m.geometry.dispose(); }
     stat();
     if (!p || !p.flat) return;
-    S.centres.push([0, 0]); load(p.lat, p.lon, 900);
+    S.centres.push([0, 0]); load(p.lat, p.lon, 1400);
   }
   /** السيّارة أو الكاميرا ابتعدت عن آخر مكان انجابت مبانيه: نجيب حولها. */
   function near(pos) {

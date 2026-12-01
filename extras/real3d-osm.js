@@ -70,19 +70,27 @@ export function compactBuildings(j) {
 }
 export const roofPeak = (shape) => ROOFS_PEAK[shape] || 0;
 
-// —— المحفوظ في اللعبة: tools/citydata.cjs يجيب شوارع ومباني كلّ مدينة في القائمة مرّة ويحفظها في extras/data/. وقت اللعب ما
-// نحتاج أيّ خادم لها (Overpass ما ردّ على متصفّح المالك يوم ١ ديسمبر: «يجلب الشوارع… · يجيب المباني…» وبقى كذا).
+// —— المحفوظ في اللعبة: tools/citydata.cjs يجيب شوارع ومباني كلّ مدينة في القائمة مرّة (٢٫٢ كم حول وسطها) ويحفظها في extras/data/.
+// وقت اللعب ما نحتاج أيّ خادم لها: Overpass ما ردّ على متصفّح المالك يوم ١ ديسمبر («يجلب الشوارع… · يجيب المباني…» وبقى كذا)،
+// ولمّا سوّق السيّارة على شارع الشيخ زايد (بعيد عن وسط المارينا) ما كان حولها مبنى. فأيّ نقطة داخل مدينة محفوظة تنقرأ من ملفّها.
 const kept = new Map();          // 'lat-lon' -> Promise<{ ways, b } | null>
-let index = null;                // Promise<Set<'lat-lon'>>
+let index = null;                // Promise<[{ key, lat, lon }]>
+export const COVER_M = 2600;     // أبعد مسافة من وسط المدينة ننتظر منها بيانات محفوظة
 export const keptKey = (lat, lon) => (+lat).toFixed(3) + '-' + (+lon).toFixed(3);
-/** بيانات المدينة المحفوظة إن كان (lat, lon) وسط مدينة من القائمة، وإلّا null. */
-export function keptCity(lat, lon, f = (typeof fetch === 'function' ? fetch : null)) {
-  const key = keptKey(lat, lon);
-  if (!index) index = f('./data/index.json').then((r) => (r.ok ? r.json() : [])).then((a) => new Set(Array.isArray(a) ? a : [])).catch(() => new Set());
-  if (!kept.has(key)) kept.set(key, index.then((set) => (set.has(key) ? f('./data/osm-' + key + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null) : null)));
-  return kept.get(key);
+const distM = (lat1, lon1, lat2, lon2) => Math.hypot((lat1 - lat2) * 110574, (lon1 - lon2) * Math.cos(lat1 * Math.PI / 180) * 111320);
+const loadIndex = (f) => (index || (index = f('./data/index.json').then((r) => (r.ok ? r.json() : [])).then((a) => (Array.isArray(a) ? a : []).map((key) => { const m = /^(-?\d+\.\d+)-(-?\d+\.\d+)$/.exec(key); return m ? { key, lat: +m[1], lon: +m[2] } : null; }).filter(Boolean)).catch(() => [])));
+/** بيانات المدن المحفوظة اللي (lat, lon) داخل تغطيتها: [{ ways, b }] (فاضية إن كانت النقطة برّا كلّ مدينة). */
+export async function keptAround(lat, lon, f = (typeof fetch === 'function' ? fetch : null)) {
+  const idx = await loadIndex(f), out = [];
+  for (const c of idx) {
+    if (distM(lat, lon, c.lat, c.lon) > COVER_M) continue;
+    if (!kept.has(c.key)) kept.set(c.key, f('./data/osm-' + c.key + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    const d = await kept.get(c.key); if (d) out.push(d);
+  }
+  return out;
 }
 export const forgetKept = () => { kept.clear(); index = null; };          // للاختبارات
+const near = (pts, lat, lon, r) => pts.some((q) => distM(lat, lon, q[0], q[1]) <= r);
 
 /** استعلام واحد من المتصفّح: الخوادم بالترتيب، أوّل ردّ سليم. يرجع JSON أو null. */
 export async function overpass(query, f = (typeof fetch === 'function' ? fetch : null)) {
@@ -101,8 +109,8 @@ export async function overpass(query, f = (typeof fetch === 'function' ? fetch :
 }
 /** الشوارع حول نقطة: المحفوظ في اللعبة إن كانت وسط مدينة من القائمة، ثمّ خادم اللعبة، ثمّ المتصفّح نفسه. { ways } أو null. */
 export async function roadsNear(lat, lon, r, f = (typeof fetch === 'function' ? fetch : null)) {
-  const city = await keptCity(lat, lon, f);
-  if (city && Array.isArray(city.ways)) return { ways: city.ways };
+  const cities = await keptAround(lat, lon, f);
+  if (cities.length) return { ways: cities.flatMap((c) => (c.ways || []).filter((w) => near(w.p, lat, lon, r))) };          // المحفوظ: الشوارع اللي في دائرة (lat, lon, r)
   try {
     const x = await f('../api/system?action=osm&lat=' + lat.toFixed(5) + '&lon=' + lon.toFixed(5) + '&r=' + r);
     if (x.ok) { const j = await x.json(); if (j && Array.isArray(j.ways)) return j; }
@@ -112,8 +120,8 @@ export async function roadsNear(lat, lon, r, f = (typeof fetch === 'function' ? 
 }
 /** المباني حول نقطة: المحفوظ في اللعبة، وإلّا من المتصفّح. { b } أو null. */
 export async function buildingsNear(lat, lon, r, f = (typeof fetch === 'function' ? fetch : null)) {
-  const city = await keptCity(lat, lon, f);
-  if (city && Array.isArray(city.b) && city.b.length) return { b: city.b };
+  const cities = await keptAround(lat, lon, f);
+  if (cities.some((c) => Array.isArray(c.b) && c.b.length)) return { b: cities.flatMap((c) => (c.b || []).filter((x) => near([x.p[0]], lat, lon, r))) };      // المحفوظ: المباني اللي في دائرة (lat, lon, r)
   const j = await overpass(buildingsQuery(lat.toFixed(5), lon.toFixed(5), r), f);
   return j ? compactBuildings(j) : null;
 }

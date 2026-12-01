@@ -617,10 +617,13 @@ test('«مدينتك الحقيقيّة»: شوارع ومباني كل مدين
   }
   // the page reads what is kept first: no server and no Overpass for a city of the list
   const asked = [];
-  const f = async (url) => { asked.push(String(url)); if (String(url).endsWith('data/index.json')) return { ok: true, json: async () => index }; if (/data\/osm-/.test(String(url))) return { ok: true, json: async () => ({ ways: [{ t: 'primary', o: 0, n: [], p: [[25, 55], [25.001, 55]] }], b: [{ id: 1, h: 30, real: true, t: 'yes', name: '', p: [[25, 55], [25, 55.001], [25.001, 55.001]] }] }) }; return { ok: false, status: 502, json: async () => ({}) }; };
+  const f = async (url) => { asked.push(String(url)); if (String(url).endsWith('data/index.json')) return { ok: true, json: async () => index }; if (/data\/osm-/.test(String(url))) return { ok: true, json: async () => ({ ways: [{ t: 'primary', o: 0, n: [], p: [[25.079, 55.139], [25.0795, 55.139]] }, { t: 'primary', o: 0, n: [], p: [[25.09, 55.15], [25.0905, 55.15]] }], b: [{ id: 1, h: 30, real: true, t: 'yes', name: '', p: [[25.079, 55.139], [25.079, 55.1391], [25.0791, 55.1391]] }, { id: 2, h: 40, real: true, t: 'yes', name: '', p: [[25.09, 55.15], [25.09, 55.1501], [25.0901, 55.1501]] }] }) }; return { ok: false, status: 502, json: async () => ({}) }; };
   O.forgetKept();
-  assert.equal((await O.roadsNear(25.079, 55.139, 700, f)).ways.length, 1);
-  assert.equal((await O.buildingsNear(25.079, 55.139, 900, f)).b.length, 1);
+  assert.equal((await O.roadsNear(25.079, 55.139, 700, f)).ways.length, 1, 'الشوارع اللي في دائرة النقطة بس');
+  assert.equal((await O.buildingsNear(25.079, 55.139, 500, f)).b.length, 1, 'والمباني كذا');
+  // driving on a highway far from the middle (the owner's shot, 1 December: Sheikh Zayed Road, no building round the car): still inside the city, still kept
+  assert.deepEqual((await O.buildingsNear(25.09, 55.15, 500, f)).b.map((x) => x.id), [2], 'حول السيّارة على الشارع البعيد مباني');
+  assert.equal((await O.roadsNear(25.09, 55.15, 500, f)).ways.length, 1);
   assert.ok(asked.every((u) => u.startsWith('./data/')), 'ولا طلب لخادم: ' + asked.join(' '));
   assert.equal(asked.filter((u) => /osm-/.test(u)).length, 1, 'ملف المدينة ينقرأ مرة وحدة للشوارع والمباني');
   // away from the list's cities (driving far): the old way, the server then the browser

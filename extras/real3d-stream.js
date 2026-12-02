@@ -211,5 +211,12 @@ export function initStream({ THREE, scene, toLocal, build, hi = true }) {
       const sm = skyByTile.get(next.key); if (sm) sm.visible = false;
     }, () => { S.pending.delete(next.key); busy = false; });
   }
-  return { start, update, clear, group, state: S };
+  /** شوارع حول نقطة من مربّعات المصدر الحالي (للزحمة والمشاة): { ways } أو null لو ما في مصدر. */
+  async function roadsAround(lat, lon, r) {
+    const city = S.city; if (!city) return null;
+    const datas = (await Promise.all(city.near(lat, lon, r).map((t) => city.get(t.key)))).filter(Boolean), k = Math.cos(lat * Math.PI / 180);
+    const near = (p) => p.some((q) => Math.hypot((q[0] - lat) * 110574, (q[1] - lon) * k * 111320) <= r);
+    return { ways: datas.flatMap((d) => (d.ways || []).filter((w) => near(w.p))) };
+  }
+  return { start, update, clear, roadsAround, group, state: S };
 }

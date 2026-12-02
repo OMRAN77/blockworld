@@ -526,7 +526,8 @@ test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجس
   assert.match(h, /ray\.intersectObjects\(\[\.\.\.visibleMeshes\(\), build\.group\], true\)\[0\]/, 'السيّارة تصدم في المباني المبنيّة');
   assert.match(bl, /if \(!p \|\| !p\.flat \|\| S\.stream\) return;/, 'المدن اللي عند Google مبانيها ما ينبني فوقها شي (والمدينة الكاملة تجي مبانيها مع مربّعاتها)');
   assert.match(bl, /groundAt\(b\.cx, b\.cz, 1500\)/, 'كل مبنى على الأرض المصوّرة تحته');
-  assert.match(life, /await roadsNear\(p\.lat, p\.lon, radius \|\| 700\)/, 'الزحمة والمشاة: الشوارع بنفس الطريق');
+  assert.match(life, /roadsNear\(p\.lat, p\.lon, radius \|\| 700\)/, 'الزحمة والمشاة: الشوارع بنفس الطريق');
+  assert.match(life, /ctx\.roads && \(await ctx\.roads\(p\.lat, p\.lon, radius \|\| 700\)\)/, 'وفي المدن المبنيّة من نفس مربّعاتها');
   assert.ok(!read('sw.js').includes('extras/'), 'صفحات extras تحتاج النت أصلًا (الخرائط): ما تنحفظ للعب بدون نت، فكل تحديث لها يوصل على طول');
 });
 
@@ -683,7 +684,7 @@ test('«مدينتك الحقيقيّة»: اللعبة ما تعلّق — أش
   const h = read('extras/real3d.html'), bl = read('extras/real3d-build.js'), life = read('extras/real3d-life.js');
   assert.match(h, /function visibleMeshes\(\) \{/);
   assert.match(h, /ray\.intersectObjects\(\[\.\.\.visibleMeshes\(\), build\.group\], true\)\[0\]/, 'تصادم السيّارة على المرئيّ بس كل إطار');
-  assert.match(h, /ground: \(x, z, y\) => groundAt\(x, z, y\) \}\);/, 'الزحمة تستعمل نفس الدالّة الخفيفة');
+  assert.match(h, /ground: \(x, z, y\) => groundAt\(x, z, y\), roads:/, 'الزحمة تستعمل نفس الدالّة الخفيفة');
   assert.match(life, /const groundAt = ctx\.ground \|\|/);
   assert.match(life, /for \(let k = 0; k < 2 && all; k\+\+\) \{/, 'شعاعان للأرض في الإطار للزحمة والمشاة (كانت ثمانية)');
   assert.match(bl, /const nowT = performance\.now\(\), slow = lastTick && nowT - lastTick > 45; lastTick = nowT;/, 'إطار بطيء: ما نزيد عليه');
@@ -752,6 +753,6 @@ test('«مدينتك الحقيقيّة»: المدينة الكاملة بال�
   assert.ok(sky.some((x) => x.h > 800) && sky.every((x) => x.k && x.h >= 40), 'برج خليفة من بعيد');
   // الصفحة: المدينة الكاملة أوّلًا، والمباني تجي مع مربّعاتها
   const h = fs.readFileSync('extras/real3d.html', 'utf8'), bl = fs.readFileSync('extras/real3d-build.js', 'utf8');
-  assert.ok(h.includes('if (await stream.start(p))') && h.includes("build.onPlace(p, { stream: true })") && h.includes('stream.update(viewFocus(f))'));
+  assert.ok(h.includes('const streaming = await stream.start(p);') && h.includes('if (streaming) {') && h.includes("build.onPlace(p, { stream: true })") && h.includes('stream.update(viewFocus(f))'));
   assert.ok(/function addTile\(tile, list\)/.test(bl) && /function dropTile\(tile\)/.test(bl), 'مباني المربّع تنبني معه وتنشال معه');
 });

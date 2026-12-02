@@ -175,7 +175,7 @@ function place(i) {
   if (tiles) { scene.remove(tiles.group); tiles.dispose(); tiles = null; }
   groundCity.clear(); stream.clear(); scene.fog = null; cityLight(false); camera.near = 1; camera.far = 1e6; camera.updateProjectionMatrix(); setPick(scene); renderer.setClearColor(0x9fc3e6);
   if (typeof DRV !== 'undefined' && DRV.car) { scene.remove(DRV.car); DRV.car = null; $('exitBtn').click(); }
-  if (typeof life !== 'undefined') life.onPlace(p);
+  if (typeof life !== 'undefined' && !selfBuilt(p)) life.onPlace(p);          // المبنيّة: بعد ما يعرف البثّ مصدر شوارعها (buildFlat)
   if (typeof build !== 'undefined') build.onPlace(p);
   const a = p.az * THREE.MathUtils.DEG2RAD;
   // ReorientationPlugin: الشمال +Z والغرب +X (فالشرق −X).
@@ -218,8 +218,10 @@ async function buildFlat(p) {
   tiles = { group: flatRoot, stats: { visible: 1000, downloading: 0, parsing: 0, failed: 0 }, errorTarget: 0, update() {}, dispose() {}, setResolutionFromRenderer() {}, getAttributions() { return []; }, selfBuilt: true };
   const mine = p;
   // المدينة الكاملة (مربّعات تنبني حولك وأنت تمشي) إن كانت بياناتها في اللعبة، وإلّا المربّع المحفوظ حول الوسط
-  if (await stream.start(p)) {
-    if (PLACES[cur] !== mine) return;
+  const streaming = await stream.start(p);
+  if (PLACES[cur] !== mine) return;
+  life.onPlace(p);          // الزحمة والمشاة من نفس مربّعات المدينة
+  if (streaming) {
     build.onPlace(p, { stream: true });
     camera.near = 2; camera.far = 40000; camera.updateProjectionMatrix();
     scene.fog = new THREE.Fog(HORIZON, 2500, 16000); renderer.setClearColor(HORIZON); cityLight(true);
@@ -333,7 +335,7 @@ renderer.domElement.addEventListener('click', (e) => {
 });
 $('dropBtn').onclick = openGarage;
 // v-city-life: الزحمة والمشاة وسباق الدراج والطقس بالأمر (inspire/real3d-life.js)
-const life = initLife({ THREE, scene, camera, renderer, getTiles: () => tiles, gl, say, T, $, ground: (x, z, y) => groundAt(x, z, y) });
+const life = initLife({ THREE, scene, camera, renderer, getTiles: () => tiles, gl, say, T, $, ground: (x, z, y) => groundAt(x, z, y), roads: (la, lo, r) => (stream.state.city ? stream.roadsAround(la, lo, r) : null) });
 // v-blockworld-city-3d: مباني مدن الخليج مجسّمة من OpenStreetMap فوق الأرض المصوّرة (real3d-build.js)
 const build = initBuildings({ THREE, scene, groundAt, toLocal: life.toLocal, say, T });
 if (window.__diag.on) window.__city = { build, life, camera, ground: groundCity, scene, get stream() { return stream; } };          // للفحص بـ?debug=1 (tools/citytest.cjs)

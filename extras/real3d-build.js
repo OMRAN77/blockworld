@@ -120,7 +120,8 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
   }
 
   function stat() {
-    S.status = S.loading ? T('يجيب المباني…', 'Loading buildings…') : S.total ? T('مباني ', 'buildings ') + S.built + '/' + S.total : '';
+    const wait = S.queue.filter((q) => !q.skip).length;
+    S.status = S.loading ? T('يجيب المباني…', 'Loading buildings…') : wait ? T('مباني ', 'buildings ') + S.built + ' (+' + wait + ')' : '';
   }
   async function load(lat, lon, r) {
     const place = S.place, gen = S.gen; S.loading++; stat();
@@ -173,6 +174,7 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
   // الأرض تحت مبنى: من الكاش (كل ١٠٠ م)، وإلّا من جاره (أرض الخليج مستوية تقريبًا)، وإلّا بشعاع — شعاع واحد في الإطار على الأكثر،
   // ومكان الشعاع فيه ما نزلت أرضه ما نعيده إلّا بعد ثانية ونصّ. (المالك ١ ديسمبر: «اللعبة تعلق وايد»: كل مبنى ينتظر أرضه كان يعيد
   // شعاع ثقيل على صور Google كلّ إطار.)
+  const NEAR = 1100, TALL = 30;
   const CELL = 100, RING = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2]];
   const miss = new Map();
   let rayLeft = 1, clock = 0, lastTick = 0;
@@ -192,10 +194,12 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
     const nowT = performance.now(), slow = lastTick && nowT - lastTick > 45; lastTick = nowT;
     rayLeft = slow ? 0 : 1;
     const fx = focus ? focus.x : 0, fz = focus ? focus.z : 0;
-    if ((sortT -= dt) <= 0) { sortT = 1.5; for (const q of S.queue) q.d = Math.hypot(q.cx - fx, q.cz - fz); S.queue.sort((a, b) => b.d - a.d); }      // الأقرب في آخر القائمة
+    // مستوى التفاصيل: كل المباني لين NEAR م، وأبعد منها العالية بس (طوكيو ١٢٦ ألف مبنى حول شينجوكو). اللي ما ينبني يبقى بأوّل القائمة لين تقرّب
+    if ((sortT -= dt) <= 0) { sortT = 1.5; for (const q of S.queue) { q.d = Math.hypot(q.cx - fx, q.cz - fz); q.skip = q.d > NEAR && q.h < TALL; q.k = q.skip ? 1e9 + q.d : q.d; } S.queue.sort((a, b) => b.k - a.k); }      // الأقرب في آخر القائمة
     const t0 = performance.now(), budget = slow ? 2 : 6; let did = 0, looked = 0;
     for (let i = S.queue.length - 1; i >= 0 && looked < 200 && performance.now() - t0 < budget; i--, looked++) {
       const b = S.queue[i];
+      if (b.skip) break;          // الباقي بعيد وواطي
       let y = groundFor(b);
       if (y == null) {
         // الأرض المصوّرة ما نزلت هني بعد: ننتظرها ٦ ثواني، وبعدها ناخذ ارتفاع آخر أرض عرفناها (مدن الساحل مستوية)

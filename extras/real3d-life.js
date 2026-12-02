@@ -46,7 +46,8 @@ export function initLife(ctx) {
   async function loadRoads(p, keep, radius) {
     if (!keep) { L.lanes = []; L.walks = []; L.seen = new Set(); }
     L.status = T('يجلب الشوارع…', 'Loading streets…');
-    const r = await roadsNear(p.lat, p.lon, radius || 700).catch(() => null);      // الخادم، وإن رفضته خوادم الخرائط فالمتصفّح نفسه (real3d-osm.js)
+    // شوارع المدينة المبنيّة من مربّعاتها (خارطة العالم أو المحفوظة) إن وجدت، وإلّا الخادم ثمّ المتصفّح
+    const r = await ((ctx.roads && (await ctx.roads(p.lat, p.lon, radius || 700))) || roadsNear(p.lat, p.lon, radius || 700)).catch(() => null);      // الخادم، وإن رفضته خوادم الخرائط فالمتصفّح نفسه (real3d-osm.js)
     if (!r || !r.ways) { L.status = T('تعذّر جلب الشوارع — الزحمة والمشاة بعد قليل', 'Streets unavailable — try again shortly'); return; }
     for (const w of r.ways) {
       const id = w.t + ':' + w.p[0] + ':' + w.p[w.p.length - 1]; if (L.seen.has(id)) continue; L.seen.add(id); // الجلب الثاني حول سيّارتك يتداخل مع الأوّل

@@ -49,20 +49,33 @@ export function seaMask(coast, n = N, cell = CELL) {
       for (let s = 0; s < steps; s++) { const t = (s + 0.5) / steps; seeds.push([ix(x0 + dx * t + (-dz / L) * cell * 2.5), iz(z0 + dz * t + (dx / L) * cell * 2.5)]); }
     }
   }
-  const stack = new Int32Array(n * n); let count = 0;
+  // نسمّي كل منطقة مملوءة برقم، وكل بذرة تصوّت لمنطقتها: بذرة وقعت بالغلط على البرّ (ساحل بتجريد أو اتّجاه معكوس) تفتح منطقة البرّ كلّها
+  // لكن أصواتها قليلة؛ البحر الحقيقيّ تصوّت له مئات البذور. نقبل المناطق اللي أصواتها ≥ ربع أصوات أكبر منطقة تصويتًا.
+  const label = new Uint16Array(n * n), stack = new Int32Array(n * n), cells = [0], votes = [0];
   for (const [sa, sb] of seeds) {
-    if (!inb(sa, sb) || bar[sb * n + sa] || sea[sb * n + sa]) continue;
-    let top = 0; stack[top++] = sb * n + sa; sea[sb * n + sa] = 1; count++;
-    while (top) {
-      const c = stack[--top], a = c % n, b = (c - a) / n;
-      if (a > 0 && !bar[c - 1] && !sea[c - 1]) { sea[c - 1] = 1; stack[top++] = c - 1; count++; }
-      if (a < n - 1 && !bar[c + 1] && !sea[c + 1]) { sea[c + 1] = 1; stack[top++] = c + 1; count++; }
-      if (b > 0 && !bar[c - n] && !sea[c - n]) { sea[c - n] = 1; stack[top++] = c - n; count++; }
-      if (b < n - 1 && !bar[c + n] && !sea[c + n]) { sea[c + n] = 1; stack[top++] = c + n; count++; }
+    if (!inb(sa, sb)) continue;
+    const at = sb * n + sa;
+    if (bar[at]) continue;
+    if (!label[at]) {
+      const id = cells.length; if (id > 60000) break;
+      let top = 0, cnt = 1; stack[top++] = at; label[at] = id;
+      while (top) {
+        const c = stack[--top], a = c % n, b = (c - a) / n;
+        if (a > 0 && !bar[c - 1] && !label[c - 1]) { label[c - 1] = id; stack[top++] = c - 1; cnt++; }
+        if (a < n - 1 && !bar[c + 1] && !label[c + 1]) { label[c + 1] = id; stack[top++] = c + 1; cnt++; }
+        if (b > 0 && !bar[c - n] && !label[c - n]) { label[c - n] = id; stack[top++] = c - n; cnt++; }
+        if (b < n - 1 && !bar[c + n] && !label[c + n]) { label[c + n] = id; stack[top++] = c + n; cnt++; }
+      }
+      cells.push(cnt); votes.push(0);
     }
+    votes[label[at]]++;
   }
+  const best = Math.max(0, ...votes), ok = new Uint8Array(votes.length);
+  let count = 0;
+  for (let i = 1; i < votes.length; i++) if (votes[i] >= Math.max(2, best * 0.25)) { ok[i] = 1; count += cells[i]; }
   const pct = count / (n * n);
-  if (pct > 0.92) { sea.fill(0); return { sea, pct: 0, leaked: true }; }
+  if (!count || pct > 0.92) return { sea, pct: 0, leaked: pct > 0.92 };
+  for (let i = 0; i < n * n; i++) if (label[i] && ok[label[i]]) sea[i] = 1;
   return { sea, pct, leaked: false };
 }
 

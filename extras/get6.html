@@ -99,6 +99,7 @@ let G = null, hist = [], seed = 1;
 const snap = () => ({ seed, cones: S.cones, turbo: S.turbo, limit: S.limit, p: S.p });
 function begin({ seed: sd }) {
   seed = sd; $('setup').style.display = 'none';
+  if (S.p[1].piece === S.p[0].piece) S.p[1].piece = (S.p[0].piece + 1) % PIECES.length;          // كل لاعب بسيّارة مختلفة
   G = newGame({ cones: S.cones ? 8 : 0, turbo: S.turbo ? 6 : 0, maxTurns: S.limit, chars: [S.p[0].char, S.p[1].char], seed });
   hist = []; draw(); ui(); maybeAI();
 }

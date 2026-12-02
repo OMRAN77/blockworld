@@ -850,4 +850,5 @@ test('GET 6: الأسود يبدأ بسيّارة، بعدها سيّارتين 
   const z = G.newGame({ cones: 8, turbo: 6, maxTurns: 60, seed: 3 }); let n = 0; while (!z.winner && n < 1500) { const mv = G.aiMove(z); if (!mv) break; G.play(z, mv[0], mv[1]); n++; } assert.ok(z.winner !== 0, 'المباراة تخلص');
   assert.match(read('api/play-room.js'), /'get6'/); assert.ok(read('extras/real3d.html').includes('href="get6.html"'));
   for (const k of ['لاعبين على الجهاز', 'ضدّ الكمبيوتر', 'مع ربعك أونلاين']) assert.ok(read('extras/get6.html').includes(k), k);
+  assert.ok(read('extras/get6.html').includes('if (S.p[1].piece === S.p[0].piece) S.p[1].piece'), 'كل لاعب بسيّارة مختلفة');
 });

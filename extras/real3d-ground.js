@@ -185,16 +185,16 @@ export function initGround({ THREE, scene, toLocal }) {
     const acc = new Map();            // مفتاح الخامة -> { mat, pos, uv, idx }
     const bucket = (key, mk) => { let a = acc.get(key); if (!a) { a = { mat: mk(), pos: [], uv: [], idx: [] }; acc.set(key, a); } return a; };
     const add = (a, r) => { const base = a.pos.length / 3; for (const v of r.pos) a.pos.push(v); for (const v of r.uv) a.uv.push(v); for (const i of r.idx) a.idx.push(base + i); };
-    const walkMat = (rank) => () => own(new THREE.MeshStandardMaterial({ color: ROAD_COL[0], roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const walkMat = (rank) => () => own(new THREE.MeshLambertMaterial({ color: ROAD_COL[0], polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     for (const w of data.ways || []) {
       if (w.tu || !w.p || w.p.length < 2) continue;
       const st = roadStyle(w.t, w.ln, !!w.o, w.wd);
       const pts = w.p.map(([la, lo]) => { const v = toLocal(la, lo); return [v.x, v.z]; });
       state.roads++;
       if (st.walk) { add(bucket('walk', walkMat(0)), ribbon(pts, st.width, 0.03)); continue; }
-      if (st.rank >= 2 && st.width < 40) add(bucket('side', () => own(new THREE.MeshStandardMaterial({ color: '#b4b0a6', roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))), ribbon(pts, st.width + 4.2, 0.015));      // رصيف على الجانبين
+      if (st.rank >= 2 && st.width < 40) add(bucket('side', () => own(new THREE.MeshLambertMaterial({ color: '#b4b0a6', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))), ribbon(pts, st.width + 4.2, 0.015));      // رصيف على الجانبين
       const key = 'r' + st.rank + '-' + st.lanes + (w.o ? 'o' : 't') + (st.marked ? 'm' : 'u');
-      const a = bucket(key, () => own(new THREE.MeshStandardMaterial({ map: roadTexture(st.lanes, !!w.o, st.marked, st.rank), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -(3 + st.rank), polygonOffsetUnits: -(3 + st.rank) })));
+      const a = bucket(key, () => own(new THREE.MeshLambertMaterial({ map: roadTexture(st.lanes, !!w.o, st.marked, st.rank), polygonOffset: true, polygonOffsetFactor: -(3 + st.rank), polygonOffsetUnits: -(3 + st.rank) })));
       add(a, ribbon(pts, st.width, 0.04 + st.rank * 0.01, st.width < 6 ? 12 : 12));
     }
     for (const a of acc.values()) {
@@ -263,10 +263,10 @@ export function initGround({ THREE, scene, toLocal }) {
     state.seaPct = sm ? sm.pct : 0; state.leaked = !!(sm && sm.leaked);
     const sea = sm && !sm.leaked ? sm.sea : null;
     // أرض بعيدة بلون الرمل تمتدّ لآخر الأفق، تحتها
-    const far = new THREE.Mesh(own(new THREE.PlaneGeometry(80000, 80000)), own(new THREE.MeshStandardMaterial({ color: SAND, roughness: 1 })));
+    const far = new THREE.Mesh(own(new THREE.PlaneGeometry(80000, 80000)), own(new THREE.MeshBasicMaterial({ color: SAND })));
     far.rotation.x = -Math.PI / 2; far.position.y = -0.2; group.add(far);
     const gt = texture(paintGround(data, sea), false);
-    const plane = new THREE.Mesh(own(new THREE.PlaneGeometry(CELL * N, CELL * N)), own(new THREE.MeshStandardMaterial({ map: gt, roughness: 1 })));
+    const plane = new THREE.Mesh(own(new THREE.PlaneGeometry(CELL * N, CELL * N)), own(new THREE.MeshBasicMaterial({ map: gt })));
     plane.rotation.x = -Math.PI / 2; plane.position.y = 0; group.add(plane);
     // الماء فوقها بسطح لامع: القناع يقصّه (حدوده ناعمة بالترشيح الخطّي)
     const wt = own(new THREE.CanvasTexture(paintWater(data, sea))); wt.anisotropy = 4;

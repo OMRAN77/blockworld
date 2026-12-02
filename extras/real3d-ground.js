@@ -232,15 +232,15 @@ export function initGround({ THREE, scene, toLocal }) {
       for (let t = 0, got = 0; got < want && t < want * 6; t++) { const x = x0 + (x1 - x0) * rnd(), z = z0 + (z1 - z0) * rnd(); if (pointInRing(x, z, ring)) { spots.push([x, z, rnd() < 0.45]); got++; } }
     }
     for (const [la, lo] of data.trees || []) { const [x, z] = local(la, lo); spots.push([x, z, rnd() < 0.5]); }
-    const cap = 16000; if (spots.length > cap) spots.length = cap;
+    const cap = 9000; if (spots.length > cap) spots.length = cap;
     const palms = spots.filter((s) => s[2]), trees = spots.filter((s) => !s[2]);
     // نخلة: جذع مخروطي، وسعف: ثمان ورقات مائلة
-    const fr = []; for (let i = 0; i < 9; i++) { const g = new THREE.BoxGeometry(3.6, 0.07, 0.75); g.translate(1.8, 0, 0); g.rotateZ(-0.45 + (i % 2) * 0.2); g.rotateY((i / 9) * Math.PI * 2 + (i % 3) * 0.2); fr.push(g); }
-    const set = (mesh, list, fn) => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(); list.forEach((sp, i) => { fn(sp, p, q, s, c, i); m.compose(p, q, s); mesh.setMatrixAt(i, m); mesh.setColorAt(i, c); }); mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.frustumCulled = false; group.add(mesh); };
+    const fr = []; for (let i = 0; i < 7; i++) { const g = new THREE.PlaneGeometry(3.6, 0.9, 1, 1); g.rotateX(-Math.PI / 2); g.translate(1.8, 0, 0); g.rotateZ(-0.45 + (i % 2) * 0.2); g.rotateY((i / 7) * Math.PI * 2 + (i % 3) * 0.2); fr.push(g); }          // سعفة = مستطيل واحد (٢ مثلّث): عشرات الآلاف نخلة بلا ثقل
+    const set = (mesh, list, fn) => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(); list.forEach((sp, i) => { fn(sp, p, q, s, c, i); m.compose(p, q, s); mesh.setMatrixAt(i, m); mesh.setColorAt(i, c); }); mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.computeBoundingSphere(); group.add(mesh); };
     const R = rngOf(31337), yaw = () => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), R() * 6.28);
     if (palms.length) {
       const H = palms.map(() => 6 + R() * 6);
-      const trunk = new THREE.Mesh(own(new THREE.CylinderGeometry(0.16, 0.34, 1, 6).translate(0, 0.5, 0)), own(new THREE.MeshStandardMaterial({ color: '#9a7a52', roughness: 1 })));
+      const trunk = new THREE.Mesh(own(new THREE.CylinderGeometry(0.16, 0.34, 1, 5).translate(0, 0.5, 0)), own(new THREE.MeshStandardMaterial({ color: '#9a7a52', roughness: 1 })));
       const crown = new THREE.Mesh(merged(fr), own(new THREE.MeshStandardMaterial({ color: '#4a9a42', roughness: 0.9, side: THREE.DoubleSide })));
       const tm = new THREE.InstancedMesh(trunk.geometry, trunk.material, palms.length), cm = new THREE.InstancedMesh(crown.geometry, crown.material, palms.length);
       set(tm, palms, (sp, p, q, s, c, i) => { p.set(sp[0], 0, sp[1]); q.identity(); s.set(1, H[i], 1); c.set('#ffffff'); });
@@ -249,7 +249,7 @@ export function initGround({ THREE, scene, toLocal }) {
     if (trees.length) {
       const H = trees.map(() => 2.2 + R() * 2);
       const tm = new THREE.InstancedMesh(own(new THREE.CylinderGeometry(0.14, 0.24, 1, 5).translate(0, 0.5, 0)), own(new THREE.MeshStandardMaterial({ color: '#7a5a38', roughness: 1 })), trees.length);
-      const cm = new THREE.InstancedMesh(own(new THREE.IcosahedronGeometry(1.9, 1)), own(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true })), trees.length);
+      const cm = new THREE.InstancedMesh(own(new THREE.IcosahedronGeometry(1.9, 0)), own(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true })), trees.length);
       set(tm, trees, (sp, p, q, s, c, i) => { p.set(sp[0], 0, sp[1]); q.identity(); s.set(1, H[i], 1); c.set('#ffffff'); });
       set(cm, trees, (sp, p, q, s, c, i) => { p.set(sp[0], H[i] + 1.1, sp[1]); q.copy(yaw()); const k = 0.7 + R() * 0.7; s.set(k, k * (0.8 + R() * 0.3), k); c.setHSL(0.24 + R() * 0.08, 0.45, 0.26 + R() * 0.12); });
     }

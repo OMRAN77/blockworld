@@ -257,7 +257,7 @@ $('dropBtn').onclick = openGarage;
 const life = initLife({ THREE, scene, camera, renderer, getTiles: () => tiles, gl, say, T, $, ground: (x, z, y) => groundAt(x, z, y) });
 // v-blockworld-city-3d: مباني مدن الخليج مجسّمة من OpenStreetMap فوق الأرض المصوّرة (real3d-build.js)
 const build = initBuildings({ THREE, scene, groundAt, toLocal: life.toLocal, say, T });
-if (window.__diag.on) window.__city = { build, life, camera };          // للفحص بـ?debug=1 (tools/citytest.cjs)
+if (window.__diag.on) window.__city = { build, life, camera, ground: groundCity, scene };          // للفحص بـ?debug=1 (tools/citytest.cjs)
 $('cmd').placeholder = T('اكتب للمدينة: ليل · غروب · مطر · ثلج · غبار · ضباب · نهار', 'Tell the city: night · sunset · rain · snow · dust · fog · day');
 $('cmd').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { if (life.weather($('cmd').value)) $('cmd').value = ''; } });
 $('cmd').addEventListener('keyup', (e) => e.stopPropagation());

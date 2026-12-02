@@ -24,6 +24,7 @@ canvas{display:block;width:100vw;height:100vh;touch-action:none}
 #garage{display:none;gap:6px;flex-wrap:wrap;background:rgba(10,14,22,.78);padding:8px;border-radius:12px}
 #garage img{width:96px;height:72px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}
 #garage img:hover{border-color:#f2a33a}
+.carPick{display:inline-flex;align-items:center;gap:6px}.carPick i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.5);display:inline-block}
 #speedo{position:fixed;bottom:34px;left:12px;z-index:2;background:rgba(10,14,22,.72);color:#fff;border-radius:12px;padding:8px 14px;font:800 22px ui-monospace,monospace;display:none;direction:ltr}
 #hint{position:fixed;bottom:6px;inset-inline-start:8px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000;opacity:.75;z-index:2}
 </style>
@@ -36,7 +37,7 @@ canvas{display:block;width:100vw;height:100vh;touch-action:none}
 </head><body>
 <a id="bwBack" href="../">↩ رجوع لعالم المكعبات</a>
 <button id="cityBtn" type="button"></button><div id="bar"></div><div id="msg"></div><div id="credit"></div><div id="hint"></div><div id="diag"></div>
-<div id="drive"><div id="garage"></div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="cmd" style="flex:1;min-width:170px;border:1px solid rgba(255,255,255,.18);background:rgba(10,14,22,.72);color:#fff;border-radius:999px;padding:8px 14px;font:13px inherit;font-family:inherit"></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="pri" id="dropBtn"></button><button id="droneBtn"></button><button id="chaseBtn" style="display:none"></button><button id="aiBtn"></button><button id="raceBtn" style="display:none"></button><button id="exitBtn" style="display:none"></button></div></div><div id="speedo"></div><div id="aiOut" style="display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px"><img id="aiImg" alt="" style="max-width:min(1200px,96vw);max-height:80vh;border-radius:12px"><div style="display:flex;gap:8px"><a id="aiSave" download="city.jpg" target="_blank" rel="noopener" style="background:#f2a33a;color:#1a1206;border-radius:999px;padding:8px 14px;font-weight:700;text-decoration:none"></a><button id="aiShare" type="button" style="display:none;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:8px 14px;font-family:inherit;font-weight:700;cursor:pointer"></button><button id="aiClose" style="border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:8px 14px;font-family:inherit;cursor:pointer"></button></div></div><div id="lifeStat" style="position:fixed;inset-inline-start:12px;z-index:2;font-size:12px;color:#fff;background:rgba(10,14,22,.6);border-radius:999px;padding:4px 10px;display:none"></div>
+<div id="drive"><div id="garage"></div><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="cmd" style="flex:1;min-width:170px;border:1px solid rgba(255,255,255,.18);background:rgba(10,14,22,.72);color:#fff;border-radius:999px;padding:8px 14px;font:13px inherit;font-family:inherit"></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="pri" id="dropBtn"></button><button id="missionBtn"></button><button id="droneBtn"></button><button id="chaseBtn" style="display:none"></button><button id="aiBtn"></button><button id="raceBtn" style="display:none"></button><button id="exitBtn" style="display:none"></button></div></div><div id="speedo"></div><div id="aiOut" style="display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.82);align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px"><img id="aiImg" alt="" style="max-width:min(1200px,96vw);max-height:80vh;border-radius:12px"><div style="display:flex;gap:8px"><a id="aiSave" download="city.jpg" target="_blank" rel="noopener" style="background:#f2a33a;color:#1a1206;border-radius:999px;padding:8px 14px;font-weight:700;text-decoration:none"></a><button id="aiShare" type="button" style="display:none;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:8px 14px;font-family:inherit;font-weight:700;cursor:pointer"></button><button id="aiClose" style="border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;padding:8px 14px;font-family:inherit;cursor:pointer"></button></div></div><div id="lifeStat" style="position:fixed;inset-inline-start:12px;z-index:2;font-size:12px;color:#fff;background:rgba(10,14,22,.6);border-radius:999px;padding:4px 10px;display:none"></div>
 <script>
 /* ?debug=1: شريط تشخيص على الشاشة — أوّل الأخطاء والتحذيرات وعدّادات البلاطات والصور، فلقطة واحدة تكفي بلا أدوات المطوّر. */
 window.__diag = { on: /[?&]debug=1/.test(location.search), log: [] };
@@ -63,6 +64,8 @@ import { initGround, makeCollider } from './real3d-ground.js?v=2';
 import { keptAround } from './real3d-osm.js?v=5';
 import { initStream } from './real3d-stream.js?v=2';
 import { createCityNet } from './real3d-net.js?v=1';
+import { CARS, makeCar } from './real3d-cars.js?v=1';
+import { createPlay } from './real3d-play.js?v=1';
 import { initModes } from './real3d-modes.js?v=1';
 
 // لغة التطبيق من ?lang= (بطاقة «تجارب حيّة»)، وإلّا لغة الوثيقة ثمّ المتصفّح
@@ -282,12 +285,18 @@ function groundAt(x, z, fromY) {
 async function openGarage() {
   const g = $('garage');
   if (g.style.display === 'flex') { g.style.display = 'none'; return; }
+  // كراج اللعبة: سيّاراتها المبنيّة بالكود (للكل)، وبعدها سيّارات مختبر السيّارات إن وجدت
+  g.innerHTML = '';
+  for (const c of CARS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'carPick'; b.innerHTML = '<i style="background:#' + c.col.toString(16).padStart(6, '0') + '"></i>' + T(c.ar, c.en); b.onclick = () => chooseBuilt(c); g.appendChild(b); }
+  g.style.display = 'flex';
   const r = await fetch('../api/system?action=car3d&list=1', { cache: 'no-store' }).then((x) => x.json()).catch(() => ({}));
   DRV.cars = (r.cars || []).filter((c) => c.glb);
-  g.innerHTML = '';
-  if (!DRV.cars.length) { g.textContent = T('ما في سيّارات بعد — ولّدها من مختبر السيّارات.', 'No cars yet — make one in the car lab.'); g.style.display = 'flex'; return; }
   DRV.cars.forEach((c) => { const im = document.createElement('img'); im.src = c.image; im.title = c.desc || ''; im.onclick = () => choose(c); g.appendChild(im); });
-  g.style.display = 'flex';
+}
+function chooseBuilt(c) {
+  $('garage').style.display = 'none';
+  DRV.pick = makeCar(THREE, c.id); DRV.placing = true; DRV.kind = c.id;
+  say(T('انقر على أيّ شارع لتنزل السيّارة هناك', 'Click any street to drop the car there'));
 }
 function choose(c) {
   $('garage').style.display = 'none'; say(T('يحمّل السيّارة…', 'Loading the car…'));
@@ -331,7 +340,7 @@ renderer.domElement.addEventListener('click', (e) => {
   engineOn();
   if (tiles) tiles.errorTarget = FINE; // أدقّ ما عند Google على مستوى الشارع وقت القيادة
   life.nearPlayer(DRV.car.position);
-  say(snapped ? T('نزّلنا سيّارتك في وسط المدينة بين المباني', 'Your car is in the city centre') : ''); $('hint').textContent = T('W/↑ تقدّم · S/↓ رجوع وفرامل · A D/← → دوران · F اقلب اتّجاه السيّارة', 'W/↑ go · S/↓ brake/reverse · A D/← → steer · F flip car');
+  say(snapped ? T('نزّلنا سيّارتك في وسط المدينة بين المباني', 'Your car is in the city centre') : ''); $('hint').textContent = T('W/↑ تقدّم · S/↓ رجوع وفرامل · A D/← → دوران · E انزل وامشِ · M مهمّات · F اقلب السيّارة', 'W/↑ go · S/↓ brake · A D steer · E walk · M missions · F flip car');
 });
 $('dropBtn').onclick = openGarage;
 // v-city-life: الزحمة والمشاة وسباق الدراج والطقس بالأمر (inspire/real3d-life.js)
@@ -346,12 +355,16 @@ $('raceBtn').textContent = T('سباق دراج ٤٠٢ م', 'Drag race 402 m');
 $('raceBtn').onclick = () => life.startRace(DRV);
 // v-real-modes: المطاردة والدرون فوق المدينة المصوَّرة (inspire/real3d-modes.js)؛ ?mode=chase|drone من بطاقات الإلهام
 const modes = initModes({ THREE, scene, camera, controls, getTiles: () => tiles, life, DRV, say, T, $, keys: DRV.keys });
+Object.assign(play, createPlay({ THREE, scene, camera, DRV, life, stream, net, groundAt: (x, z, y) => groundAt(x, z, y), solid: () => build.group, say, T }));
+$('missionBtn').textContent = '🎯 ' + T('مهمّات (M)', 'Missions (M)'); $('missionBtn').onclick = () => play.openMenu();
+if (window.__diag.on) Object.assign(window.__city, { play, net, DRV, dropAt(x, z, kind = 'sedan', h = 0) { if (DRV.car) scene.remove(DRV.car); DRV.car = makeCar(THREE, kind); DRV.car.position.set(x, 0, z); DRV.heading = h; DRV.speed = 0; DRV.car.rotation.y = h; scene.add(DRV.car); controls.enabled = false; $('exitBtn').style.display = ''; life.nearPlayer(DRV.car.position); } });          // ?debug=1: مسبار اللعب
 $('droneBtn').textContent = T('سباق الدرون', 'Drone race');
 $('chaseBtn').textContent = T('مطاردة', 'Chase');
 $('droneBtn').onclick = () => modes.startDrone();
 $('chaseBtn').onclick = () => modes.startChase();
 const START_MODE = new URLSearchParams(location.search).get('mode') || '';
 // مع ربعك: فريقان، سيّارات بعض بالأسماء، كتابة نظيفة، وسباق نقاط (real3d-net.js)
+const play = { tick() {} };          // ينبني تحت بعد ما تجهز الزحمة والبثّ
 const net = createCityNet({ THREE, scene, me: () => (DRV.car ? { c: cur, p: [DRV.car.position.x, DRV.car.position.y, DRV.car.position.z], h: DRV.car.rotation.y } : null), lanes: () => life.state.lanes, say, T });
 // v-render-ai: «صوّر بالذكاء الاصطناعي» — لقطة المشهد (١٠٢٤ عرضًا) مع حالة الطقس ← صورة واقعيّة من الخادم (للمالك، بسقف)
 const authToken = () => {
@@ -381,6 +394,7 @@ $('aiBtn').onclick = async () => {
   } finally { $('aiBtn').disabled = false; }
 };
 $('exitBtn').onclick = () => {
+  play.exit && play.exit();
   if (tiles) tiles.errorTarget = WIDE;
   modes.stop();
   controls.enabled = true; $('exitBtn').style.display = 'none'; $('raceBtn').style.display = 'none'; $('chaseBtn').style.display = 'none'; $('speedo').style.display = 'none'; engineOff();
@@ -393,7 +407,7 @@ let lastT = performance.now();
 const camGoal = new THREE.Vector3(), look = new THREE.Vector3();
 function driveTick() {
   const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-  if (!DRV.car || controls.enabled) return;
+  if (!DRV.car || controls.enabled || DRV.walk) return;          // على الرجول: real3d-play.js يحرّك اللاعب والكاميرا
   const gas = k('KeyW', 'ArrowUp'), brake = k('KeyS', 'ArrowDown');
   const steer = (k('KeyA', 'ArrowLeft') ? 1 : 0) - (k('KeyD', 'ArrowRight') ? 1 : 0);
   // سرعة بالمتر/ث: تسارع ٦، فرملة ١٢، رجوع حتّى ٦، أقصى ٤٤ (≈١٦٠ كم/س)، ومقاومة
@@ -462,7 +476,7 @@ renderer.setAnimationLoop(() => {
   if (controls.enabled) controls.update();
   driveTick();
   { const st = [life.state.status, build.state.status, stream.state.status].filter(Boolean).join(' · '); const el = $('lifeStat'); if (el.textContent !== st) { el.textContent = st; el.style.display = st ? 'block' : 'none'; if (st) placeLifeStat(); } }
-  { const n = performance.now(), dt = Math.min(0.05, (n - (life.__t || n)) / 1000); life.tick(dt, DRV); modes.tick(dt); net.tick(dt); life.__t = n;
+  { const n = performance.now(), dt = Math.min(0.05, (n - (life.__t || n)) / 1000); life.tick(dt, DRV); modes.tick(dt); net.tick(dt); play.tick(dt); life.__t = n;
     const driving = DRV.car && !controls.enabled; build.tick(dt, driving ? DRV.car.position : null); if (driving && (build.__n = (build.__n || 0) + dt) > 2) { build.__n = 0; build.near(DRV.car.position); } }
   camera.updateMatrixWorld();
   if (sky.visible) { const f = DRV.car && !controls.enabled ? DRV.car.position : null; sky.position.copy(camera.position); followSun(f); if (stream.state.city) stream.update(viewFocus(f)); }

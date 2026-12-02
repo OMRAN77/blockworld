@@ -156,7 +156,7 @@ export function initStream({ THREE, scene, toLocal, build, hi = true }) {
     inst(treeTrunkGeo, treeTrunkMat, trees, (sp, p, q, s, col) => { p.set(sp[0], 0, sp[1]); q.identity(); s.set(1, sp[2], 1); col.set('#ffffff'); });
     inst(treeGeo, treeMat, trees, (sp, p, q, s, col) => { p.set(sp[0], sp[2] + 1.1, sp[1]); q.setFromAxisAngle(Y, sp[3]); s.set(sp[4], sp[4] * 0.9, sp[4]); col.setHSL(0.24 + (sp[3] % 1) * 0.07, 0.42, 0.16 + (sp[4] % 0.09)); });
     group.add(g);
-    return { g, dispose() { group.remove(g); for (const o of own) o.dispose && o.dispose(); } };
+    return { g, pois: t.pois || [], dispose() { group.remove(g); for (const o of own) o.dispose && o.dispose(); } };
   }
 
   // —— الأبراج من بعيد: مجسّم مبسّط لكل مربّع، يختفي لمّا ينبني المربّع بالتفصيل
@@ -218,5 +218,10 @@ export function initStream({ THREE, scene, toLocal, build, hi = true }) {
     const near = (p) => p.some((q) => Math.hypot((q[0] - lat) * 110574, (q[1] - lon) * k * 111320) <= r);
     return { ways: datas.flatMap((d) => (d.ways || []).filter((w) => near(w.p))) };
   }
-  return { start, update, clear, roadsAround, group, state: S };
+  /** معالم المربّعات المبنيّة الحين: [{ n, en, c, x, z }] بإحداثيّات المشهد. */
+  function landmarks() {
+    const out = []; for (const [, t] of S.tiles) for (const q of t.pois || []) { const v = toLocal(q.p[0], q.p[1]); out.push({ n: q.n, en: q.en, c: q.c, x: v.x, z: v.z }); }
+    return out;
+  }
+  return { start, update, clear, roadsAround, landmarks, group, state: S };
 }

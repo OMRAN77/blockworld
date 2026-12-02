@@ -527,7 +527,7 @@ test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجس
   assert.match(bl, /if \(!p \|\| !p\.flat \|\| S\.stream\) return;/, 'المدن اللي عند Google مبانيها ما ينبني فوقها شي (والمدينة الكاملة تجي مبانيها مع مربّعاتها)');
   assert.match(bl, /groundAt\(b\.cx, b\.cz, 1500\)/, 'كل مبنى على الأرض المصوّرة تحته');
   assert.match(life, /roadsNear\(p\.lat, p\.lon, radius \|\| 700\)/, 'الزحمة والمشاة: الشوارع بنفس الطريق');
-  assert.match(life, /ctx\.roads && \(await ctx\.roads\(p\.lat, p\.lon, radius \|\| 700\)\)/, 'وفي المدن المبنيّة من نفس مربّعاتها');
+  assert.match(life, /ctx\.roads \? await Promise\.resolve\(ctx\.roads\(p\.lat, p\.lon, radius \|\| 700\)\)/, 'وفي المدن المبنيّة من نفس مربّعاتها');
   assert.ok(!read('sw.js').includes('extras/'), 'صفحات extras تحتاج النت أصلًا (الخرائط): ما تنحفظ للعب بدون نت، فكل تحديث لها يوصل على طول');
 });
 

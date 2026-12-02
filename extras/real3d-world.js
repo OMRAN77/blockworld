@@ -47,7 +47,7 @@ export function clipLineToTile(pts, E) {
 let hashN = 0;
 /** مربّع الخارطة ← بيانات مربّع اللعبة. */
 export function convert(layers, z, tx, ty) {
-  const out = { ways: [], b: [], areas: [], trees: [], water: [] };
+  const out = { ways: [], b: [], areas: [], trees: [], water: [], pois: [] };
   const ll = (E) => (q) => { const [la, lo] = tileToLatLon(z, tx, ty, q[0], q[1], E); return [Math.round(la * 1e6) / 1e6, Math.round(lo * 1e6) / 1e6]; };
   const b = layers.building;
   if (b) { const f = ll(b.extent); for (const ft of b.features) { if (ft.type !== 3 || ft.props.hide_3d) continue;
@@ -65,6 +65,12 @@ export function convert(layers, z, tx, ty) {
     for (const ft of L.features) { if (ft.type !== 3) continue; const k = areaOf(name, ft.props); if (!k) continue; const r = ft.geom.map((g) => clipToTile(g, L.extent)).filter((g) => g.length >= 3); if (r.length) out.areas.push({ k, r: r.map((g) => g.map(f)) }); } }
   const wl = layers.water;
   if (wl) { const f = ll(wl.extent); for (const ft of wl.features) { if (ft.type !== 3) continue; const r = ft.geom.map((g) => clipToTile(g, wl.extent)).filter((g) => g.length >= 3); if (r.length) out.water.push(r.map((g) => g.map(f))); } }
+  // معالم بأسمائها (للمهمّة «معالم المدينة»): المتاحف والآثار والحدائق الكبيرة والجوامع والأسواق… بالاسم العربي إن وجد
+  const pl = layers.poi;
+  if (pl) { const f = ll(pl.extent); const want = /^(attraction|museum|monument|castle|park|zoo|stadium|place_of_worship|marketplace|shopping|art_gallery|theatre|viewpoint|aquarium|theme_park|library|university|town_hall)$/;
+    const list = []; for (const ft of pl.features) { const pr = ft.props; if (ft.type !== 1 || !(want.test(pr.class) || want.test(pr.subclass))) continue; const n = pr['name:ar'] || pr.name_int || pr.name; if (!n) continue; const q = ft.geom[0] && ft.geom[0][0]; if (!q || q[0] < 0 || q[1] < 0 || q[0] > pl.extent || q[1] > pl.extent) continue;
+      list.push({ n: String(n).slice(0, 40), en: String(pr['name:en'] || pr.name_int || n).slice(0, 40), c: String(pr.subclass || pr.class), r: +pr.rank || 99, p: f(q) }); }
+    list.sort((a, c) => a.r - c.r); out.pois = list.slice(0, 30); }
   const RANK = { urban: 0, industrial: 0, parking: 1, green: 2, forest: 2, golf: 2, pitch: 3, sand: 4 };
   out.areas.sort((a, c) => RANK[a.k] - RANK[c.k]);
   return out;
@@ -87,7 +93,7 @@ export function worldSource(fetchFn = (typeof fetch === 'function' ? fetch.bind(
       return out.sort((a, c) => a.d - c.d);
     },
     get(key) {
-      if (!cache.has(key)) cache.set(key, base().then((u) => { if (!u) return null; const [x, y] = key.split('_').map(Number); return fetchFn(u.replace('{z}', Z).replace('{x}', x).replace('{y}', y)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((buf) => (buf ? convert(decodeMvt(buf), Z, x, y) : { ways: [], b: [], areas: [], trees: [], water: [] })); }).catch(() => { cache.delete(key); return null; }));
+      if (!cache.has(key)) cache.set(key, base().then((u) => { if (!u) return null; const [x, y] = key.split('_').map(Number); return fetchFn(u.replace('{z}', Z).replace('{x}', x).replace('{y}', y)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((buf) => (buf ? convert(decodeMvt(buf), Z, x, y) : { ways: [], b: [], areas: [], trees: [], water: [], pois: [] })); }).catch(() => { cache.delete(key); return null; }));
       return cache.get(key);
     },
     drop(key) { cache.delete(key); },

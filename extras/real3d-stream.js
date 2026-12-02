@@ -86,8 +86,9 @@ export function initStream({ THREE, scene, toLocal, build, hi = true }) {
       wg.fillStyle = 'rgb(28,108,152)'; wg.fillRect(0, 0, TS, TS); mg.fillStyle = '#000'; mg.fillRect(0, 0, TS, TS);
       if (t.sea) {
         const d = unRle(t.sea), sw = t.sea.w, sh = t.sea.h, sc = canvas(sw, sh), sm = canvas(sw, sh), sg = sc.getContext('2d'), smg = sm.getContext('2d'), im = sg.createImageData(sw, sh), mm = smg.createImageData(sw, sh);
+        // البرّ شفّاف في طبقة البحر (كان يطلع أسود فوق الأرض)
         // خليّة x (من الغرب) ← عمود sw-1-x (الغرب +x في المشهد)؛ صفّ y (من الجنوب) ← صفّ y (الجنوب أوّل صفّ في الخامة)
-        for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const v = d[y * sw + x], o = (y * sw + (sw - 1 - x)) * 4, col = DEEP[v]; im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; im.data[o + 3] = v ? 255 : 0;          // البرّ شفّاف (كان يطلع أسود فوق الأرض) mm.data[o] = mm.data[o + 1] = mm.data[o + 2] = v ? 255 : 0; mm.data[o + 3] = 255; }
+        for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const v = d[y * sw + x], o = (y * sw + (sw - 1 - x)) * 4, col = DEEP[v]; im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; im.data[o + 3] = v ? 255 : 0; mm.data[o] = mm.data[o + 1] = mm.data[o + 2] = v ? 255 : 0; mm.data[o + 3] = 255; }
         sg.putImageData(im, 0, 0); smg.putImageData(mm, 0, 0);
         wg.imageSmoothingEnabled = mg.imageSmoothingEnabled = true; wg.drawImage(sc, 0, 0, TS, TS); mg.drawImage(sm, 0, 0, TS, TS);
         cg.drawImage(sc, 0, 0, TS, TS);

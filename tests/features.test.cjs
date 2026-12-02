@@ -511,7 +511,7 @@ test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجس
   const f = async (url) => { calls.push(String(url)); if (String(url).includes('api/system')) return { ok: false, status: 502, json: async () => ({ error: 'overpass_unavailable' }) }; return { ok: true, json: async () => ({ elements: [{ type: 'way', tags: { highway: 'primary' }, nodes: [], geometry: sq.slice(0, 2) }] }) }; };
   O.forgetKept();          // مكان مو من مدن القائمة المحفوظة (v-blockworld-city-data): الخادم ثمّ المتصفّح
   const roads = await O.roadsNear(25.5, 55.5, 700, f);
-  assert.equal(roads.ways.length, 1); assert.ok(calls[0] === './data/index.json' && calls[1].includes('api/system?action=osm') && calls[2] === O.MIRRORS[0], 'المحفوظ، ثمّ الخادم، ثمّ المتصفّح مباشرة');
+  assert.equal(roads.ways.length, 1); assert.ok(calls[0] === './data/city/cities.json' && calls[1] === './data/index.json' && calls[2].includes('api/system?action=osm') && calls[3] === O.MIRRORS[0], 'المدن الكاملة، ثمّ المحفوظ، ثمّ الخادم، ثمّ المتصفّح مباشرة');
   O.forgetKept();
   assert.equal((await O.buildingsNear(25, 55, 900, async () => ({ ok: true, json: async () => ({ elements: [{ type: 'way', id: 9, tags: { building: 'yes' }, geometry: sq }] }) }))).b.length, 1);
   assert.equal(await O.overpass('x', async () => ({ ok: false })), null, 'كل الخوادم رفضت: null بلا خطأ');
@@ -521,7 +521,7 @@ test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجس
   assert.match(h, /const build = initBuildings\(\{ THREE, scene, groundAt, toLocal: life\.toLocal, say, T \}\);/);
   assert.match(h, /if \(typeof build !== 'undefined'\) build\.onPlace\(p\);/);
   assert.match(h, /ray\.intersectObjects\(\[\.\.\.visibleMeshes\(\), build\.group\], true\)\[0\]/, 'السيّارة تصدم في المباني المبنيّة');
-  assert.match(bl, /if \(!p \|\| !p\.flat\) return;/, 'المدن اللي عند Google مبانيها ما ينبني فوقها شي');
+  assert.match(bl, /if \(!p \|\| !p\.flat \|\| S\.stream\) return;/, 'المدن اللي عند Google مبانيها ما ينبني فوقها شي (والمدينة الكاملة تجي مبانيها مع مربّعاتها)');
   assert.match(bl, /groundAt\(b\.cx, b\.cz, 1500\)/, 'كل مبنى على الأرض المصوّرة تحته');
   assert.match(life, /await roadsNear\(p\.lat, p\.lon, radius \|\| 700\)/, 'الزحمة والمشاة: الشوارع بنفس الطريق');
   assert.ok(!read('sw.js').includes('extras/'), 'صفحات extras تحتاج النت أصلًا (الخرائط): ما تنحفظ للعب بدون نت، فكل تحديث لها يوصل على طول');
@@ -726,5 +726,29 @@ test('«مدينتك الحقيقيّة»: مدن الخليج تنبني من �
   assert.ok(h.indexOf('if (p.flat) { buildFlat(p)') < h.indexOf('tiles = new TilesRenderer()'));
   assert.ok(/!key && !PLACES\[i\]\.flat/.test(h), 'بلا مفتاح تشتغل مدن الخليج');
   assert.ok(h.includes("tiles.selfBuilt ? '© OpenStreetMap'"), 'الاعتماد بلا Google');
-  for (const m of ['real3d-ground.js?v=1', 'initGround', 'makeCollider']) assert.ok(h.includes(m), m);
+  for (const m of ['real3d-ground.js?v=2', 'initGround', 'makeCollider']) assert.ok(h.includes(m), m);
+});
+
+test('«مدينتك الحقيقيّة»: المدينة الكاملة بالمربّعات — تنبني حولك وتنشال اللي وراك، بحرها بعمقه، وأبراجها من بعيد', async () => {
+  const fs = require('fs'), O = await esm('extras/real3d-osm.js');
+  const list = JSON.parse(fs.readFileSync('extras/data/city/cities.json', 'utf8'));
+  for (const n of ['dubai', 'abudhabi', 'riyadh', 'doha']) assert.ok(list.some((c) => c.name === n), n);
+  const idx = JSON.parse(fs.readFileSync('extras/data/city/dubai/index.json', 'utf8')), city = { ...idx, tiles: new Set(idx.tiles) };
+  // المربّعات حول المارينا: الأقرب أوّلًا، وكلها داخل الدائرة
+  const near = O.tilesNear(city, 25.079, 55.139, 1500);
+  assert.ok(near.length >= 4 && near[0].d === 0 && near.every((t, i) => !i || t.d >= near[i - 1].d), 'الأقرب أوّلًا');
+  const t = JSON.parse(fs.readFileSync('extras/data/city/dubai/t_' + near[0].key + '.json', 'utf8'));
+  assert.ok(t.b.length && t.ways.length, 'مربّع المارينا فيه مبانٍ وشوارع');
+  // البحر بعمقه: مربّع على البحر فيه خلايا ضحلة وعميقة، وفكّ الضغط يعطي w×h خليّة
+  const S = await esm('extras/real3d-stream.js');
+  const seaTile = idx.tiles.map((k) => JSON.parse(fs.readFileSync('extras/data/city/dubai/t_' + k + '.json', 'utf8'))).find((x) => x.sea);
+  const d = S.unRle(seaTile.sea); assert.equal(d.length, seaTile.sea.w * seaTile.sea.h); assert.ok(d.some((v) => v === 1) && d.some((v) => v >= 3), 'ضحل قرب الشاطئ وعميق بعيد');
+  assert.deepEqual([...S.unRle({ w: 3, h: 2, r: '0,13,22' })], [0, 1, 1, 1, 2, 2], '«قيمة+عدد»');
+  // الأبراج من بعيد: برج خليفة (أطول من ٨٠٠ م) في أبراج دبي
+  const sky = JSON.parse(fs.readFileSync('extras/data/city/dubai/skyline.json', 'utf8'));
+  assert.ok(sky.some((x) => x.h > 800) && sky.every((x) => x.k && x.h >= 40), 'برج خليفة من بعيد');
+  // الصفحة: المدينة الكاملة أوّلًا، والمباني تجي مع مربّعاتها
+  const h = fs.readFileSync('extras/real3d.html', 'utf8'), bl = fs.readFileSync('extras/real3d-build.js', 'utf8');
+  assert.ok(h.includes('if (await stream.start(p))') && h.includes("build.onPlace(p, { stream: true })") && h.includes('stream.update(viewFocus(f))'));
+  assert.ok(/function addTile\(tile, list\)/.test(bl) && /function dropTile\(tile\)/.test(bl), 'مباني المربّع تنبني معه وتنشال معه');
 });

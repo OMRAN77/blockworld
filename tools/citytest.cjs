@@ -41,7 +41,7 @@ srv.listen(0, async () => {
   if (process.env.CITY_HEAVY) await pg.addInitScript(() => { window.__heavy = true; });
   await pg.addInitScript(() => { window.__ft = []; let t = performance.now(); const f = (n) => { window.__ft.push(n - t); t = n; requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await pg.goto(`http://127.0.0.1:${port}/extras/real3d.html?debug=1`);
-  await pg.waitForTimeout(process.env.CITY_BENCH ? 12000 : 6000);
+  await pg.waitForTimeout(process.env.CITY_WAIT ? +process.env.CITY_WAIT : process.env.CITY_BENCH ? 12000 : 6000);
   const state = await pg.evaluate(() => ({ buttons: [...document.querySelectorAll('#bar button')].map((b) => b.textContent), stat: document.getElementById('lifeStat').textContent, msg: document.getElementById('msg').textContent }));
   await pg.screenshot({ path: path.join(process.argv[2] || __dirname, 'city-marina.png') });
   if (process.env.CITY_BENCH) {          // زمن الإطار على أوّل تحميل بس (النسخة المنشورة تعلّق فما تكمل الباقي)

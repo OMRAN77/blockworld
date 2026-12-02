@@ -56,6 +56,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { initLife } from './real3d-life.js?v=8';
 import { initBuildings } from './real3d-build.js?v=6';
+import { initGround, makeCollider } from './real3d-ground.js?v=1';
+import { keptAround } from './real3d-osm.js?v=4';
 import { initModes } from './real3d-modes.js?v=1';
 
 // لغة التطبيق من ?lang= (بطاقة «تجارب حيّة»)، وإلّا لغة الوثيقة ثمّ المتصفّح
@@ -69,8 +71,9 @@ const PLACES = [
   { ar: 'أبوظبي — الكورنيش', en: 'Abu Dhabi Corniche', flat: true, lat: 24.4700, lon: 54.3400, h: 300, d: 900, az: 160 },
   { ar: 'الرياض — العليا', en: 'Riyadh — Olaya', flat: true, lat: 24.7113, lon: 46.6744, h: 350, d: 1000, az: 200 },
   { ar: 'الدوحة — الخليج الغربي', en: 'Doha West Bay', flat: true, lat: 25.3220, lon: 51.5310, h: 320, d: 950, az: 250 },
-  // مدن الخليج فوق (flat) تجي من Google صورة جوّية على أرض مسطّحة بلا مباني مجسّمة (المالك شافها ٣٠ نوفمبر: «كاني اجوط في الصحراء»)،
-  // فمبانيها تنبني من OpenStreetMap (real3d-build.js). واللي تحت عند Google مبانيها مجسّمة (المالك شاف سان فرانسيسكو).
+  // مدن الخليج فوق (flat): Google عنده لها صورة جوّية مسطّحة بلا مباني (المالك ٣٠ نوفمبر: «كاني اجوط في الصحراء»)، فتنبني كلّها من الصفر
+  // من OpenStreetMap — أرض وبحر وشوارع بخطوطها ونخل ومباني (real3d-ground.js + real3d-build.js) بلا صور Google ولا مفتاح.
+  // واللي تحت عند Google مبانيها مجسّمة (المالك شاف سان فرانسيسكو) فتبقى صور Google الحقيقيّة.
   { ar: 'نيويورك — مانهاتن', en: 'New York — Manhattan', lat: 40.7075, lon: -74.0113, h: 450, d: 1100, az: 200 },
   { ar: 'لندن — وسط المدينة', en: 'London — the City', lat: 51.5138, lon: -0.0984, h: 350, d: 900, az: 200 },
   { ar: 'طوكيو — شينجوكو', en: 'Tokyo — Shinjuku', lat: 35.6896, lon: 139.6921, h: 450, d: 1100, az: 220 },
@@ -95,16 +98,24 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 1, 1e6)
 const controls = new EnvironmentControls(scene, camera, renderer.domElement);
 controls.enableDamping = true;
 controls.minDistance = 30; controls.maxAltitude = Math.PI / 2 - 0.05;
+const pickRoot = new THREE.Group();          // مدن الخليج: اللي يختاره التحكّم بالفأرة ويقف عليه الشعاع (أرض مستوية بلا شيء ثقيل)
+const setPick = (o) => { if (typeof controls.setScene === 'function') controls.setScene(o); else controls.scene = o; };
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/draco/gltf/');
 
-let key = '', tiles = null;
+let key = '', tiles = null, cur = 0;
 function place(i) {
-  const p = PLACES[i];
+  const p = PLACES[i]; cur = i;
   [...$('bar').children].forEach((b, j) => b.classList.toggle('on', j === i));
-  if (tiles) { scene.remove(tiles.group); tiles.dispose(); }
+  if (tiles) { scene.remove(tiles.group); tiles.dispose(); tiles = null; }
+  groundCity.clear(); scene.fog = null; camera.near = 1; camera.far = 1e6; camera.updateProjectionMatrix(); setPick(scene); renderer.setClearColor(0x9fc3e6);
   if (typeof DRV !== 'undefined' && DRV.car) { scene.remove(DRV.car); DRV.car = null; $('exitBtn').click(); }
   if (typeof life !== 'undefined') life.onPlace(p);
   if (typeof build !== 'undefined') build.onPlace(p);
+  const a = p.az * THREE.MathUtils.DEG2RAD;
+  // ReorientationPlugin: الشمال +Z والغرب +X (فالشرق −X).
+  camera.position.set(-Math.sin(a) * p.d, p.h, Math.cos(a) * p.d);
+  camera.lookAt(0, 40, 0);
+  if (p.flat) { buildFlat(p); return; }
   tiles = new TilesRenderer();
   tiles.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: key, autoRefreshToken: true }));
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
@@ -129,11 +140,24 @@ function place(i) {
     if (/40[013]/.test(s)) say(T('المفتاح مرفوض من الخرائط — تأكّد من قيود المفتاح (النطاق وMap Tiles API).', 'The maps key was refused — check its restrictions.'));
   });
   scene.add(tiles.group);
-  const a = p.az * THREE.MathUtils.DEG2RAD;
-  // ReorientationPlugin: الشمال +Z والغرب +X (فالشرق −X).
-  camera.position.set(-Math.sin(a) * p.d, p.h, Math.cos(a) * p.d);
-  camera.lookAt(0, 40, 0);
   say(T('يحمّل المدينة…', 'Loading the city…'));
+}
+
+// مدن الخليج: المدينة كلّها من بياناتنا. `tiles` هنا بديل بسيط (أرض مستوية للأشعّة، بلا تحميل ولا اعتماد على Google) فيشتغل كلّ ما فوق كما هو.
+const groundCity = initGround({ THREE, scene, toLocal: (la, lo) => life.toLocal(la, lo) });
+const collider = makeCollider(THREE), flatRoot = new THREE.Group(); flatRoot.add(collider); pickRoot.add(collider.clone());
+async function buildFlat(p) {
+  say(T('يبني المدينة…', 'Building the city…'));
+  tiles = { group: flatRoot, stats: { visible: 1000, downloading: 0, parsing: 0, failed: 0 }, errorTarget: 0, update() {}, dispose() {}, setResolutionFromRenderer() {}, getAttributions() { return []; }, selfBuilt: true };
+  const mine = p, cities = await keptAround(p.lat, p.lon);
+  if (PLACES[cur] !== mine) return;          // ضغط مدينة ثانية قبل ما تخلّص
+  const data = { ways: [], areas: [], coast: [], trees: [] };
+  for (const c of cities) { for (const k of ['ways', 'areas', 'coast', 'trees']) if (c[k]) data[k].push(...c[k]); }
+  groundCity.show(data, p);
+  camera.near = 2; camera.far = 40000; camera.updateProjectionMatrix();
+  scene.fog = new THREE.Fog(0xcfe2f1, 3000, 14000); renderer.setClearColor(0xcfe2f1);
+  setPick(pickRoot);
+  visAt = 0; say('');
 }
 
 PLACES.forEach((p, i) => { const b = document.createElement('button'); b.textContent = T(p.ar, p.en); b.onclick = () => place(i); $('bar').appendChild(b); });
@@ -362,7 +386,7 @@ renderer.setAnimationLoop(() => {
     tiles.update();
     if (tiles.stats && (tiles.stats.visible || 0) > 0 && $('msg').textContent === T('يحمّل المدينة…', 'Loading the city…')) say('');
     const c = (tiles.getAttributions() || []).filter((x) => x.type === 'string').map((x) => x.value).join(' · ');
-    const txt = 'Google' + (c ? ' · ' + c : '') + ' · © OpenStreetMap';          // الشوارع والمباني المبنيّة من OpenStreetMap
+    const txt = tiles.selfBuilt ? '© OpenStreetMap' : 'Google' + (c ? ' · ' + c : '') + ' · © OpenStreetMap';          // الشوارع والمباني المبنيّة من OpenStreetMap
     if (txt !== lastCredit) { lastCredit = txt; $('credit').textContent = txt; }
   }
   renderer.render(scene, camera);
@@ -376,9 +400,9 @@ renderer.setAnimationLoop(() => {
     const j = await r.json().catch(() => ({}));
     key = j.key || '';
   } catch (e) { console.warn('maps-key', e); }
-  if (!key) { say(T('مفتاح الخرائط غير مضبوط على الخادم بعد.', 'The maps key is not set on the server yet.')); return; }
   const q = new URLSearchParams(location.search);
   const i = Math.max(0, Math.min(PLACES.length - 1, parseInt(q.get('p') || '0', 10) || 0));
+  if (!key && !PLACES[i].flat) { say(T('مفتاح الخرائط غير مضبوط على الخادم بعد.', 'The maps key is not set on the server yet.')); return; }          // مدن الخليج المبنيّة من بياناتنا ما تحتاج مفتاحًا
   place(i);
   // من بطاقات الإلهام: الدرون يبدأ بعد اكتمال المدينة، والمطاردة تبدأ بفتح «نزّل سيّارتك»
   if (START_MODE === 'drone') { let n = 0; const tryDrone = () => { if (modes.state.mode) return; if ((tiles && tiles.stats && tiles.stats.visible > 40) || n > 12) modes.startDrone(); else { n++; setTimeout(tryDrone, 1500); } }; setTimeout(tryDrone, 4000); }

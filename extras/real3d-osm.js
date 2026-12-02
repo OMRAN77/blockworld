@@ -14,7 +14,13 @@ export function compactRoads(j) {
   const ways = [];
   for (const e of (j && j.elements) || []) {
     if (e.type !== 'way' || !Array.isArray(e.geometry) || e.geometry.length < 2) continue;
-    ways.push({ t: String((e.tags && e.tags.highway) || ''), o: e.tags && e.tags.oneway === 'yes' ? 1 : 0, n: Array.isArray(e.nodes) ? e.nodes : [], p: e.geometry.map((g) => [r6(g.lat), r6(g.lon)]) });
+    const tg = e.tags || {}, ln = parseInt(tg.lanes, 10), wd = parseFloat(String(tg.width || '').replace(',', '.'));
+    const w = { t: String(tg.highway || ''), o: tg.oneway === 'yes' || tg.oneway === '1' || tg.junction === 'roundabout' ? 1 : 0, n: Array.isArray(e.nodes) ? e.nodes : [], p: e.geometry.map((g) => [r6(g.lat), r6(g.lon)]) };
+    if (ln > 0 && ln < 12) w.ln = ln;                                                 // الحارّات والعرض والجسر والنفق: من الخارطة، والرسم يعتمد عليها (real3d-ground.js)
+    if (wd > 0.5 && wd < 80) w.wd = wd;
+    if (tg.bridge && tg.bridge !== 'no') w.br = 1;
+    if (tg.tunnel && tg.tunnel !== 'no') w.tu = 1;
+    ways.push(w);
   }
   return { ways };
 }

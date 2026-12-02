@@ -89,9 +89,37 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0x9fc3e6);
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.add(new THREE.AmbientLight(0xffffff, 1));
-scene.add(new THREE.HemisphereLight(0xdfeeff, 0x8a7a66, 1.2));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(300, 600, 200); scene.add(sun);
+const amb = new THREE.AmbientLight(0xffffff, 1); scene.add(amb);
+const hemi = new THREE.HemisphereLight(0xdfeeff, 0x8a7a66, 1.2); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(300, 600, 200); scene.add(sun); scene.add(sun.target);
+// مدن الخليج المبنيّة: شمس حقيقيّة بظلال (المباني تلقي ظلّها على الشوارع والأرض)، وسماء متدرّجة يذوب فيها الأفق — الحاسوب بس
+const HI = !matchMedia('(pointer: coarse)').matches;
+renderer.shadowMap.enabled = HI; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.camera.near = 50; sun.shadow.camera.far = 5000;
+const SUN_DIR = new THREE.Vector3(0.42, 0.78, 0.46).normalize(), HORIZON = new THREE.Color(0xdfe6ea);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(30000, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { hor: { value: HORIZON }, zen: { value: new THREE.Color(0x4f86c6) }, sunDir: { value: SUN_DIR } },
+  vertexShader: 'varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  // max(…, 1e-4) قبل pow: الأساس الصفر أو السالب يعطي صورة سوداء على بعض الكروت (knowledge/PITFALLS.md)
+  fragmentShader: 'uniform vec3 hor; uniform vec3 zen; uniform vec3 sunDir; varying vec3 vP; void main() { float h = max(vP.y, 1e-4); vec3 c = mix(hor, zen, pow(h, 0.6)); float s = max(dot(normalize(vP), sunDir), 1e-4); c += vec3(1.0, 0.92, 0.75) * pow(s, 400.0) * 3.0 + vec3(1.0, 0.9, 0.7) * pow(s, 12.0) * 0.12; gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+}));
+sky.visible = false; sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
+function cityLight(selfBuilt) {
+  sky.visible = selfBuilt; sun.castShadow = selfBuilt && HI;
+  if (selfBuilt) { amb.intensity = 0.25; hemi.color.set(0xcfe0f5); hemi.groundColor.set(0x9c8b70); hemi.intensity = 1.0; sun.color.set(0xfff0dc); sun.intensity = 3.1; renderer.toneMappingExposure = 1.0; }
+  else { amb.intensity = 1; hemi.color.set(0xdfeeff); hemi.groundColor.set(0x8a7a66); hemi.intensity = 1.2; sun.color.set(0xffffff); sun.intensity = 2.2; sun.position.set(300, 600, 200); sun.target.position.set(0, 0, 0); }
+}
+// الظلّ يتبع اللي تشوفه: مربّع حول نقطة نظر الكاميرا على الأرض (أو السيّارة)، حجمه من ارتفاع الكاميرا، مثبّت على شبكة البكسل (ما يرجف)
+const sh = { half: 0 }, lookPt = new THREE.Vector3(), camDir = new THREE.Vector3();
+function followSun(focus) {
+  if (!sun.castShadow) return;
+  if (focus) lookPt.copy(focus); else { camera.getWorldDirection(camDir); const t = camDir.y < -0.05 ? Math.min(1500, camera.position.y / -camDir.y) : 600; lookPt.copy(camera.position).addScaledVector(camDir, t); lookPt.y = 0; }
+  const half = Math.round(Math.min(900, Math.max(160, camera.position.y * 1.7)) / 40) * 40;
+  if (half !== sh.half) { sh.half = half; const c = sun.shadow.camera; c.left = c.bottom = -half; c.right = c.top = half; c.updateProjectionMatrix(); }
+  const step = (half * 2) / 4096; lookPt.x = Math.round(lookPt.x / step) * step; lookPt.z = Math.round(lookPt.z / step) * step;
+  sun.target.position.copy(lookPt); sun.position.copy(lookPt).addScaledVector(SUN_DIR, 2500);
+}
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 1, 1e6);
@@ -107,7 +135,7 @@ function place(i) {
   const p = PLACES[i]; cur = i;
   [...$('bar').children].forEach((b, j) => b.classList.toggle('on', j === i));
   if (tiles) { scene.remove(tiles.group); tiles.dispose(); tiles = null; }
-  groundCity.clear(); scene.fog = null; camera.near = 1; camera.far = 1e6; camera.updateProjectionMatrix(); setPick(scene); renderer.setClearColor(0x9fc3e6);
+  groundCity.clear(); scene.fog = null; cityLight(false); camera.near = 1; camera.far = 1e6; camera.updateProjectionMatrix(); setPick(scene); renderer.setClearColor(0x9fc3e6);
   if (typeof DRV !== 'undefined' && DRV.car) { scene.remove(DRV.car); DRV.car = null; $('exitBtn').click(); }
   if (typeof life !== 'undefined') life.onPlace(p);
   if (typeof build !== 'undefined') build.onPlace(p);
@@ -144,18 +172,18 @@ function place(i) {
 }
 
 // مدن الخليج: المدينة كلّها من بياناتنا. `tiles` هنا بديل بسيط (أرض مستوية للأشعّة، بلا تحميل ولا اعتماد على Google) فيشتغل كلّ ما فوق كما هو.
-const groundCity = initGround({ THREE, scene, toLocal: (la, lo) => life.toLocal(la, lo) });
+const groundCity = initGround({ THREE, scene, toLocal: (la, lo) => life.toLocal(la, lo), hi: HI });
 const collider = makeCollider(THREE), flatRoot = new THREE.Group(); flatRoot.add(collider); pickRoot.add(collider.clone());
 async function buildFlat(p) {
   say(T('يبني المدينة…', 'Building the city…'));
   tiles = { group: flatRoot, stats: { visible: 1000, downloading: 0, parsing: 0, failed: 0 }, errorTarget: 0, update() {}, dispose() {}, setResolutionFromRenderer() {}, getAttributions() { return []; }, selfBuilt: true };
   const mine = p, cities = await keptAround(p.lat, p.lon);
   if (PLACES[cur] !== mine) return;          // ضغط مدينة ثانية قبل ما تخلّص
-  const data = { ways: [], areas: [], coast: [], trees: [] };
-  for (const c of cities) { for (const k of ['ways', 'areas', 'coast', 'trees']) if (c[k]) data[k].push(...c[k]); }
+  const data = { ways: [], areas: [], coast: [], trees: [], b: [] };
+  for (const c of cities) { for (const k of ['ways', 'areas', 'coast', 'trees', 'b']) if (c[k]) for (const x of c[k]) data[k].push(x); }
   groundCity.show(data, p);
   camera.near = 2; camera.far = 40000; camera.updateProjectionMatrix();
-  scene.fog = new THREE.Fog(0xcfe2f1, 3000, 14000); renderer.setClearColor(0xcfe2f1);
+  scene.fog = new THREE.Fog(HORIZON, 2500, 16000); renderer.setClearColor(HORIZON); cityLight(true);
   setPick(pickRoot);
   visAt = 0; say('');
 }
@@ -382,6 +410,7 @@ renderer.setAnimationLoop(() => {
   { const n = performance.now(), dt = Math.min(0.05, (n - (life.__t || n)) / 1000); life.tick(dt, DRV); modes.tick(dt); life.__t = n;
     const driving = DRV.car && !controls.enabled; build.tick(dt, driving ? DRV.car.position : null); if (driving && (build.__n = (build.__n || 0) + dt) > 2) { build.__n = 0; build.near(DRV.car.position); } }
   camera.updateMatrixWorld();
+  if (sky.visible) { sky.position.copy(camera.position); followSun(DRV.car && !controls.enabled ? DRV.car.position : null); }
   if (tiles) {
     tiles.update();
     if (tiles.stats && (tiles.stats.visible || 0) > 0 && $('msg').textContent === T('يحمّل المدينة…', 'Loading the city…')) say('');

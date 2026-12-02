@@ -12,7 +12,8 @@ import { buildingsNear, prism, roofPeak, FLOOR_M } from './real3d-osm.js?v=4';
 const BAY = 3.2;
 // ألوان خليجيّة: عماير بيضاء ورمليّة، وأبراج زجاج أزرق ورماديّ وبرونزيّ
 const WALLS = [0xf2ede2, 0xe8dcc6, 0xdccdb0, 0xf6f3ec, 0xd8c8ae, 0xe9e2d4, 0xcfc4b2];
-const GLASS = [0x7fb2d6, 0x5f93bd, 0x8fc3cf, 0x9aa9b8, 0x6f8fa8, 0xb8a078, 0x88b8c8];
+// زجاج بألوان الأبراج الحقيقيّة: رماديّ مزرقّ وفضّي وبرونزيّ وأخضر باهت (الأزرق الصارخ كان يخلّيها لعبة — المالك ٢ ديسمبر: «شبه حقيقي»)
+const GLASS = [0x9fb2c0, 0x8798a6, 0xb4bfc6, 0x7d8f9c, 0xa69a86, 0x93a8a8, 0xc2c8cb];
 const ROOFS = [0xcfc9bd, 0xbdb6a8, 0xd8d2c6, 0xaaa59a];
 
 export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBuildings = buildingsNear }) {
@@ -26,34 +27,56 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   }
-  const aptTex = cell((g) => {
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);                                     // الجدار: لونه من لون المبنى
-    g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, 0, 128, 5);                               // خطّ الدور
-    g.fillStyle = '#3d5568'; g.fillRect(30, 30, 68, 70);                                     // الشبّاك
-    g.fillStyle = '#6f93ad'; g.fillRect(34, 34, 28, 62); g.fillStyle = '#587c98'; g.fillRect(66, 34, 28, 62);
-    g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(26, 100, 76, 6);                        // العتبة
+  // الخامة الواحدة ٤×٤ شبابيك بتنويع (ستارة، شبّاك مظلم، انعكاس سماء): صورة ١٢٨ تتكرّر كانت تبان مطبوعة.
+  // في الخامة: الخليّة = شبّاك (عرض BAY × دور)، وrepeat = ¼ فتبقى الإحداثيّات بالشبابيك.
+  function facade(draw) {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    let seed = 99; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.save(); g.translate(i * 128, j * 128); draw(g, rnd, i, j); g.restore(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(0.25, 0.25);
+    return t;
+  }
+  const aptTex = facade((g, rnd) => {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);                                   // الجدار: لونه من لون المبنى
+    for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(0,0,0,' + (0.02 + rnd() * 0.03) + ')'; g.fillRect(rnd() * 128, rnd() * 128, 6 + rnd() * 20, 3 + rnd() * 10); }      // اتّساخ خفيف
+    g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(0, 0, 128, 4);                             // حدّ الدور
+    g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, 104, 128, 6);                           // ظلّ البلكونة
+    const dark = rnd() < 0.25, curtain = rnd() < 0.35;
+    const glass = g.createLinearGradient(0, 28, 0, 100);
+    glass.addColorStop(0, dark ? '#2b3640' : '#7f97a8'); glass.addColorStop(1, dark ? '#1b232b' : '#3e5262');
+    g.fillStyle = 'rgba(60,60,60,.85)'; g.fillRect(26, 24, 76, 80);                        // الإطار
+    g.fillStyle = glass; g.fillRect(30, 28, 68, 72);
+    if (curtain) { g.fillStyle = rnd() < 0.5 ? 'rgba(236,226,206,.85)' : 'rgba(210,196,170,.8)'; g.fillRect(30, 28, 22 + rnd() * 30, 72); }
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(30, 28); g.lineTo(62, 28); g.lineTo(30, 70); g.fill();          // انعكاس
+    g.fillStyle = 'rgba(40,40,40,.7)'; g.fillRect(63, 28, 2, 72);                          // القاطع
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(20, 104, 88, 4);                      // العتبة
+    if (rnd() < 0.18) { g.fillStyle = '#d9d9d6'; g.fillRect(84, 78, 18, 14); g.fillStyle = '#9a9a98'; for (let k = 0; k < 4; k++) g.fillRect(86, 80 + k * 3, 14, 1); }      // مكيّف
   });
-  const glassTex = cell((g) => {
-    g.fillStyle = '#e6eef4'; g.fillRect(0, 0, 128, 128);                                     // الزجاج: لونه من لون البرج
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(8, 10, 50, 108);                        // لمعة
-    g.fillStyle = 'rgba(20,30,40,.55)'; g.fillRect(0, 0, 128, 7); g.fillRect(0, 0, 6, 128);   // الفواصل
-    g.fillStyle = 'rgba(20,30,40,.25)'; g.fillRect(0, 60, 128, 3);
+  const glassTex = facade((g, rnd, i, j) => {
+    const sky = g.createLinearGradient(0, 0, 128, 128), b = 0.75 + rnd() * 0.35;
+    sky.addColorStop(0, `rgb(${232 * b | 0},${238 * b | 0},${242 * b | 0})`); sky.addColorStop(0.55, `rgb(${196 * b | 0},${206 * b | 0},${214 * b | 0})`); sky.addColorStop(1, `rgb(${150 * b | 0},${162 * b | 0},${172 * b | 0})`);
+    g.fillStyle = sky; g.fillRect(0, 0, 128, 128);                                          // الزجاج: لونه من لون البرج، والانعكاس يختلف من لوح للوح
+    if (rnd() < 0.3) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, 0, 128, 128); }
+    g.fillStyle = 'rgba(30,38,46,.55)'; g.fillRect(0, 0, 128, 14);                          // شريط الدور (البلاطة)
+    g.fillStyle = 'rgba(30,38,46,.6)'; g.fillRect(0, 0, 4, 128); g.fillRect(64, 14, 2, 114);          // الأعمدة الرفيعة
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(6, 16, 20, 112);
   });
   const mats = {
     apt: new THREE.MeshStandardMaterial({ map: aptTex, vertexColors: true, roughness: 0.85, metalness: 0 }),
-    glass: new THREE.MeshStandardMaterial({ map: glassTex, vertexColors: true, roughness: 0.22, metalness: 0.65, envMapIntensity: 1.3 }),
+    glass: new THREE.MeshStandardMaterial({ map: glassTex, vertexColors: true, roughness: 0.18, metalness: 0.55, envMapIntensity: 1.6 }),
     roof: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }),
   };
 
   // —— الدفعة: مباني كثيرة في شبكة واحدة لكلّ خامة (رسم أسرع)
   const fresh = () => ({ apt: { pos: [], nor: [], uv: [], col: [], idx: [] }, glass: { pos: [], nor: [], uv: [], col: [], idx: [] }, roof: { pos: [], nor: [], col: [], idx: [] }, n: 0 });
   let batch = fresh(), idle = 0;
-  function push(dst, src, hex, uv) {
+  // ظلّ عند الأرض (إطباق محيط): أسفل الجدار أغمق ويفتح لين ١٨ م — المباني تقعد على الأرض بدل ما تطفو
+  function push(dst, src, hex, uv, y0) {
     const base = dst.pos.length / 3, c = new THREE.Color(hex);
     for (const v of src.pos) dst.pos.push(v);
     for (const v of src.nor) dst.nor.push(v);
     if (uv) for (const v of src.uv) dst.uv.push(v);
-    for (let i = 0; i < src.pos.length / 3; i++) dst.col.push(c.r, c.g, c.b);
+    for (let i = 0; i < src.pos.length / 3; i++) { const f = y0 == null ? 1 : 0.6 + 0.4 * Math.min(1, Math.max(0, (src.pos[i * 3 + 1] - y0) / 18)); dst.col.push(c.r * f, c.g * f, c.b * f); }
     for (const i of src.idx) dst.idx.push(base + i);
   }
   function flush() {
@@ -66,7 +89,7 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
       g.setAttribute('color', new THREE.Float32BufferAttribute(d.col, 3));
       if (d.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2));
       g.setIndex(d.idx); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, mats[k]); m.userData.osm = true; group.add(m);
+      const m = new THREE.Mesh(g, mats[k]); m.userData.osm = true; m.castShadow = m.receiveShadow = true; group.add(m);
     }
     batch = fresh(); idle = 0;
   }
@@ -78,8 +101,21 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
     if (b.rs) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of b.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); } peak = Math.min(30, Math.max(1.5, Math.min(x1 - x0, z1 - z0) * roofPeak(b.rs))); }
     const g = prism(b.pts, y + mh - sink, b.h - mh + sink, tower ? BAY * 0.6 : BAY, FLOOR_M, peak);
     const k = hash(b.id);
-    push(tower ? batch.glass : batch.apt, g.wall, b.c || (tower ? GLASS : WALLS)[k % 7], true);          // لون الخارطة إن انكتب له لون
-    push(batch.roof, g.roof, b.rc || (b.rs ? (b.c || ROOFS[(k >>> 3) % 4]) : ROOFS[(k >>> 3) % 4]), false);
+    push(tower ? batch.glass : batch.apt, g.wall, b.c || (tower ? GLASS : WALLS)[k % 7], true, y);          // لون الخارطة إن انكتب له لون
+    const roofCol = b.rc || (b.rs ? (b.c || ROOFS[(k >>> 3) % 4]) : ROOFS[(k >>> 3) % 4]);
+    push(batch.roof, g.roof, roofCol, false);
+    // فوق السطح المسطّح: غرفة درج ومكيّفات (اللي يشوفه اللي فوق المدينة في الصور الحقيقيّة)
+    if (!peak && b.h >= 9 && b.h < 250) {
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of b.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
+      const w = x1 - x0, d = z1 - z0, top = y + b.h;
+      if (w > 10 && d > 10) {
+        const inside = (x, z) => { let c = false; const r = b.pts; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { if ((r[i][1] > z) !== (r[j][1] > z) && x < ((r[j][0] - r[i][0]) * (z - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; } return c; };
+        const box = (cx, cz, sx, sz, hh, col) => { if (!inside(cx, cz) || !inside(cx - sx, cz - sz) || !inside(cx + sx, cz + sz) || !inside(cx - sx, cz + sz) || !inside(cx + sx, cz - sz)) return; const q = prism([[cx - sx, cz - sz], [cx + sx, cz - sz], [cx + sx, cz + sz], [cx - sx, cz + sz]], top, hh, 99, 99); push(batch.roof, q.wall, col, false, top - 6); push(batch.roof, q.roof, col, false); };
+        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+        box(cx + ((k & 7) - 3.5) * w * 0.04, cz + (((k >>> 3) & 7) - 3.5) * d * 0.04, Math.min(5, w * 0.12), Math.min(4, d * 0.12), 3.2, 0xd8d4cc);
+        for (let n = 0; n < 3; n++) { const r1 = ((k >>> (6 + n * 4)) & 15) / 15, r2 = ((k >>> (8 + n * 4)) & 15) / 15; box(x0 + w * (0.2 + 0.6 * r1), z0 + d * (0.2 + 0.6 * r2), 1.1, 0.8, 1.3, 0xbfbfbb); }
+      }
+    }
     batch.n++; S.built++;
     if (b.real) S.real++;
   }

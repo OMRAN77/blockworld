@@ -7,7 +7,9 @@ const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split
 const js = (body) => ({ status: 200, contentType: 'text/javascript', body });
 const TILES = `import * as THREE from 'three';
 export class TilesRenderer { constructor() { this.group = new THREE.Group(); const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d'); g.fillStyle = '#cdbb98'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#6b6b70'; for (let i = 0; i < 512; i += 64) { g.fillRect(i, 0, 10, 512); g.fillRect(0, i, 512, 10); }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); m.rotation.x = -Math.PI / 2; m.position.y = 3; this.group.add(m); this.group.updateMatrixWorld(true); this.stats = { visible: 60 }; this.errorTarget = 16; this.lruCache = { minBytesSize: 0, maxBytesSize: 0 }; this.parseQueue = { maxJobs: 5 }; }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) })); m.rotation.x = -Math.PI / 2; m.position.y = 3; this.group.add(m); // الظاهر خفيف للرسم والمخفيّ ثقيل للشعاع (مثل قطع Google اللي نزلت)
+if (window.__heavy) { const hm = new THREE.MeshBasicMaterial({ color: 0x998866 }); for (let i = 0; i < 30; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000, i ? 150 : 40, i ? 150 : 40), hm); q.rotation.x = -Math.PI / 2; q.position.y = 3; q.visible = i === 0; this.group.add(q); } }
+  this.group.updateMatrixWorld(true); this.stats = { visible: 60 }; this.errorTarget = 16; this.lruCache = { minBytesSize: 0, maxBytesSize: 0 }; this.parseQueue = { maxJobs: 5 }; }
   registerPlugin() {} setCamera() {} setResolutionFromRenderer() {} addEventListener() {} update() { this.group.updateMatrixWorld(true); } dispose() {} getAttributions() { return []; } }
 export class EnvironmentControls { constructor() { this.enabled = true; } update() {} }`;
 const PLUG = `export class GoogleCloudAuthPlugin {} export class GLTFExtensionsPlugin {} export class ReorientationPlugin {} export class TilesFadePlugin {}`;
@@ -36,10 +38,16 @@ srv.listen(0, async () => {
     if (/action=osm/.test(u)) { asked.osmServer++; return rt.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"overpass_unavailable","detail":"HTTP 429"}' }); }
     return rt.fulfill({ status: 200, contentType: 'application/json', body: '{"cars":[]}' }); });
   await pg.route(/overpass/, (rt) => { const b = rt.request().postData() || ''; asked.overpass++; if (/building/.test(decodeURIComponent(b))) asked.buildings++; return rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(overpass(b)) }); });
+  if (process.env.CITY_HEAVY) await pg.addInitScript(() => { window.__heavy = true; });
+  await pg.addInitScript(() => { window.__ft = []; let t = performance.now(); const f = (n) => { window.__ft.push(n - t); t = n; requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await pg.goto(`http://127.0.0.1:${port}/extras/real3d.html?debug=1`);
-  await pg.waitForTimeout(6000);
+  await pg.waitForTimeout(process.env.CITY_WAIT ? +process.env.CITY_WAIT : process.env.CITY_BENCH ? 12000 : 6000);
   const state = await pg.evaluate(() => ({ buttons: [...document.querySelectorAll('#bar button')].map((b) => b.textContent), stat: document.getElementById('lifeStat').textContent, msg: document.getElementById('msg').textContent }));
   await pg.screenshot({ path: path.join(process.argv[2] || __dirname, 'city-marina.png') });
+  if (process.env.CITY_BENCH) {          // زمن الإطار على أوّل تحميل بس (النسخة المنشورة تعلّق فما تكمل الباقي)
+    const ft0 = await pg.evaluate(() => { const a = window.__ft.slice(3).sort((x, y) => x - y); return { frames: a.length, medianMs: Math.round(a[a.length >> 1]), p95Ms: Math.round(a[Math.floor(a.length * 0.95)]), maxMs: Math.round(a[a.length - 1]) }; });
+    console.log(JSON.stringify({ stat: state.stat, ft: ft0, errs })); await br.close(); srv.close(); return;
+  }
   // the second city (برج خليفة): its parts, colours and roofs
   await pg.click('#bar button:nth-child(2)'); await pg.waitForTimeout(5000);
   const dt = await pg.evaluate(() => document.getElementById('lifeStat').textContent);
@@ -58,6 +66,7 @@ srv.listen(0, async () => {
   // a covered city: nothing is built over it
   await pg.click('#bar button:nth-child(6)'); await pg.waitForTimeout(3500);
   const ny = await pg.evaluate(() => document.getElementById('lifeStat').textContent);
-  console.log(JSON.stringify({ state, downtown: dt, far, ny, asked, errs }, null, 1));
+  const ft = await pg.evaluate(() => { const a = window.__ft.slice(5).sort((x, y) => x - y); return { frames: a.length, medianMs: Math.round(a[a.length >> 1]), p95Ms: Math.round(a[Math.floor(a.length * 0.95)]), maxMs: Math.round(a[a.length - 1]) }; });
+  console.log(JSON.stringify({ state, downtown: dt, far, ny, asked, errs, ft }, null, 1));
   await br.close(); srv.close();
 });

@@ -14,7 +14,13 @@ export function compactRoads(j) {
   const ways = [];
   for (const e of (j && j.elements) || []) {
     if (e.type !== 'way' || !Array.isArray(e.geometry) || e.geometry.length < 2) continue;
-    ways.push({ t: String((e.tags && e.tags.highway) || ''), o: e.tags && e.tags.oneway === 'yes' ? 1 : 0, n: Array.isArray(e.nodes) ? e.nodes : [], p: e.geometry.map((g) => [r6(g.lat), r6(g.lon)]) });
+    const tg = e.tags || {}, ln = parseInt(tg.lanes, 10), wd = parseFloat(String(tg.width || '').replace(',', '.'));
+    const w = { t: String(tg.highway || ''), o: tg.oneway === 'yes' || tg.oneway === '1' || tg.junction === 'roundabout' ? 1 : 0, n: Array.isArray(e.nodes) ? e.nodes : [], p: e.geometry.map((g) => [r6(g.lat), r6(g.lon)]) };
+    if (ln > 0 && ln < 12) w.ln = ln;                                                 // الحارّات والعرض والجسر والنفق: من الخارطة، والرسم يعتمد عليها (real3d-ground.js)
+    if (wd > 0.5 && wd < 80) w.wd = wd;
+    if (tg.bridge && tg.bridge !== 'no') w.br = 1;
+    if (tg.tunnel && tg.tunnel !== 'no') w.tu = 1;
+    ways.push(w);
   }
   return { ways };
 }
@@ -89,7 +95,40 @@ export async function keptAround(lat, lon, f = (typeof fetch === 'function' ? fe
   }
   return out;
 }
-export const forgetKept = () => { kept.clear(); index = null; };          // للاختبارات
+// —— المدن الكاملة (tools/citytiles.cjs): كل مدينة مربّعات ٠٫٠١° (~١ كم) في extras/data/city/<name>/، تنقرأ اللي حولك بس وأنت تمشي.
+// (المالك ٢ ديسمبر: «الي اريده مدن كامله مش مكان واحد».)
+let cityList = null; const cityIdx = new Map(), cityTiles = new Map();
+const loadCities = (f) => (cityList || (cityList = f('./data/city/cities.json').then((r) => (r.ok ? r.json() : [])).then((a) => (Array.isArray(a) ? a : [])).catch(() => [])));
+/** المدينة الكاملة اللي فيها (lat, lon): { name, box, tile, ni, nj, tiles:Set } أو null. */
+export async function fullCityAt(lat, lon, f = (typeof fetch === 'function' ? fetch : null)) {
+  const list = await loadCities(f), c = list.find((x) => lat >= x.box[0] && lat <= x.box[2] && lon >= x.box[1] && lon <= x.box[3]);
+  if (!c) return null;
+  if (!cityIdx.has(c.name)) cityIdx.set(c.name, f('./data/city/' + c.name + '/index.json').then((r) => (r.ok ? r.json() : null)).then((j) => (j ? { ...j, tiles: new Set(j.tiles) } : null)).catch(() => null));
+  return cityIdx.get(c.name);
+}
+/** مربّع واحد من مدينة كاملة (ينحفظ بعد أوّل مرّة). */
+export function cityTile(city, key, f = (typeof fetch === 'function' ? fetch : null)) {
+  const id = city.name + '/' + key;
+  if (!cityTiles.has(id)) cityTiles.set(id, f('./data/city/' + id.replace('/', '/t_') + '.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  return cityTiles.get(id);
+}
+export const dropTile = (city, key) => cityTiles.delete(city.name + '/' + key);
+/** مفاتيح المربّعات (i_j) اللي تلمس دائرة (lat, lon, r) — الأقرب أوّلًا. */
+export function tilesNear(city, lat, lon, r) {
+  const [S, W] = city.box, T = city.tile, k = Math.cos(lat * Math.PI / 180), dLat = r / 110574, dLon = r / (k * 111320), out = [];
+  for (let i = Math.floor((lat - dLat - S) / T); i <= Math.floor((lat + dLat - S) / T); i++) for (let j = Math.floor((lon - dLon - W) / T); j <= Math.floor((lon + dLon - W) / T); j++) {
+    const key = i + '_' + j; if (!city.tiles.has(key)) continue;
+    const cl = Math.min(Math.max(lat, S + i * T), S + (i + 1) * T), co = Math.min(Math.max(lon, W + j * T), W + (j + 1) * T), d = distM(lat, lon, cl, co);
+    if (d <= r) out.push({ key, i, j, d });
+  }
+  return out.sort((a, b) => a.d - b.d);
+}
+/** بيانات المربّعات حول نقطة داخل مدينة كاملة: [{ ways, b, … }] أو null إن كانت برّا كل مدينة كاملة. */
+export async function tilesAround(lat, lon, r, f = (typeof fetch === 'function' ? fetch : null)) {
+  const city = await fullCityAt(lat, lon, f); if (!city) return null;
+  return (await Promise.all(tilesNear(city, lat, lon, r).map((t) => cityTile(city, t.key, f)))).filter(Boolean);
+}
+export const forgetKept = () => { kept.clear(); index = null; cityList = null; cityIdx.clear(); cityTiles.clear(); };          // للاختبارات
 const near = (pts, lat, lon, r) => pts.some((q) => distM(lat, lon, q[0], q[1]) <= r);
 
 /** استعلام واحد من المتصفّح: الخوادم بالترتيب، أوّل ردّ سليم. يرجع JSON أو null. */
@@ -109,6 +148,8 @@ export async function overpass(query, f = (typeof fetch === 'function' ? fetch :
 }
 /** الشوارع حول نقطة: المحفوظ في اللعبة إن كانت وسط مدينة من القائمة، ثمّ خادم اللعبة، ثمّ المتصفّح نفسه. { ways } أو null. */
 export async function roadsNear(lat, lon, r, f = (typeof fetch === 'function' ? fetch : null)) {
+  const full = await tilesAround(lat, lon, r, f);
+  if (full) return { ways: full.flatMap((c) => (c.ways || []).filter((w) => near(w.p, lat, lon, r))) };          // المدينة الكاملة
   const cities = await keptAround(lat, lon, f);
   if (cities.length) return { ways: cities.flatMap((c) => (c.ways || []).filter((w) => near(w.p, lat, lon, r))) };          // المحفوظ: الشوارع اللي في دائرة (lat, lon, r)
   try {
@@ -120,6 +161,8 @@ export async function roadsNear(lat, lon, r, f = (typeof fetch === 'function' ? 
 }
 /** المباني حول نقطة: المحفوظ في اللعبة، وإلّا من المتصفّح. { b } أو null. */
 export async function buildingsNear(lat, lon, r, f = (typeof fetch === 'function' ? fetch : null)) {
+  const full = await tilesAround(lat, lon, r, f);
+  if (full) return { b: full.flatMap((c) => (c.b || []).filter((x) => near([x.p[0]], lat, lon, r))) };          // المدينة الكاملة
   const cities = await keptAround(lat, lon, f);
   if (cities.some((c) => Array.isArray(c.b) && c.b.length)) return { b: cities.flatMap((c) => (c.b || []).filter((x) => near([x.p[0]], lat, lon, r))) };      // المحفوظ: المباني اللي في دائرة (lat, lon, r)
   const j = await overpass(buildingsQuery(lat.toFixed(5), lon.toFixed(5), r), f);

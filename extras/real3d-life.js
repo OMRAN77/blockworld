@@ -6,20 +6,21 @@ const DRIVE = /^(motorway|trunk|primary|secondary|tertiary|residential|unclassif
 const WALK = /^(pedestrian|footway|path|living_street)$/;
 const SIDEWALK_FROM = /^(primary|secondary|tertiary|residential|unclassified)$/;
 const SPEED = { motorway: 27, trunk: 22, primary: 16, secondary: 14, tertiary: 12, residential: 9, unclassified: 9, service: 6, living_street: 5 };
-const N_CARS = 22, N_PEDS = 36, QUARTER = 402.3;
+const N_CARS = 36, N_PEDS = 50, QUARTER = 402.3;          // زحمة أكثر (المالك ٢ ديسمبر: «السيارات وحركة الناس»)
 
-import { roadsNear } from './real3d-osm.js?v=4';
+import { roadsNear } from './real3d-osm.js?v=5';
+import { makeCar as carModel } from './real3d-cars.js?v=2';
 
 export function initLife(ctx) {
   const { THREE, scene, camera, renderer, getTiles, gl, say, T, $ } = ctx;
   const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
   const DOWN = new THREE.Vector3(0, -1, 0);
-  const groundAt = (x, z, fromY) => {
+  const groundAt = ctx.ground || ((x, z, fromY) => {          // الصفحة تعطينا دالّتها: الشعاع على القطع المرئيّة بس
     const tiles = getTiles(); if (!tiles) return null;
     ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = 3000;
     const h = ray.intersectObject(tiles.group, true)[0];
     return h ? h.point.y : null;
-  };
+  });
   const L = { place: null, lanes: [], walks: [], cars: [], peds: [], models: [], root: new THREE.Group(), gi: 0, weather: null, race: null };
   scene.add(L.root);
 
@@ -46,7 +47,9 @@ export function initLife(ctx) {
   async function loadRoads(p, keep, radius) {
     if (!keep) { L.lanes = []; L.walks = []; L.seen = new Set(); }
     L.status = T('يجلب الشوارع…', 'Loading streets…');
-    const r = await roadsNear(p.lat, p.lon, radius || 700).catch(() => null);      // الخادم، وإن رفضته خوادم الخرائط فالمتصفّح نفسه (real3d-osm.js)
+    // شوارع المدينة المبنيّة من مربّعاتها (خارطة العالم أو المحفوظة) إن وجدت، وإلّا الخادم ثمّ المتصفّح
+    let r = ctx.roads ? await Promise.resolve(ctx.roads(p.lat, p.lon, radius || 700)).catch(() => null) : null;
+    if (!r || !r.ways || !r.ways.length) r = await roadsNear(p.lat, p.lon, radius || 700).catch(() => null);      // الخادم، وإن رفضته خوادم الخرائط فالمتصفّح نفسه (real3d-osm.js)
     if (!r || !r.ways) { L.status = T('تعذّر جلب الشوارع — الزحمة والمشاة بعد قليل', 'Streets unavailable — try again shortly'); return; }
     for (const w of r.ways) {
       const id = w.t + ':' + w.p[0] + ':' + w.p[w.p.length - 1]; if (L.seen.has(id)) continue; L.seen.add(id); // الجلب الثاني حول سيّارتك يتداخل مع الأوّل
@@ -62,7 +65,7 @@ export function initLife(ctx) {
   async function loadModels() {
     if (L.models.length) return;
     const r = await fetch('../api/system?action=car3d&list=1', { cache: 'no-store' }).then((x) => x.json()).catch(() => ({}));
-    const list = (r.cars || []).filter((c) => c.glb).slice(0, 4);
+    const list = (r.cars || []).filter((c) => c.glb).slice(0, 12);          // كل سيّارات المختبر (مجسّمات حقيقيّة) في الزحمة
     await Promise.all(list.map((c) => new Promise((ok) => gl.load(c.glb, (g) => { L.models.push(normalize(g.scene)); ok(); }, undefined, () => ok()))));
   }
   function normalize(m) {
@@ -81,11 +84,10 @@ export function initLife(ctx) {
       const tint = new THREE.Color(PAINT[i % PAINT.length]);
       o.traverse((m) => { if (m.isMesh && m.material && i >= L.models.length) { m.material = m.material.clone(); if (m.material.color) m.material.color.lerp(tint, 0.55); } });
     } else {
-      o = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 4.4), new THREE.MeshStandardMaterial({ color: PAINT[i % PAINT.length], metalness: 0.4, roughness: 0.35 }));
-      body.position.y = 0.75; o.add(body);
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 2.2), new THREE.MeshStandardMaterial({ color: 0x222831, metalness: 0.2, roughness: 0.1 }));
-      cab.position.set(0, 1.45, -0.2); o.add(cab);
+      // سيّارات اللعبة نفسها (real3d-cars.js): أشكال وألوان مختلفة، والتاكسي بلونه
+      const kinds = ['sedan', 'compact', 'suv', 'luxury', 'taxi', 'pickup', 'sports', 'sedan', 'muscle', 'offroad', 'compact', 'coupe', 'van', 'classic', 'suv', 'super', 'sedan', 'ambulance', 'luxury', 'hyper'], k = kinds[i % kinds.length];
+      const own = ['taxi', 'ambulance', 'firetruck'].includes(k);          // بلونها المعروف
+      o = carModel(THREE, k, own ? undefined : PAINT[i % PAINT.length]);
     }
     return o;
   }
@@ -228,10 +230,10 @@ export function initLife(ctx) {
       p.ph += dt * p.v * 5.2; const sw = Math.sin(p.ph) * 0.55;
       p.b.legL.rotation.x = sw; p.b.legR.rotation.x = -sw; p.b.armL.rotation.x = -sw * 0.8; p.b.armR.rotation.x = sw * 0.8;
     }
-    // ثمانية أشعّة أرض في الإطار، بالتناوب على الكلّ
+    // شعاعان للأرض في الإطار (كانت ثمانية)، بالتناوب على الكلّ: ارتفاع الأرض يتغيّر ببطء، وكل شعاع ثقيل على صور Google
     if (tiles) {
       const all = L.cars.length + L.peds.length;
-      for (let k = 0; k < 8 && all; k++) {
+      for (let k = 0; k < 2 && all; k++) {
         L.gi = (L.gi + 1) % all;
         const e = L.gi < L.cars.length ? L.cars[L.gi] : L.peds[L.gi - L.cars.length];
         const o = e.o || e.b.g;

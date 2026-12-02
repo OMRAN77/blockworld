@@ -439,12 +439,15 @@ test('«مدينتك الحقيقيّة»: ضغطة بعيدة عن وسط ال�
   assert.match(h, /say\(snapped \? T\('نزّلنا سيّارتك في وسط المدينة بين المباني'/, 'ويقول للاعب');
 });
 
-test('«مدينتك الحقيقيّة»: مدن عند Google مبانيها مجسّمة (نيويورك، لندن، طوكيو، سان فرانسيسكو) جنب مدن الخليج', () => {
+test('«مدينتك الحقيقيّة»: مدن العالم — ٣٠ مدينة وأكثر، كلها تنبني كاملة (الخليج من مربّعاتها المحفوظة والباقي من خارطة العالم)', () => {
   const h = read('extras/real3d.html');
   for (const c of ['نيويورك — مانهاتن', 'لندن — وسط المدينة', 'طوكيو — شينجوكو', 'سان فرانسيسكو', 'دبي — المارينا', 'الرياض — العليا']) assert.ok(h.includes(c), c);
   const places = h.slice(h.indexOf('const PLACES = ['), h.indexOf('];', h.indexOf('const PLACES = [')));
   for (const m of places.matchAll(/lat: (-?[\d.]+), lon: (-?[\d.]+), h: (\d+), d: (\d+), az: (\d+)/g)) assert.ok(Math.abs(+m[1]) <= 85 && Math.abs(+m[2]) <= 180 && +m[3] > 100 && +m[4] > 300, 'إحداثيات معقولة');
-  assert.equal([...places.matchAll(/\blat: /g)].length, 9);
+  assert.ok([...places.matchAll(/\blat: /g)].length >= 30, 'على الأقلّ ٣٠ مدينة (المالك ٢ ديسمبر)');
+  for (const c of ['باريس — برج إيفل', 'القاهرة — وسط البلد', 'سيدني — دار الأوبرا', 'جدّة — الكورنيش', 'كوالالمبور — البرجان']) assert.ok(h.includes(c), c);
+  for (const line of places.split('\n').filter((l) => /\blat: /.test(l))) assert.ok(/flat: true|world: true/.test(line), 'كل مدينة مبنيّة من الصفر: ' + line.slice(0, 60));
+  assert.ok(h.includes('if (selfBuilt(p)) { buildFlat(p); return; }'));
 });
 
 test('v-blockworld-sky-high: الطيران بلا سقف ولا يوقف بروحه، وفوق العالم الهواء يخفّ شوي شوي وأسرع كل ما ارتفعت', () => {
@@ -511,7 +514,7 @@ test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجس
   const f = async (url) => { calls.push(String(url)); if (String(url).includes('api/system')) return { ok: false, status: 502, json: async () => ({ error: 'overpass_unavailable' }) }; return { ok: true, json: async () => ({ elements: [{ type: 'way', tags: { highway: 'primary' }, nodes: [], geometry: sq.slice(0, 2) }] }) }; };
   O.forgetKept();          // مكان مو من مدن القائمة المحفوظة (v-blockworld-city-data): الخادم ثمّ المتصفّح
   const roads = await O.roadsNear(25.5, 55.5, 700, f);
-  assert.equal(roads.ways.length, 1); assert.ok(calls[0] === './data/index.json' && calls[1].includes('api/system?action=osm') && calls[2] === O.MIRRORS[0], 'المحفوظ، ثمّ الخادم، ثمّ المتصفّح مباشرة');
+  assert.equal(roads.ways.length, 1); assert.ok(calls[0] === './data/city/cities.json' && calls[1] === './data/index.json' && calls[2].includes('api/system?action=osm') && calls[3] === O.MIRRORS[0], 'المدن الكاملة، ثمّ المحفوظ، ثمّ الخادم، ثمّ المتصفّح مباشرة');
   O.forgetKept();
   assert.equal((await O.buildingsNear(25, 55, 900, async () => ({ ok: true, json: async () => ({ elements: [{ type: 'way', id: 9, tags: { building: 'yes' }, geometry: sq }] }) }))).b.length, 1);
   assert.equal(await O.overpass('x', async () => ({ ok: false })), null, 'كل الخوادم رفضت: null بلا خطأ');
@@ -520,10 +523,11 @@ test('«مدينتك الحقيقيّة»: مباني مدن الخليج مجس
   assert.equal((h.match(/flat: true/g) || []).length, 5, 'مدن الخليج الخمس تنبني مبانيها');
   assert.match(h, /const build = initBuildings\(\{ THREE, scene, groundAt, toLocal: life\.toLocal, say, T \}\);/);
   assert.match(h, /if \(typeof build !== 'undefined'\) build\.onPlace\(p\);/);
-  assert.match(h, /ray\.intersectObjects\(\[tiles\.group, build\.group\], true\)\[0\]/, 'السيّارة تصدم في المباني المبنيّة');
-  assert.match(bl, /if \(!p \|\| !p\.flat\) return;/, 'المدن اللي عند Google مبانيها ما ينبني فوقها شي');
+  assert.match(h, /ray\.intersectObjects\(\[\.\.\.visibleMeshes\(\), build\.group\], true\)\[0\]/, 'السيّارة تصدم في المباني المبنيّة');
+  assert.match(bl, /if \(!p \|\| !p\.flat \|\| S\.stream\) return;/, 'المدن اللي عند Google مبانيها ما ينبني فوقها شي (والمدينة الكاملة تجي مبانيها مع مربّعاتها)');
   assert.match(bl, /groundAt\(b\.cx, b\.cz, 1500\)/, 'كل مبنى على الأرض المصوّرة تحته');
-  assert.match(life, /await roadsNear\(p\.lat, p\.lon, radius \|\| 700\)/, 'الزحمة والمشاة: الشوارع بنفس الطريق');
+  assert.match(life, /roadsNear\(p\.lat, p\.lon, radius \|\| 700\)/, 'الزحمة والمشاة: الشوارع بنفس الطريق');
+  assert.match(life, /ctx\.roads \? await Promise\.resolve\(ctx\.roads\(p\.lat, p\.lon, radius \|\| 700\)\)/, 'وفي المدن المبنيّة من نفس مربّعاتها');
   assert.ok(!read('sw.js').includes('extras/'), 'صفحات extras تحتاج النت أصلًا (الخرائط): ما تنحفظ للعب بدون نت، فكل تحديث لها يوصل على طول');
 });
 
@@ -601,8 +605,8 @@ test('الترسانة: خمسة عشر سلاح بأسماء عربية، كل 
 test('«مدينتك الحقيقيّة»: شوارع ومباني كل مدينة محفوظة في اللعبة، وتنقرأ منها أول شي بدون أي خادم', async () => {
   const O = await esm('extras/real3d-osm.js');
   const html = read('extras/real3d.html');
-  const places = [...html.matchAll(/\{ ar: '([^']+)', en: '[^']+',( flat: true,)? lat: (-?[\d.]+), lon: (-?[\d.]+)/g)].map((m) => ({ ar: m[1], flat: !!m[2], lat: +m[3], lon: +m[4] }));
-  assert.equal(places.length, 9);
+  const places = [...html.matchAll(/ar: '([^']+)', en: '[^']+', flat: true, lat: (-?[\d.]+), lon: (-?[\d.]+)/g)].map((m) => ({ ar: m[1], flat: true, lat: +m[2], lon: +m[3] }));
+  assert.equal(places.length, 5, 'مدن الخليج الخمس لها بياناتها المحفوظة (والباقي من خارطة العالم)');
   const index = JSON.parse(read('extras/data/index.json'));
   for (const p of places) {
     const key = O.keptKey(p.lat, p.lon);
@@ -662,4 +666,154 @@ test('«مدينتك الحقيقيّة»: أجزاء المبنى وألوان�
   const bl = read('extras/real3d-build.js');
   assert.match(bl, /prism\(b\.pts, y \+ mh - sink, b\.h - mh \+ sink, tower \? BAY \* 0\.6 : BAY, FLOOR_M, peak\)/, 'الجزء العالي يبدأ من ارتفاعه');
   assert.match(bl, /b\.c \|\| \(tower \? GLASS : WALLS\)\[k % 7\]/, 'لون الخارطة إن انكتب');
+});
+
+test('«مدينتك الحقيقيّة»: المباني تنبني بسرعة وما تعلّق — الشعاع على القطع المرئيّة بس، شعاع واحد في الإطار، والأرض تنحفظ', () => {
+  const h = read('extras/real3d.html'), bl = read('extras/real3d-build.js');
+  assert.match(h, /tiles\.group\.traverseVisible\(\(o\) => \{ if \(o\.isMesh\) visMeshes\.push\(o\); \}\);/, 'القطع المرئيّة بس (المخفيّة تتفحّص بالشعاع بدون فايدة)');
+  assert.match(h, /ray\.intersectObjects\(visibleMeshes\(\), false\)\[0\]/);
+  assert.ok(!/ray\.intersectObject\(tiles\.group, true\)\[0\];\s*\n\s*return h \? h\.point\.y : null;\s*\n\}\nasync function openGarage/.test(h), 'groundAt ما عاد يفحص كل المجموعة');
+  assert.match(bl, /const CELL = 100, RING = /, 'الأرض تنحفظ لكل ١٠٠ م، وجار المكان يعطي ارتفاعه');
+  assert.match(bl, /rayLeft--; y = groundAt\(b\.cx, b\.cz, 1500\);/, 'شعاع واحد في الإطار');
+  assert.match(bl, /miss\.set\(key, clock \+ 1\.5\)/, 'مكان ما نزلت أرضه ما نعيد عليه الشعاع كل إطار');
+  assert.match(bl, /for \(let i = S\.queue\.length - 1; i >= 0 && looked < 200 && performance\.now\(\) - t0 < budget;/, 'الوقت المحدّد للإطار');
+  assert.match(bl, /ground\.clear\(\); miss\.clear\(\);/, 'مدينة جديدة: الأرض تنمسح');
+});
+
+test('«مدينتك الحقيقيّة»: اللعبة ما تعلّق — أشعة الأرض خفيفة (المرئيّ بس، شعاعان للزحمة، شعاع للمباني) والمباني تتمهّل لو الإطار بطيء', () => {
+  const h = read('extras/real3d.html'), bl = read('extras/real3d-build.js'), life = read('extras/real3d-life.js');
+  assert.match(h, /function visibleMeshes\(\) \{/);
+  assert.match(h, /ray\.intersectObjects\(\[\.\.\.visibleMeshes\(\), build\.group\], true\)\[0\]/, 'تصادم السيّارة على المرئيّ بس كل إطار');
+  assert.match(h, /ground: \(x, z, y\) => groundAt\(x, z, y\), roads:/, 'الزحمة تستعمل نفس الدالّة الخفيفة');
+  assert.match(life, /const groundAt = ctx\.ground \|\|/);
+  assert.match(life, /for \(let k = 0; k < 2 && all; k\+\+\) \{/, 'شعاعان للأرض في الإطار للزحمة والمشاة (كانت ثمانية)');
+  assert.match(bl, /const nowT = performance\.now\(\), slow = lastTick && nowT - lastTick > 45; lastTick = nowT;/, 'إطار بطيء: ما نزيد عليه');
+  assert.match(bl, /rayLeft = slow \? 0 : 1;/); assert.match(bl, /budget = slow \? 2 : 6/);
+});
+
+
+test('«مدينتك الحقيقيّة»: مدن الخليج تنبني من الصفر — بحر بالتصويت، شوارع بحاراتها، نخل على الأرصفة، وبلا صور Google', async () => {
+  const G = await esm('extras/real3d-ground.js');
+  // نقطة داخل حلقة
+  const sq = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  assert.ok(G.pointInRing(50, 50, sq) && !G.pointInRing(150, 50, sq));
+  // البحر على يمين خطّ الساحل (البرّ على يساره): خطّ شمال-جنوب عند x = 0 يتّجه شمالًا (dz > 0): يمينه (-dz, dx) = x سالب → البحر غرب الخطّ؟ لا: يمينه x = -1 أي شرق… نفحصها بالقياس
+  const N = 256, cell = 8, half = (N * cell) / 2, at = (x, z, m) => m.sea[Math.floor((z + half) / cell) * N + Math.floor((x + half) / cell)];
+  const north = [[[0, -half - 50], [0, half + 50]]], m1 = G.seaMask(north, N, cell);
+  assert.equal(at(-200, 0, m1), 1, 'يمين الخطّ الشمالي (x سالب في إحداثيّات المشهد) بحر'); assert.equal(at(200, 0, m1), 0, 'يساره برّ');
+  // بذرة غلط على البرّ (خطّ قصير معكوس) ما تغرق الخريطة: التصويت يرفض منطقة البرّ
+  const wrong = [[[0, -half - 50], [0, half + 50]], [[300, 0], [300, 40]], [[300, 40], [300, 80]]];
+  const m2 = G.seaMask(wrong.concat(Array.from({ length: 6 }, (_, i) => [[0, -half + i * 300], [0, -half + i * 300 + 150]])), N, cell);
+  assert.equal(at(-200, 0, m2), 1); assert.ok(!m2.leaked && m2.pct < 0.75, 'البرّ ما انسكب: ' + m2.pct);
+  // شكل الشارع من نوعه وحاراته
+  assert.equal(G.roadStyle('motorway', 0, true).lanes, 3); assert.equal(G.roadStyle('primary', 5, false).lanes, 5);
+  assert.ok(G.roadStyle('footway').walk && !G.roadStyle('residential', 0, false).walk && G.roadStyle('service').marked === false);
+  assert.ok(G.roadStyle('motorway', 4, true).width >= 4 * 3.4, 'العرض من الحارّات');
+  // الشريط: عرضه المطلوب، وجهه لفوق، وv يتراكم بالمسافة
+  const rb = G.ribbon([[0, 0], [0, 24]], 10, 0.5, 12);
+  assert.equal(rb.pos.length, 12); assert.ok(Math.abs(Math.abs(rb.pos[0] - rb.pos[3]) - 10) < 1e-6 && rb.pos[1] === 0.5);
+  assert.ok(Math.abs(rb.uv[5] - 2) < 1e-6, 'v = ٢٤ م / ١٢');
+  const P = (i) => [rb.pos[i * 3], rb.pos[i * 3 + 2]], [p0, p1, p2] = [P(rb.idx[0]), P(rb.idx[1]), P(rb.idx[2])];
+  assert.ok((p1[1] - p0[1]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[1] - p0[1]) > 0, 'الوجه لفوق (طبيعيّ المثلّث +y)');
+  // نخل على جانبي الشارع بعيد عن محوره بالمسافة المطلوبة وثابت لنفس البذرة
+  const tr = G.alongRoad([[0, 0], [0, 240]], 9, 24, 1, G.rngOf(5));
+  assert.ok(tr.length >= 18 && tr.every(([x]) => Math.abs(Math.abs(x) - 9) < 1e-6), 'على جانبين، ٩ م من المحور');
+  assert.deepEqual(G.alongRoad([[0, 0], [0, 240]], 9, 24, 0.5, G.rngOf(5)), G.alongRoad([[0, 0], [0, 240]], 9, 24, 0.5, G.rngOf(5)));
+  // بيانات المدن الخمس فيها المساحات والساحل (والرياض بلا بحر) والشوارع فيها الحارّات
+  const fs = require('fs'), idx = JSON.parse(fs.readFileSync('extras/data/index.json', 'utf8'));
+  const d = (k) => JSON.parse(fs.readFileSync('extras/data/osm-' + k + '.json', 'utf8'));
+  for (const k of ['25.079-55.139', '25.197-55.274', '24.470-54.340', '24.711-46.674', '25.322-51.531']) { assert.ok(idx.includes(k)); const c = d(k); assert.ok(c.areas.length > 50 && Array.isArray(c.trees) && c.ways.some((w) => w.ln), k); }
+  assert.ok(d('25.079-55.139').coast.length > 5 && d('25.322-51.531').coast.length > 5 && d('24.711-46.674').coast.length === 0);
+  // الصفحة: مدن الخليج ما تحمّل Google ولا تطلب مفتاحًا، وتستعمل الأرض المبنيّة
+  const h = fs.readFileSync('extras/real3d.html', 'utf8');
+  assert.ok(h.includes('if (selfBuilt(p)) { buildFlat(p); return; }'), 'مبنيّة → بناء ذاتيّ قبل TilesRenderer');
+  assert.ok(h.indexOf('if (selfBuilt(p)) { buildFlat(p)') < h.indexOf('tiles = new TilesRenderer()'));
+  assert.ok(/!key && !selfBuilt\(PLACES\[i\]\)/.test(h), 'بلا مفتاح تشتغل المدن المبنيّة');
+  assert.ok(h.includes("tiles.selfBuilt ? '© OpenStreetMap'"), 'الاعتماد بلا Google');
+  for (const m of ['real3d-ground.js?v=2', 'initGround', 'makeCollider']) assert.ok(h.includes(m), m);
+});
+
+test('«مدينتك الحقيقيّة»: المدينة الكاملة بالمربّعات — تنبني حولك وتنشال اللي وراك، بحرها بعمقه، وأبراجها من بعيد', async () => {
+  const fs = require('fs'), O = await esm('extras/real3d-osm.js');
+  const list = JSON.parse(fs.readFileSync('extras/data/city/cities.json', 'utf8'));
+  for (const n of ['dubai', 'abudhabi', 'riyadh', 'doha']) assert.ok(list.some((c) => c.name === n), n);
+  const idx = JSON.parse(fs.readFileSync('extras/data/city/dubai/index.json', 'utf8')), city = { ...idx, tiles: new Set(idx.tiles) };
+  // المربّعات حول المارينا: الأقرب أوّلًا، وكلها داخل الدائرة
+  const near = O.tilesNear(city, 25.079, 55.139, 1500);
+  assert.ok(near.length >= 4 && near[0].d === 0 && near.every((t, i) => !i || t.d >= near[i - 1].d), 'الأقرب أوّلًا');
+  const t = JSON.parse(fs.readFileSync('extras/data/city/dubai/t_' + near[0].key + '.json', 'utf8'));
+  assert.ok(t.b.length && t.ways.length, 'مربّع المارينا فيه مبانٍ وشوارع');
+  // البحر بعمقه: مربّع على البحر فيه خلايا ضحلة وعميقة، وفكّ الضغط يعطي w×h خليّة
+  const S = await esm('extras/real3d-stream.js');
+  const seaTile = idx.tiles.map((k) => JSON.parse(fs.readFileSync('extras/data/city/dubai/t_' + k + '.json', 'utf8'))).find((x) => x.sea);
+  const d = S.unRle(seaTile.sea); assert.equal(d.length, seaTile.sea.w * seaTile.sea.h); assert.ok(d.some((v) => v === 1) && d.some((v) => v >= 3), 'ضحل قرب الشاطئ وعميق بعيد');
+  assert.deepEqual([...S.unRle({ w: 3, h: 2, r: '0,13,22' })], [0, 1, 1, 1, 2, 2], '«قيمة+عدد»');
+  // الأبراج من بعيد: برج خليفة (أطول من ٨٠٠ م) في أبراج دبي
+  const sky = JSON.parse(fs.readFileSync('extras/data/city/dubai/skyline.json', 'utf8'));
+  assert.ok(sky.some((x) => x.h > 800) && sky.every((x) => x.k && x.h >= 40), 'برج خليفة من بعيد');
+  // الصفحة: المدينة الكاملة أوّلًا، والمباني تجي مع مربّعاتها
+  const h = fs.readFileSync('extras/real3d.html', 'utf8'), bl = fs.readFileSync('extras/real3d-build.js', 'utf8');
+  assert.ok(h.includes('const streaming = await stream.start(p);') && h.includes('if (streaming) {') && h.includes("build.onPlace(p, { stream: true })") && h.includes('stream.update(viewFocus(f))'));
+  assert.ok(/function addTile\(tile, list\)/.test(bl) && /function dropTile\(tile\)/.test(bl), 'مباني المربّع تنبني معه وتنشال معه');
+});
+
+test('«مدينتك الحقيقيّة» عالميّة: أيّ مدينة كاملة من خارطة العالم (قارئ المربّعات، التحويل، القصّ على حدود المربّع)', async () => {
+  const M = await esm('extras/mvt.js'), Wd = await esm('extras/real3d-world.js');
+  // أوامر الرسم: MoveTo(1) ثمّ LineTo(2) نقطتين ثمّ ClosePath
+  const zz = (n) => (n << 1) ^ (n >> 31);
+  const g = M.geometry([9, zz(10), zz(10), 18, zz(100), zz(0), zz(0), zz(100), 15]);
+  assert.deepEqual(g, [[[10, 10], [110, 10], [110, 110], [10, 10]]]);
+  // رقم المربّع ورجوعه
+  const [x, y] = M.tileXY(48.8584, 2.2945, 14), [la, lo] = M.tileToLatLon(14, x, y, 2048, 2048, 4096);
+  assert.ok(Math.abs(la - 48.8584) < 0.02 && Math.abs(lo - 2.2945) < 0.02, 'وسط المربّع قرب برج إيفل');
+  // مبنى على حدّ المربّع ينقصّ (ما يطلع مرّتين)، وخطّ يطلع منه ينقصّ
+  const c = Wd.clipToTile([[-50, 10], [50, 10], [50, 60], [-50, 60], [-50, 10]], 4096);
+  assert.ok(c.every((q) => q[0] >= 0) && c.length === 4);
+  assert.equal(Wd.clipLineToTile([[-100, 5], [-50, 5]], 4096).length, 0);
+  // مربّع مصنوع: مبنى (ارتفاعه من الخارطة)، شارع رئيسيّ منحدر، حديقة، بحر
+  const sq = (x0, y0, d) => [[x0, y0], [x0 + d, y0], [x0 + d, y0 + d], [x0, y0 + d], [x0, y0]];
+  const layers = { building: { extent: 4096, features: [{ type: 3, props: { render_height: 120, render_min_height: 10 }, geom: [sq(100, 100, 200)] }] },
+    transportation: { extent: 4096, features: [{ type: 2, props: { class: 'primary', ramp: 1, oneway: 1 }, geom: [[[0, 2000], [4096, 2000]]] }, { type: 2, props: { class: 'rail' }, geom: [[[0, 0], [10, 10]]] }] },
+    park: { extent: 4096, features: [{ type: 3, props: { class: 'park' }, geom: [sq(1000, 1000, 500)] }] },
+    water: { extent: 4096, features: [{ type: 3, props: { class: 'ocean' }, geom: [sq(3000, 3000, 900)] }] },
+    poi: { extent: 4096, features: [{ type: 1, props: { class: 'museum', name: 'Louvre', 'name:ar': 'متحف اللوفر', rank: 1 }, geom: [[[500, 500]]] }] } };
+  const d = Wd.convert(layers, 14, x, y);
+  assert.equal(d.b.length, 1); assert.equal(d.b[0].h, 120); assert.equal(d.b[0].mh, 10);
+  assert.equal(d.ways.length, 1, 'سكّة القطار مو شارع'); assert.equal(d.ways[0].t, 'primary_link'); assert.equal(d.ways[0].o, 1);
+  assert.equal(d.areas[0].k, 'green'); assert.equal(d.water.length, 1); assert.equal(d.pois[0].n, 'متحف اللوفر');
+  assert.equal(Wd.areaOf('landcover', { class: 'wood' }), 'forest'); assert.equal(Wd.areaOf('landuse', { class: 'industrial' }), 'industrial');
+  // المصدر: المربّعات حول نقطة الأقرب أوّلًا
+  const src = Wd.worldSource(async () => ({ ok: false }));
+  const near = src.near(48.8584, 2.2945, 2300); assert.ok(near.length >= 4 && near[0].d === 0 && near.every((t, i) => !i || t.d >= near[i - 1].d));
+  const r = src.rect(near[0].key); assert.ok(r.s < 48.8584 && r.n > 48.8584 && r.w < 2.2945 && r.e > 2.2945);
+  // الصفحة تقرأ خارطة العالم للمدن اللي ما لها مربّعات محفوظة، والبيئة تسمح بالخارطة المجانيّة بلا مفتاح
+  const st = read('extras/real3d-stream.js'); assert.ok(st.includes('worldSource()') && st.includes("const city = full ? citySource(full) : (world || (world = worldSource()));"));
+  assert.ok(read('extras/real3d-world.js').includes("'https://tiles.openfreemap.org/planet'"));
+});
+
+test('«مدينتك الحقيقيّة» لعبة: سيّارات الكراج، المهمّات وجوائزها، والكلام النظيف مع الربع', async () => {
+  const C = await esm('extras/real3d-cars.js'), P = await esm('extras/real3d-play.js'), N = await esm('extras/real3d-net.js');
+  assert.ok(C.CARS.length >= 6 && C.CARS.some((c) => c.id === 'taxi'));
+  // الجسم ناعم: المنحنى يمرّ بنقاطه، وأعلى نقطة في المقطع فوق خطّ الشبابيك، والعرض يضيق لفوق (الكابينة)
+  assert.equal(C.curve([[0, 1], [1, 3]], 0.5), 2); assert.equal(C.curve([[0, 1], [1, 3]], -1), 1);
+  const S = { L: 4.7, W: 1.84, top: [[0, 0.6], [0.5, 1.45], [1, 0.9]], bot: 0.3, wid: [[0, 1], [1, 1]], belt: 1.0 };
+  const topP = C.bodyPoint(S, 0.5, Math.PI / 2), side = C.bodyPoint(S, 0.5, 0), upper = C.bodyPoint(S, 0.5, Math.PI / 3);
+  assert.ok(Math.abs(topP[1] - 1.45) < 1e-6 && Math.abs(topP[0]) < 1e-4 && Math.abs(side[0] - 0.92) < 1e-6 && upper[0] < side[0], 'السقف فوق، والجنب أعرض من الكابينة');
+  // الجائزة كاملة لو وصلت بنصّ الوقت، ونصّها لو وصلت آخره، والوقت يكبر مع المسافة
+  assert.equal(P.prize(100, 10, 40), 100); assert.equal(P.prize(100, 40, 40), 50); assert.equal(P.prize(100, 30, 40), 75);
+  assert.ok(P.allowFor(1000) > P.allowFor(500) && P.allowFor(0) === 20);
+  assert.deepEqual(P.MISSIONS.map((m) => m.id), ['taxi', 'delivery', 'race', 'landmark']);
+  // الكلام: الكلمات الممنوعة نجوم (كلمة كاملة بس، فـ«رزق» و«عكس» تبقى)، ولا HTML
+  assert.equal(N.cleanLine('يا كلب رزق عكس هلا'), 'يا *** رزق عكس هلا');
+  assert.ok(!/[<>]/.test(N.cleanLine('<script>x</script>')));
+  assert.equal(N.cleanLine('الحمار').replace(/\*/g, ''), '');
+  assert.equal(N.cleanName(''), 'لاعب');
+  assert.deepEqual(Object.keys(N.TEAMS), ['r', 'b']);
+  // وسيط الغرف يقبل عالم المدينة
+  assert.match(read('api/play-room.js'), /const WORLDS = new Set\(\[[^\]]*'city'[^\]]*\]\)/);
+  const h = read('extras/real3d.html');
+  // المجسّمات الحقيقيّة الموجودة بألوان ثانية (بلا أيّ كلفة: المالك «بدون اي تكلفه ابدا»)
+  const SR = await esm('extras/real3d-showroom.js'); assert.equal(SR.TINTS.length, 6);
+  assert.ok(read('extras/real3d-showroom.js').includes('onPickLab(c, t)') && read('extras/real3d.html').includes('function choose(c, tint) {') && read('extras/real3d.html').includes('o.material.color.lerp(col, 0.6)'));
+  for (const m of ["createCityNet({", "createPlay({", "chooseBuilt(c)", "'🎯 ' + T('مهمّات (M)'", "if (!DRV.car || controls.enabled || DRV.walk) return;"]) assert.ok(h.includes(m), m);
 });

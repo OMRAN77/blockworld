@@ -286,12 +286,12 @@ async function openGarage() {
   const g = $('garage');
   if (g.style.display === 'flex') { g.style.display = 'none'; return; }
   // كراج اللعبة: سيّاراتها المبنيّة بالكود (للكل)، وبعدها سيّارات مختبر السيّارات إن وجدت
-  g.innerHTML = '';
-  for (const c of CARS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'carPick'; b.innerHTML = '<i style="background:#' + c.col.toString(16).padStart(6, '0') + '"></i>' + T(c.ar, c.en); b.onclick = () => chooseBuilt(c); g.appendChild(b); }
-  g.style.display = 'flex';
+  // سيّارات المختبر (مجسّمات حقيقيّة) أوّل، وبعدها سيّارات اللعبة المبنيّة بالكود
+  g.innerHTML = ''; g.style.display = 'flex';
   const r = await fetch('../api/system?action=car3d&list=1', { cache: 'no-store' }).then((x) => x.json()).catch(() => ({}));
   DRV.cars = (r.cars || []).filter((c) => c.glb);
   DRV.cars.forEach((c) => { const im = document.createElement('img'); im.src = c.image; im.title = c.desc || ''; im.onclick = () => choose(c); g.appendChild(im); });
+  for (const c of CARS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'carPick'; b.innerHTML = '<i style="background:#' + c.col.toString(16).padStart(6, '0') + '"></i>' + T(c.ar, c.en); b.onclick = () => chooseBuilt(c); g.appendChild(b); }
 }
 function chooseBuilt(c) {
   $('garage').style.display = 'none';

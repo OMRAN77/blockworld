@@ -65,7 +65,7 @@ export function initLife(ctx) {
   async function loadModels() {
     if (L.models.length) return;
     const r = await fetch('../api/system?action=car3d&list=1', { cache: 'no-store' }).then((x) => x.json()).catch(() => ({}));
-    const list = (r.cars || []).filter((c) => c.glb).slice(0, 4);
+    const list = (r.cars || []).filter((c) => c.glb).slice(0, 12);          // كل سيّارات المختبر (مجسّمات حقيقيّة) في الزحمة
     await Promise.all(list.map((c) => new Promise((ok) => gl.load(c.glb, (g) => { L.models.push(normalize(g.scene)); ok(); }, undefined, () => ok()))));
   }
   function normalize(m) {

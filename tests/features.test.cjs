@@ -794,7 +794,11 @@ test('«مدينتك الحقيقيّة» عالميّة: أيّ مدينة كا
 test('«مدينتك الحقيقيّة» لعبة: سيّارات الكراج، المهمّات وجوائزها، والكلام النظيف مع الربع', async () => {
   const C = await esm('extras/real3d-cars.js'), P = await esm('extras/real3d-play.js'), N = await esm('extras/real3d-net.js');
   assert.ok(C.CARS.length >= 6 && C.CARS.some((c) => c.id === 'taxi'));
-  assert.deepEqual(C.clipY([[0, 0], [0, 1], [2, 2], [4, 1], [4, 0]], 1.5, false), [[1, 1.5], [2, 2], [3, 1.5]], 'الكابينة فوق خطّ الشبابيك');
+  // الجسم ناعم: المنحنى يمرّ بنقاطه، وأعلى نقطة في المقطع فوق خطّ الشبابيك، والعرض يضيق لفوق (الكابينة)
+  assert.equal(C.curve([[0, 1], [1, 3]], 0.5), 2); assert.equal(C.curve([[0, 1], [1, 3]], -1), 1);
+  const S = { L: 4.7, W: 1.84, top: [[0, 0.6], [0.5, 1.45], [1, 0.9]], bot: 0.3, wid: [[0, 1], [1, 1]], belt: 1.0 };
+  const topP = C.bodyPoint(S, 0.5, Math.PI / 2), side = C.bodyPoint(S, 0.5, 0), upper = C.bodyPoint(S, 0.5, Math.PI / 3);
+  assert.ok(Math.abs(topP[1] - 1.45) < 1e-6 && Math.abs(topP[0]) < 1e-4 && Math.abs(side[0] - 0.92) < 1e-6 && upper[0] < side[0], 'السقف فوق، والجنب أعرض من الكابينة');
   // الجائزة كاملة لو وصلت بنصّ الوقت، ونصّها لو وصلت آخره، والوقت يكبر مع المسافة
   assert.equal(P.prize(100, 10, 40), 100); assert.equal(P.prize(100, 40, 40), 50); assert.equal(P.prize(100, 30, 40), 75);
   assert.ok(P.allowFor(1000) > P.allowFor(500) && P.allowFor(0) === 20);

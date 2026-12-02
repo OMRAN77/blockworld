@@ -116,11 +116,12 @@ export function createCityNet({ THREE, scene, me, lanes, say, T }) {
     } catch (e) { busy = ''; error = T('ما قدرت أوصل للموقع.', 'Could not reach the site.'); }
     draw();
   }
+  // ما نعيد رسم اللوحة كل سؤال إلّا لو جا طلب جديد (الأزرار كانت تتبدّل تحت الماوس)
   async function poll() {
     if (role !== 'host') return;
     try { const r = await call({ op: 'pending', code, key }); if (r.error === 'no-room') { error = T('انتهى وقت الكود — افتح غرفة جديدة.', 'Code expired.'); clearInterval(pollT); draw(); return; }
-      for (const j of r.joins || []) if (!asks.some((a) => a.id === j.id)) { asks.push(j); say(cleanName(j.name) + T(' يبي يدخل غرفتك — افتح «العب مع ربعك».', ' wants to join.')); setTimeout(() => say(''), 4000); }
-      draw(); } catch (e) { /* المرّة الجاية */ }
+      let fresh = false; for (const j of r.joins || []) if (!asks.some((a) => a.id === j.id)) { asks.push(j); fresh = true; say(cleanName(j.name) + T(' يبي يدخل غرفتك — افتح «العب مع ربعك».', ' wants to join.')); setTimeout(() => say(''), 4000); }
+      if (fresh) draw(); } catch (e) { /* المرّة الجاية */ }
   }
   async function admit(id) {
     const i = asks.findIndex((a) => a.id === id); if (i < 0) return; const a = asks.splice(i, 1)[0];

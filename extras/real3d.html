@@ -65,7 +65,7 @@ import { keptAround } from './real3d-osm.js?v=5';
 import { initStream } from './real3d-stream.js?v=2';
 import { createCityNet } from './real3d-net.js?v=1';
 import { CARS, makeCar } from './real3d-cars.js?v=2';
-import { createShowroom } from './real3d-showroom.js?v=1';
+import { createShowroom } from './real3d-showroom.js?v=2';
 import { createPlay } from './real3d-play.js?v=1';
 import { initModes } from './real3d-modes.js?v=1';
 
@@ -286,7 +286,7 @@ function groundAt(x, z, fromY) {
 // الكراج: معرض بأقسام ومنصّات مضيئة (real3d-showroom.js)، وسيّارات المختبر قسم «مجسّمات حقيقيّة»
 let showroom = null;
 async function openGarage() {
-  if (!showroom) showroom = createShowroom({ THREE, makeCar, CARS, T, onPick: (c) => chooseBuilt(c), onPickLab: (c) => choose(c) });
+  if (!showroom) showroom = createShowroom({ THREE, makeCar, CARS, T, onPick: (c) => chooseBuilt(c), onPickLab: (c, tint) => choose(c, tint) });
   const r = await fetch('../api/system?action=car3d&list=1', { cache: 'no-store' }).then((x) => x.json()).catch(() => ({}));
   DRV.cars = (r.cars || []).filter((c) => c.glb);
   showroom.open(DRV.cars);
@@ -296,10 +296,12 @@ function chooseBuilt(c) {
   DRV.pick = makeCar(THREE, c.id); DRV.placing = true; DRV.kind = c.id;
   say(T('انقر على أيّ شارع لتنزل السيّارة هناك', 'Click any street to drop the car there'));
 }
-function choose(c) {
+function choose(c, tint) {
   $('garage').style.display = 'none'; say(T('يحمّل السيّارة…', 'Loading the car…'));
   gl.load(c.glb, (g) => {
     const m = g.scene;
+    // لون ثاني لنفس المجسّم (من المعرض): نخلط لون الخامة بلون الطلاء، والخامة تنسخ فما يتغيّر الأصل
+    if (tint != null) { const col = new THREE.Color(tint); m.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.lerp(col, 0.6); } }); }
     const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
     // الطول الحقيقيّ ٤٫٧ م، والطول على المحور الأطول؛ نديره ليكون الطول على Z
     const alongX = size.x > size.z; const s = 4.7 / Math.max(size.x, size.z, 0.001);

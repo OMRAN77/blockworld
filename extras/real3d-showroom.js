@@ -13,13 +13,15 @@ export const SECTIONS = [
   { id: 'service', ar: 'خدمات', en: 'Service', cars: ['ambulance', 'firetruck'], glow: 0xff4d5e },
 ];
 
+export const TINTS = [0xd7262e, 0x2a6df4, 0xe8a317, 0x2fb34a, 0x8b3dff, 0x1c1c1e];          // ألوان الطلاء للمجسّمات الحقيقيّة
+
 export function createShowroom({ THREE, makeCar, CARS, T, onPick, onPickLab }) {
   const css = document.createElement('style');
   css.textContent = `#srRoom{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 30%,#2a2440,#0b0c14 70%);color:#fff;font-family:inherit}
 #srRoom.open{display:flex}#srTabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:14px 12px 6px}#srTabs button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:8px 16px;font:800 14px inherit;font-family:inherit;cursor:pointer}
 #srTabs button.on{background:#f2a33a;color:#1a1206;border-color:#f2a33a}#srTitle{text-align:center;font:900 22px inherit;font-family:inherit;margin-top:6px;letter-spacing:1px}
 #srCanvas{flex:1;width:100%;min-height:0;cursor:pointer}#srLab{display:none;flex-wrap:wrap;gap:12px;justify-content:center;padding:20px}#srLab img{width:220px;height:150px;object-fit:cover;border-radius:14px;border:2px solid rgba(255,255,255,.2);cursor:pointer}
-#srLab img:hover{border-color:#f2a33a}#srClose{position:absolute;top:12px;inset-inline-end:14px;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:999px;width:40px;height:40px;font-size:18px;cursor:pointer}
+#srLab img:hover{border-color:#f2a33a}.srCar{display:flex;flex-direction:column;gap:6px;align-items:center}.srTints{display:flex;gap:6px}.srTints button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.6);cursor:pointer;padding:0}#srClose{position:absolute;top:12px;inset-inline-end:14px;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:999px;width:40px;height:40px;font-size:18px;cursor:pointer}
 #srHint{text-align:center;opacity:.7;font-size:13px;padding:0 0 12px}`;
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'srRoom';
@@ -74,7 +76,15 @@ export function createShowroom({ THREE, makeCar, CARS, T, onPick, onPickLab }) {
     lab = labCars || [];
     const tabs = SECTIONS.map((s) => '<button type="button" data-s="' + s.id + '">' + T(s.ar, s.en) + '</button>').join('') + (lab.length ? '<button type="button" data-s="lab">⭐ ' + T('مجسّمات حقيقيّة', 'Real models') + '</button>' : '');
     $('srTabs').innerHTML = tabs; $('srTabs').querySelectorAll('button').forEach((b) => (b.onclick = () => show(b.dataset.s)));
-    $('srLab').innerHTML = ''; for (const c of lab) { const im = document.createElement('img'); im.src = c.image; im.title = c.desc || ''; im.onclick = () => { close(); onPickLab(c); }; $('srLab').appendChild(im); }
+    // المجسّمات الحقيقيّة (سيّارات المختبر الموجودة): كل وحدة بلونها الأصلي وبستّة ألوان ثانية — تنويع بلا أيّ كلفة
+    $('srLab').innerHTML = '';
+    for (const c of lab) {
+      const box = document.createElement('div'); box.className = 'srCar';
+      const im = document.createElement('img'); im.src = c.image; im.title = c.desc || ''; im.onclick = () => { close(); onPickLab(c, null); }; box.appendChild(im);
+      const row = document.createElement('div'); row.className = 'srTints';
+      for (const t of TINTS) { const b = document.createElement('button'); b.type = 'button'; b.style.background = '#' + t.toString(16).padStart(6, '0'); b.onclick = () => { close(); onPickLab(c, t); }; row.appendChild(b); }
+      box.appendChild(row); $('srLab').appendChild(box);
+    }
     root.classList.add('open'); show(lab.length ? 'lab' : section); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
   function close() { root.classList.remove('open'); cancelAnimationFrame(raf); }

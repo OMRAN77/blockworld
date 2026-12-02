@@ -812,6 +812,9 @@ test('«مدينتك الحقيقيّة» لعبة: سيّارات الكراج�
   // وسيط الغرف يقبل عالم المدينة
   assert.match(read('api/play-room.js'), /const WORLDS = new Set\(\[[^\]]*'city'[^\]]*\]\)/);
   const h = read('extras/real3d.html');
+  // المجسّمات الحقيقيّة الموجودة بألوان ثانية (بلا أيّ كلفة: المالك «بدون اي تكلفه ابدا»)
+  const SR = await esm('extras/real3d-showroom.js'); assert.equal(SR.TINTS.length, 6);
+  assert.ok(read('extras/real3d-showroom.js').includes('onPickLab(c, t)') && read('extras/real3d.html').includes('function choose(c, tint) {') && read('extras/real3d.html').includes('o.material.color.lerp(col, 0.6)'));
   for (const m of ["createCityNet({", "createPlay({", "chooseBuilt(c)", "'🎯 ' + T('مهمّات (M)'", "if (!DRV.car || controls.enabled || DRV.walk) return;"]) assert.ok(h.includes(m), m);
 });
 

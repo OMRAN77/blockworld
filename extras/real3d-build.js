@@ -7,7 +7,7 @@
 //   const build = initBuildings({ THREE, scene, groundAt, toLocal, say, T });
 //   build.onPlace(place);   build.near(pos);   build.tick(dt, focus);   build.group   build.state
 
-import { buildingsNear, prism, roofPeak, FLOOR_M } from './real3d-osm.js?v=4';
+import { buildingsNear, prism, roofPeak, FLOOR_M } from './real3d-osm.js?v=5';
 
 const BAY = 3.2;
 // ألوان خليجيّة: عماير بيضاء ورمليّة، وأبراج زجاج أزرق ورماديّ وبرونزيّ
@@ -19,7 +19,7 @@ const ROOFS = [0xb5afa3, 0xa59f93, 0xbdb7ab, 0x99938a];
 export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBuildings = buildingsNear }) {
   const group = new THREE.Group(); group.name = 'osm-buildings'; scene.add(group);
   const ground = new Map();          // الأرض كلّ ١٠٠ م (أرض الخليج مستوية تقريبًا): مبنى يجاور مبنى يأخذ نفس القياس بدل شعاع جديد
-  const S = { place: null, queue: [], seen: new Set(), built: 0, total: 0, real: 0, status: '', centres: [], loading: 0, lastY: null };
+  const S = { place: null, queue: [], seen: new Set(), byTile: new Map(), stream: false, built: 0, total: 0, real: 0, status: '', centres: [], loading: 0, lastY: null };
 
   // —— خامتان للجدران (عمارة، برج زجاج) وواحدة للسطح. الخليّة الواحدة من الصورة = شبّاك واحد (عرض BAY × دور)
   function cell(draw) {
@@ -67,7 +67,7 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
   };
 
   // —— الدفعة: مباني كثيرة في شبكة واحدة لكلّ خامة (رسم أسرع)
-  const fresh = () => ({ apt: { pos: [], nor: [], uv: [], col: [], idx: [] }, glass: { pos: [], nor: [], uv: [], col: [], idx: [] }, roof: { pos: [], nor: [], col: [], idx: [] }, n: 0 });
+  const fresh = (tile = '') => ({ tile, apt: { pos: [], nor: [], uv: [], col: [], idx: [] }, glass: { pos: [], nor: [], uv: [], col: [], idx: [] }, roof: { pos: [], nor: [], col: [], idx: [] }, n: 0 });
   let batch = fresh(), idle = 0;
   // ظلّ عند الأرض (إطباق محيط): أسفل الجدار أغمق ويفتح لين ١٨ م — المباني تقعد على الأرض بدل ما تطفو
   function push(dst, src, hex, uv, y0) {
@@ -88,7 +88,7 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
       g.setAttribute('color', new THREE.Float32BufferAttribute(d.col, 3));
       if (d.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(d.uv, 2));
       g.setIndex(d.idx); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, mats[k]); m.userData.osm = true; m.castShadow = m.receiveShadow = true; group.add(m);
+      const m = new THREE.Mesh(g, mats[k]); m.userData.osm = true; m.userData.tile = batch.tile; if (k === 'roof') m.userData.n = batch.n; m.castShadow = m.receiveShadow = true; group.add(m);
     }
     batch = fresh(); idle = 0;
   }
@@ -123,31 +123,46 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
     S.status = S.loading ? T('يجيب المباني…', 'Loading buildings…') : S.total ? T('مباني ', 'buildings ') + S.built + '/' + S.total : '';
   }
   async function load(lat, lon, r) {
-    const place = S.place; S.loading++; stat();
+    const place = S.place, gen = S.gen; S.loading++; stat();
     const res = await fetchBuildings(lat, lon, r).catch(() => null);
     S.loading--;
-    if (S.place !== place) return;                                             // انتقل لمدينة ثانية والردّ في الطريق
+    if (S.place !== place || S.gen !== gen) return;                                             // انتقل لمدينة ثانية والردّ في الطريق
     if (!res) { if (S.total) stat(); else S.status = T('تعذّر جلب المباني الحين — جرّب بعد شوي', 'Buildings unavailable — try again shortly'); return; }      // اللي انبنى يبقى ظاهر في السطر
-    for (const b of res.b) {
-      const key = b.id + ':' + b.p[0][0] + ':' + b.p[0][1]; if (S.seen.has(key)) continue; S.seen.add(key);
-      const pts = b.p.map(([la, lo]) => { const v = toLocal(la, lo); return [v.x, v.z]; });
-      let cx = 0, cz = 0; for (const q of pts) { cx += q[0]; cz += q[1]; } cx /= pts.length; cz /= pts.length;
-      S.queue.push({ id: b.id, h: b.h, mh: b.mh || 0, real: b.real, t: b.t, c: b.c || '', rc: b.rc || '', rs: b.rs || '', pts, cx, cz, wait: 0 }); S.total++;
-    }
+    enqueue(res.b, '');
     stat();
   }
+  function enqueue(list, tile) {
+    const keys = tile ? (S.byTile.get(tile) || []) : null;
+    for (const b of list) {
+      const key = b.id + ':' + b.p[0][0] + ':' + b.p[0][1]; if (S.seen.has(key)) continue; S.seen.add(key); if (keys) keys.push(key);
+      const pts = b.p.map(([la, lo]) => { const v = toLocal(la, lo); return [v.x, v.z]; });
+      let cx = 0, cz = 0; for (const q of pts) { cx += q[0]; cz += q[1]; } cx /= pts.length; cz /= pts.length;
+      S.queue.push({ id: b.id, h: b.h, mh: b.mh || 0, real: b.real, t: b.t || 'yes', c: b.c || '', rc: b.rc || '', rs: b.rs || '', pts, cx, cz, wait: 0, tile }); S.total++;
+    }
+    if (keys) S.byTile.set(tile, keys);
+  }
+  /** المدينة الكاملة (real3d-stream.js): مباني مربّع انبنت أرضه، ومربّع انشال (بعيد) تنشال مبانيه. */
+  function addTile(tile, list) { enqueue(list, tile); stat(); }
+  function dropTile(tile) {
+    S.queue = S.queue.filter((q) => q.tile !== tile);
+    for (const k of S.byTile.get(tile) || []) S.seen.delete(k);
+    S.byTile.delete(tile);
+    for (const m of [...group.children]) if (m.userData.tile === tile) { group.remove(m); m.geometry.dispose(); S.built = Math.max(0, S.built - (m.userData.n || 0)); }
+    if (batch.tile === tile) batch = fresh();
+    S.total = S.built + S.queue.length; stat();
+  }
   /** مدينة جديدة: تنمسح مباني القديمة؛ والمدن اللي Google ما يجسّمها (flat) تنبني مبانيها. */
-  function onPlace(p) {
-    S.place = p; S.queue = []; S.seen = new Set(); S.built = S.total = S.real = 0; S.centres = []; S.lastY = null; batch = fresh();
+  function onPlace(p, opt = {}) {
+    S.gen = (S.gen || 0) + 1; S.place = p; S.queue = []; S.seen = new Set(); S.byTile = new Map(); S.built = S.total = S.real = 0; S.centres = []; S.lastY = null; S.stream = !!opt.stream; batch = fresh();
     ground.clear(); miss.clear();
     for (const m of [...group.children]) { group.remove(m); m.geometry.dispose(); }
     stat();
-    if (!p || !p.flat) return;
+    if (!p || !p.flat || S.stream) return;          // المدينة الكاملة: المباني تجي مع مربّعاتها (addTile)
     S.centres.push([0, 0]); load(p.lat, p.lon, 1400);
   }
   /** السيّارة أو الكاميرا ابتعدت عن آخر مكان انجابت مبانيه: نجيب حولها. */
   function near(pos) {
-    const p = S.place; if (!p || !p.flat || S.loading) return;
+    const p = S.place; if (!p || !p.flat || S.loading || S.stream) return;
     if (S.centres.some(([x, z]) => Math.hypot(pos.x - x, pos.z - z) < 550)) return;
     S.centres.push([pos.x, pos.z]);
     const k = Math.cos(p.lat * Math.PI / 180);
@@ -188,6 +203,8 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
         if (S.lastY == null || b.wait < 6) continue;
         y = S.lastY;
       } else S.lastY = y;
+      if (batch.n && batch.tile !== b.tile) flush();
+      if (!batch.n) batch.tile = b.tile;
       S.queue.splice(i, 1); addOne(b, y); did++;
       if (batch.n >= 60) flush();
     }
@@ -195,5 +212,5 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
     if (batch.n && (idle > 0.4 || !S.queue.length)) flush();
     stat();
   }
-  return { onPlace, near, tick, group, state: S };
+  return { onPlace, near, tick, addTile, dropTile, group, state: S };
 }

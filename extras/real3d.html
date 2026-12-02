@@ -54,10 +54,11 @@ import { GoogleCloudAuthPlugin } from '3d-tiles-renderer/index.core-plugins.js';
 import { GLTFExtensionsPlugin, ReorientationPlugin, TilesFadePlugin } from '3d-tiles-renderer/index.three-plugins.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { initLife } from './real3d-life.js?v=8';
-import { initBuildings } from './real3d-build.js?v=6';
-import { initGround, makeCollider } from './real3d-ground.js?v=1';
-import { keptAround } from './real3d-osm.js?v=4';
+import { initLife } from './real3d-life.js?v=9';
+import { initBuildings } from './real3d-build.js?v=7';
+import { initGround, makeCollider } from './real3d-ground.js?v=2';
+import { keptAround } from './real3d-osm.js?v=5';
+import { initStream } from './real3d-stream.js?v=1';
 import { initModes } from './real3d-modes.js?v=1';
 
 // لغة التطبيق من ?lang= (بطاقة «تجارب حيّة»)، وإلّا لغة الوثيقة ثمّ المتصفّح
@@ -115,9 +116,12 @@ function cityLight(selfBuilt) {
 }
 // الظلّ يتبع اللي تشوفه: مربّع حول نقطة نظر الكاميرا على الأرض (أو السيّارة)، حجمه من ارتفاع الكاميرا، مثبّت على شبكة البكسل (ما يرجف)
 const sh = { half: 0 }, lookPt = new THREE.Vector3(), camDir = new THREE.Vector3();
+const viewPt = new THREE.Vector3();
+/** النقطة اللي تشوفها على الأرض (أو السيّارة): حولها تنبني المربّعات والظلّ. */
+function viewFocus(focus) { if (focus) return viewPt.copy(focus); camera.getWorldDirection(camDir); const t = camDir.y < -0.05 ? Math.min(1500, camera.position.y / -camDir.y) : 600; viewPt.copy(camera.position).addScaledVector(camDir, t); viewPt.y = 0; return viewPt; }
 function followSun(focus) {
   if (!sun.castShadow) return;
-  if (focus) lookPt.copy(focus); else { camera.getWorldDirection(camDir); const t = camDir.y < -0.05 ? Math.min(1500, camera.position.y / -camDir.y) : 600; lookPt.copy(camera.position).addScaledVector(camDir, t); lookPt.y = 0; }
+  lookPt.copy(viewFocus(focus));
   const half = Math.round(Math.min(900, Math.max(160, camera.position.y * 1.7)) / 40) * 40;
   if (half !== sh.half) { sh.half = half; const c = sun.shadow.camera; c.left = c.bottom = -half; c.right = c.top = half; c.updateProjectionMatrix(); }
   const step = (half * 2) / 4096; lookPt.x = Math.round(lookPt.x / step) * step; lookPt.z = Math.round(lookPt.z / step) * step;
@@ -138,7 +142,7 @@ function place(i) {
   const p = PLACES[i]; cur = i;
   [...$('bar').children].forEach((b, j) => b.classList.toggle('on', j === i));
   if (tiles) { scene.remove(tiles.group); tiles.dispose(); tiles = null; }
-  groundCity.clear(); scene.fog = null; cityLight(false); camera.near = 1; camera.far = 1e6; camera.updateProjectionMatrix(); setPick(scene); renderer.setClearColor(0x9fc3e6);
+  groundCity.clear(); stream.clear(); scene.fog = null; cityLight(false); camera.near = 1; camera.far = 1e6; camera.updateProjectionMatrix(); setPick(scene); renderer.setClearColor(0x9fc3e6);
   if (typeof DRV !== 'undefined' && DRV.car) { scene.remove(DRV.car); DRV.car = null; $('exitBtn').click(); }
   if (typeof life !== 'undefined') life.onPlace(p);
   if (typeof build !== 'undefined') build.onPlace(p);
@@ -176,11 +180,22 @@ function place(i) {
 
 // مدن الخليج: المدينة كلّها من بياناتنا. `tiles` هنا بديل بسيط (أرض مستوية للأشعّة، بلا تحميل ولا اعتماد على Google) فيشتغل كلّ ما فوق كما هو.
 const groundCity = initGround({ THREE, scene, toLocal: (la, lo) => life.toLocal(la, lo), hi: HI });
+const stream = initStream({ THREE, scene, toLocal: (la, lo) => life.toLocal(la, lo), build: { addTile: (k, l) => build.addTile(k, l), dropTile: (k) => build.dropTile(k) }, hi: HI });
 const collider = makeCollider(THREE), flatRoot = new THREE.Group(); flatRoot.add(collider); pickRoot.add(collider.clone());
 async function buildFlat(p) {
   say(T('يبني المدينة…', 'Building the city…'));
   tiles = { group: flatRoot, stats: { visible: 1000, downloading: 0, parsing: 0, failed: 0 }, errorTarget: 0, update() {}, dispose() {}, setResolutionFromRenderer() {}, getAttributions() { return []; }, selfBuilt: true };
-  const mine = p, cities = await keptAround(p.lat, p.lon);
+  const mine = p;
+  // المدينة الكاملة (مربّعات تنبني حولك وأنت تمشي) إن كانت بياناتها في اللعبة، وإلّا المربّع المحفوظ حول الوسط
+  if (await stream.start(p)) {
+    if (PLACES[cur] !== mine) return;
+    build.onPlace(p, { stream: true });
+    camera.near = 2; camera.far = 40000; camera.updateProjectionMatrix();
+    scene.fog = new THREE.Fog(HORIZON, 2500, 16000); renderer.setClearColor(HORIZON); cityLight(true);
+    setPick(pickRoot); visAt = 0; say('');
+    return;
+  }
+  const cities = await keptAround(p.lat, p.lon);
   if (PLACES[cur] !== mine) return;          // ضغط مدينة ثانية قبل ما تخلّص
   const data = { ways: [], areas: [], coast: [], trees: [], b: [] };
   for (const c of cities) { for (const k of ['ways', 'areas', 'coast', 'trees', 'b']) if (c[k]) for (const x of c[k]) data[k].push(x); }
@@ -288,7 +303,7 @@ $('dropBtn').onclick = openGarage;
 const life = initLife({ THREE, scene, camera, renderer, getTiles: () => tiles, gl, say, T, $, ground: (x, z, y) => groundAt(x, z, y) });
 // v-blockworld-city-3d: مباني مدن الخليج مجسّمة من OpenStreetMap فوق الأرض المصوّرة (real3d-build.js)
 const build = initBuildings({ THREE, scene, groundAt, toLocal: life.toLocal, say, T });
-if (window.__diag.on) window.__city = { build, life, camera, ground: groundCity, scene };          // للفحص بـ?debug=1 (tools/citytest.cjs)
+if (window.__diag.on) window.__city = { build, life, camera, ground: groundCity, scene, get stream() { return stream; } };          // للفحص بـ?debug=1 (tools/citytest.cjs)
 $('cmd').placeholder = T('اكتب للمدينة: ليل · غروب · مطر · ثلج · غبار · ضباب · نهار', 'Tell the city: night · sunset · rain · snow · dust · fog · day');
 $('cmd').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { if (life.weather($('cmd').value)) $('cmd').value = ''; } });
 $('cmd').addEventListener('keyup', (e) => e.stopPropagation());
@@ -409,11 +424,11 @@ function diag() {
 renderer.setAnimationLoop(() => {
   if (controls.enabled) controls.update();
   driveTick();
-  { const st = [life.state.status, build.state.status].filter(Boolean).join(' · '); const el = $('lifeStat'); if (el.textContent !== st) { el.textContent = st; el.style.display = st ? 'block' : 'none'; if (st) placeLifeStat(); } }
+  { const st = [life.state.status, build.state.status, stream.state.status].filter(Boolean).join(' · '); const el = $('lifeStat'); if (el.textContent !== st) { el.textContent = st; el.style.display = st ? 'block' : 'none'; if (st) placeLifeStat(); } }
   { const n = performance.now(), dt = Math.min(0.05, (n - (life.__t || n)) / 1000); life.tick(dt, DRV); modes.tick(dt); life.__t = n;
     const driving = DRV.car && !controls.enabled; build.tick(dt, driving ? DRV.car.position : null); if (driving && (build.__n = (build.__n || 0) + dt) > 2) { build.__n = 0; build.near(DRV.car.position); } }
   camera.updateMatrixWorld();
-  if (sky.visible) { sky.position.copy(camera.position); followSun(DRV.car && !controls.enabled ? DRV.car.position : null); }
+  if (sky.visible) { const f = DRV.car && !controls.enabled ? DRV.car.position : null; sky.position.copy(camera.position); followSun(f); if (stream.state.city) stream.update(viewFocus(f)); }
   if (tiles) {
     tiles.update();
     if (tiles.stats && (tiles.stats.visible || 0) > 0 && $('msg').textContent === T('يحمّل المدينة…', 'Loading the city…')) say('');

@@ -756,3 +756,57 @@ test('«مدينتك الحقيقيّة»: المدينة الكاملة بال�
   assert.ok(h.includes('const streaming = await stream.start(p);') && h.includes('if (streaming) {') && h.includes("build.onPlace(p, { stream: true })") && h.includes('stream.update(viewFocus(f))'));
   assert.ok(/function addTile\(tile, list\)/.test(bl) && /function dropTile\(tile\)/.test(bl), 'مباني المربّع تنبني معه وتنشال معه');
 });
+
+test('«مدينتك الحقيقيّة» عالميّة: أيّ مدينة كاملة من خارطة العالم (قارئ المربّعات، التحويل، القصّ على حدود المربّع)', async () => {
+  const M = await esm('extras/mvt.js'), Wd = await esm('extras/real3d-world.js');
+  // أوامر الرسم: MoveTo(1) ثمّ LineTo(2) نقطتين ثمّ ClosePath
+  const zz = (n) => (n << 1) ^ (n >> 31);
+  const g = M.geometry([9, zz(10), zz(10), 18, zz(100), zz(0), zz(0), zz(100), 15]);
+  assert.deepEqual(g, [[[10, 10], [110, 10], [110, 110], [10, 10]]]);
+  // رقم المربّع ورجوعه
+  const [x, y] = M.tileXY(48.8584, 2.2945, 14), [la, lo] = M.tileToLatLon(14, x, y, 2048, 2048, 4096);
+  assert.ok(Math.abs(la - 48.8584) < 0.02 && Math.abs(lo - 2.2945) < 0.02, 'وسط المربّع قرب برج إيفل');
+  // مبنى على حدّ المربّع ينقصّ (ما يطلع مرّتين)، وخطّ يطلع منه ينقصّ
+  const c = Wd.clipToTile([[-50, 10], [50, 10], [50, 60], [-50, 60], [-50, 10]], 4096);
+  assert.ok(c.every((q) => q[0] >= 0) && c.length === 4);
+  assert.equal(Wd.clipLineToTile([[-100, 5], [-50, 5]], 4096).length, 0);
+  // مربّع مصنوع: مبنى (ارتفاعه من الخارطة)، شارع رئيسيّ منحدر، حديقة، بحر
+  const sq = (x0, y0, d) => [[x0, y0], [x0 + d, y0], [x0 + d, y0 + d], [x0, y0 + d], [x0, y0]];
+  const layers = { building: { extent: 4096, features: [{ type: 3, props: { render_height: 120, render_min_height: 10 }, geom: [sq(100, 100, 200)] }] },
+    transportation: { extent: 4096, features: [{ type: 2, props: { class: 'primary', ramp: 1, oneway: 1 }, geom: [[[0, 2000], [4096, 2000]]] }, { type: 2, props: { class: 'rail' }, geom: [[[0, 0], [10, 10]]] }] },
+    park: { extent: 4096, features: [{ type: 3, props: { class: 'park' }, geom: [sq(1000, 1000, 500)] }] },
+    water: { extent: 4096, features: [{ type: 3, props: { class: 'ocean' }, geom: [sq(3000, 3000, 900)] }] },
+    poi: { extent: 4096, features: [{ type: 1, props: { class: 'museum', name: 'Louvre', 'name:ar': 'متحف اللوفر', rank: 1 }, geom: [[[500, 500]]] }] } };
+  const d = Wd.convert(layers, 14, x, y);
+  assert.equal(d.b.length, 1); assert.equal(d.b[0].h, 120); assert.equal(d.b[0].mh, 10);
+  assert.equal(d.ways.length, 1, 'سكّة القطار مو شارع'); assert.equal(d.ways[0].t, 'primary_link'); assert.equal(d.ways[0].o, 1);
+  assert.equal(d.areas[0].k, 'green'); assert.equal(d.water.length, 1); assert.equal(d.pois[0].n, 'متحف اللوفر');
+  assert.equal(Wd.areaOf('landcover', { class: 'wood' }), 'forest'); assert.equal(Wd.areaOf('landuse', { class: 'industrial' }), 'industrial');
+  // المصدر: المربّعات حول نقطة الأقرب أوّلًا
+  const src = Wd.worldSource(async () => ({ ok: false }));
+  const near = src.near(48.8584, 2.2945, 2300); assert.ok(near.length >= 4 && near[0].d === 0 && near.every((t, i) => !i || t.d >= near[i - 1].d));
+  const r = src.rect(near[0].key); assert.ok(r.s < 48.8584 && r.n > 48.8584 && r.w < 2.2945 && r.e > 2.2945);
+  // الصفحة تقرأ خارطة العالم للمدن اللي ما لها مربّعات محفوظة، والبيئة تسمح بالخارطة المجانيّة بلا مفتاح
+  const st = read('extras/real3d-stream.js'); assert.ok(st.includes('worldSource()') && st.includes("const city = full ? citySource(full) : (world || (world = worldSource()));"));
+  assert.ok(read('extras/real3d-world.js').includes("'https://tiles.openfreemap.org/planet'"));
+});
+
+test('«مدينتك الحقيقيّة» لعبة: سيّارات الكراج، المهمّات وجوائزها، والكلام النظيف مع الربع', async () => {
+  const C = await esm('extras/real3d-cars.js'), P = await esm('extras/real3d-play.js'), N = await esm('extras/real3d-net.js');
+  assert.ok(C.CARS.length >= 6 && C.CARS.some((c) => c.id === 'taxi'));
+  assert.deepEqual(C.clipY([[0, 0], [0, 1], [2, 2], [4, 1], [4, 0]], 1.5, false), [[1, 1.5], [2, 2], [3, 1.5]], 'الكابينة فوق خطّ الشبابيك');
+  // الجائزة كاملة لو وصلت بنصّ الوقت، ونصّها لو وصلت آخره، والوقت يكبر مع المسافة
+  assert.equal(P.prize(100, 10, 40), 100); assert.equal(P.prize(100, 40, 40), 50); assert.equal(P.prize(100, 30, 40), 75);
+  assert.ok(P.allowFor(1000) > P.allowFor(500) && P.allowFor(0) === 20);
+  assert.deepEqual(P.MISSIONS.map((m) => m.id), ['taxi', 'delivery', 'race', 'landmark']);
+  // الكلام: الكلمات الممنوعة نجوم (كلمة كاملة بس، فـ«رزق» و«عكس» تبقى)، ولا HTML
+  assert.equal(N.cleanLine('يا كلب رزق عكس هلا'), 'يا *** رزق عكس هلا');
+  assert.ok(!/[<>]/.test(N.cleanLine('<script>x</script>')));
+  assert.equal(N.cleanLine('الحمار').replace(/\*/g, ''), '');
+  assert.equal(N.cleanName(''), 'لاعب');
+  assert.deepEqual(Object.keys(N.TEAMS), ['r', 'b']);
+  // وسيط الغرف يقبل عالم المدينة
+  assert.match(read('api/play-room.js'), /const WORLDS = new Set\(\[[^\]]*'city'[^\]]*\]\)/);
+  const h = read('extras/real3d.html');
+  for (const m of ["createCityNet({", "createPlay({", "chooseBuilt(c)", "'🎯 ' + T('مهمّات (M)'", "if (!DRV.car || controls.enabled || DRV.walk) return;"]) assert.ok(h.includes(m), m);
+});

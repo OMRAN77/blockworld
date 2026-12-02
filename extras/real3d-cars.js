@@ -24,15 +24,28 @@ const SHAPES = {
 };
 SHAPES.taxi = SHAPES.sedan;
 
+/** قصّ مضلّع المقطع بخطّ أفقيّ: keepBelow = النصّ التحتي (y ≤ cut) وإلّا الفوقي. */
+export function clipY(pts, cut, keepBelow) {
+  const out = [], ins = (p) => (keepBelow ? p[1] <= cut : p[1] >= cut);
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], ia = ins(a), ib = ins(b);
+    if (ia) out.push(a);
+    if (ia !== ib) out.push([a[0] + ((b[0] - a[0]) * (cut - a[1])) / (b[1] - a[1]), cut]);
+  }
+  return out;
+}
 const cache = new Map();
 function geos(THREE, kind) {
   if (cache.has(kind)) return cache.get(kind);
   const s = SHAPES[kind] || SHAPES.sedan;
   const shape = (pts) => { const sh = new THREE.Shape(); pts.forEach(([z, y], i) => (i ? sh.lineTo(z, y) : sh.moveTo(z, y))); sh.closePath(); return sh; };
   const ext = (pts, depth, bevel) => { const g = new THREE.ExtrudeGeometry(shape(pts), { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 4 }); g.rotateY(-Math.PI / 2); g.translate(depth / 2, 0, -s.L / 2); g.computeVertexNormals(); return g; };
+  // الهيكل لين خطّ الشبابيك، وفوقه الكابينة زجاج أضيق شوي، وفوقها السقف بلون السيّارة
+  const belt = Math.min(...s.glass.map((q) => q[1])) + 0.02, top = Math.max(...s.body.map((q) => q[1])), roofCut = top - 0.07;
   const out = {
-    body: ext(s.body, s.W - 0.16, 0.08),
-    glass: ext(s.glass, s.W - 0.1, 0.02),
+    body: ext(clipY(s.body, belt, true), s.W - 0.16, 0.08),
+    glass: ext(clipY(clipY(s.body, belt - 0.02, false), roofCut + 0.01, true), s.W - 0.34, 0.03),
+    roof: ext(clipY(s.body, roofCut, false), s.W - 0.36, 0.04),
     wheel: new THREE.CylinderGeometry(s.r, s.r, 0.26, 20).rotateZ(Math.PI / 2),
     rim: new THREE.CylinderGeometry(s.r * 0.62, s.r * 0.62, 0.27, 10).rotateZ(Math.PI / 2),
     light: new THREE.BoxGeometry(0.42, 0.1, 0.06), s,
@@ -51,7 +64,8 @@ export function makeCar(THREE, kind = 'sedan', colour) {
   const head = mat(THREE, 'head', () => new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4d6, emissiveIntensity: 0.9 }));
   const tail = mat(THREE, 'tail', () => new THREE.MeshStandardMaterial({ color: 0x8a0d0d, emissive: 0xff2020, emissiveIntensity: 0.6 }));
   const body = new THREE.Mesh(g.body, paint); body.castShadow = true; root.add(body);
-  const gl = new THREE.Mesh(g.glass, glass); gl.position.y = 0.01; root.add(gl);
+  const gl = new THREE.Mesh(g.glass, glass); root.add(gl);
+  const roof = new THREE.Mesh(g.roof, paint); roof.castShadow = true; root.add(roof);
   for (const z of s.wheels) for (const side of [-1, 1]) {
     const w = new THREE.Mesh(g.wheel, tyre), r = new THREE.Mesh(g.rim, rim), x = side * (s.W / 2 - 0.1), zz = z - s.L / 2;
     w.position.set(x, s.r, zz); r.position.set(x + side * 0.01, s.r, zz); w.castShadow = true; root.add(w, r);

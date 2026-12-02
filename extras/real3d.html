@@ -355,9 +355,6 @@ $('raceBtn').textContent = T('سباق دراج ٤٠٢ م', 'Drag race 402 m');
 $('raceBtn').onclick = () => life.startRace(DRV);
 // v-real-modes: المطاردة والدرون فوق المدينة المصوَّرة (inspire/real3d-modes.js)؛ ?mode=chase|drone من بطاقات الإلهام
 const modes = initModes({ THREE, scene, camera, controls, getTiles: () => tiles, life, DRV, say, T, $, keys: DRV.keys });
-Object.assign(play, createPlay({ THREE, scene, camera, DRV, life, stream, net, groundAt: (x, z, y) => groundAt(x, z, y), solid: () => build.group, say, T }));
-$('missionBtn').textContent = '🎯 ' + T('مهمّات (M)', 'Missions (M)'); $('missionBtn').onclick = () => play.openMenu();
-if (window.__diag.on) Object.assign(window.__city, { play, net, DRV, dropAt(x, z, kind = 'sedan', h = 0) { if (DRV.car) scene.remove(DRV.car); DRV.car = makeCar(THREE, kind); DRV.car.position.set(x, 0, z); DRV.heading = h; DRV.speed = 0; DRV.car.rotation.y = h; scene.add(DRV.car); controls.enabled = false; $('exitBtn').style.display = ''; life.nearPlayer(DRV.car.position); } });          // ?debug=1: مسبار اللعب
 $('droneBtn').textContent = T('سباق الدرون', 'Drone race');
 $('chaseBtn').textContent = T('مطاردة', 'Chase');
 $('droneBtn').onclick = () => modes.startDrone();
@@ -366,6 +363,9 @@ const START_MODE = new URLSearchParams(location.search).get('mode') || '';
 // مع ربعك: فريقان، سيّارات بعض بالأسماء، كتابة نظيفة، وسباق نقاط (real3d-net.js)
 const play = { tick() {} };          // ينبني تحت بعد ما تجهز الزحمة والبثّ
 const net = createCityNet({ THREE, scene, me: () => (DRV.car ? { c: cur, p: [DRV.car.position.x, DRV.car.position.y, DRV.car.position.z], h: DRV.car.rotation.y } : null), lanes: () => life.state.lanes, say, T });
+Object.assign(play, createPlay({ THREE, scene, camera, DRV, life, stream, net, groundAt: (x, z, y) => groundAt(x, z, y), solid: () => build.group, say, T }));
+$('missionBtn').textContent = '🎯 ' + T('مهمّات (M)', 'Missions (M)'); $('missionBtn').onclick = () => play.openMenu();
+if (window.__diag.on) Object.assign(window.__city, { play, net, DRV, dropAt(x, z, kind = 'sedan', h = 0) { if (DRV.car) scene.remove(DRV.car); DRV.car = makeCar(THREE, kind); DRV.car.position.set(x, 0, z); DRV.heading = h; DRV.speed = 0; DRV.car.rotation.y = h; scene.add(DRV.car); controls.enabled = false; $('exitBtn').style.display = ''; life.nearPlayer(DRV.car.position); } });          // ?debug=1: مسبار اللعب
 // v-render-ai: «صوّر بالذكاء الاصطناعي» — لقطة المشهد (١٠٢٤ عرضًا) مع حالة الطقس ← صورة واقعيّة من الخادم (للمالك، بسقف)
 const authToken = () => {
   for (const st of ['localStorage', 'sessionStorage']) { try { const v = window[st].getItem('aiapp_auth_token'); if (v) return v; } catch (e) { /* guard-ok — تخزين محجوب */ } }

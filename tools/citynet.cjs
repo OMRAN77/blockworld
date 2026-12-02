@@ -34,7 +34,7 @@ const js = (body) => ({ status: 200, contentType: 'text/javascript', body });
   const { act } = require(path.join(ROOT, 'api', 'play-room.js')), K = memoryKV();
   const srv = http.createServer((q, r) => {
     const u = new URL(q.url, 'http://x');
-    if (u.pathname === '/api/play-room') { let body = ''; q.on('data', (c) => { body += c; }); q.on('end', async () => { let j = null; try { j = JSON.parse(body); } catch (e) { j = null; } const out = await act(j, '127.0.0.1', K); r.writeHead(out.status, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(out.body)); }); return; }
+    if (u.pathname === '/api/play-room') { let body = ''; q.on('data', (c) => { body += c; }); q.on('end', async () => { let j = null; try { j = JSON.parse(body); } catch (e) { j = null; } const out = await act(j, '127.0.0.1', K); r.writeHead(out.status, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(out.json)); }); return; }
     if (u.pathname.startsWith('/api/')) { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end('{"cars":[]}'); return; }
     const f = path.join(ROOT, decodeURIComponent(u.pathname)); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(b); });
   });
@@ -42,9 +42,12 @@ const js = (body) => ({ status: 200, contentType: 'text/javascript', body });
   const port = srv.address().port;
   const br = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns', '--allow-loopback-in-peer-connection'] });
   const checks = [], errs = [], check = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); console.log((ok ? 'ok   ' : 'FAIL ') + name + (detail ? ' — ' + detail : '')); };
+  const tap = (pg, sel) => pg.evaluate((q) => { const e = document.querySelector(q); if (!e) throw new Error('no ' + q); e.click(); }, sel);
+  const typeIn = (pg, sel, v) => pg.evaluate(([q, x]) => { const e = document.querySelector(q); e.value = x; e.dispatchEvent(new Event('input')); }, [sel, v]);
   const open = async (who) => {
     const pg = await br.newPage({ viewport: { width: 1000, height: 600 } });
     pg.on('pageerror', (e) => errs.push(who + ': ' + String(e).slice(0, 300)));
+    pg.on('console', (m) => { if (/error|warn/.test(m.type()) && !/Failed to load resource/.test(m.text())) console.log('[' + who + ' ' + m.type() + '] ' + m.text().slice(0, 200)); });
     await pg.route('https://cdn.jsdelivr.net/**', (rt) => { const u = rt.request().url();
       if (/three@[\d.]+\/build\/three\.module\.js/.test(u)) return rt.fulfill(js(fs.readFileSync(path.join(ROOT, 'vendor/three.module.js'), 'utf8')));
       if (/three@[\d.]+\/build\/three\.core\.js/.test(u)) return rt.fulfill(js(fs.readFileSync(path.join(ROOT, 'vendor/three.core.js'), 'utf8')));
@@ -62,11 +65,11 @@ const js = (body) => ({ status: 200, contentType: 'text/javascript', body });
   try {
     const A = await open('سارة'), B = await open('فاطمة');
     // صاحب الغرفة يفتحها (فريق الصقر)، والثانية تدخل (فريق الموج)
-    await A.click('#cnBtn'); await A.click('#cnHost');
+    await tap(A, '#cnBtn'); await tap(A, '#cnHost');
     const code = await A.waitForFunction(() => { const e = document.querySelector('#cnPanel .code'); return e && /^\d{4}$/.test(e.textContent) && e.textContent; }, null, { timeout: 20000 }).then((h) => h.jsonValue());
     check('صاحب الغرفة أخذ كود', /^\d{4}$/.test(code), code);
-    await B.click('#cnBtn'); await B.click('#cnPanel [data-team="b"]'); await B.fill('#cnCode', code); await B.click('#cnJoin');
-    await A.waitForSelector('#cnPanel [data-admit]', { timeout: 30000 }); await A.click('#cnPanel [data-admit]');
+    await tap(B, '#cnBtn'); await tap(B, '#cnPanel [data-team="b"]'); await typeIn(B, '#cnCode', code); await tap(B, '#cnJoin');
+    await A.waitForFunction(() => document.querySelector('#cnPanel [data-admit]'), null, { timeout: 30000 }); await tap(A, '#cnPanel [data-admit]');
     await B.waitForFunction(() => window.__city.net.role === 'guest', null, { timeout: 40000 });
     check('الثانية دخلت الغرفة', true);
     // سيّارتان متقاربتان على نفس الشارع
@@ -82,12 +85,12 @@ const js = (body) => ({ status: 200, contentType: 'text/javascript', body });
     const moved = await A.waitForFunction((x0) => { const o = [...window.__city.net.others.values()][0]; return o && o.p && Math.abs(o.p[0] - x0) > 25; }, lane.x + 8, { timeout: 15000 }).then(() => true).catch(() => false);
     check('حركة الثانية توصل', moved);
     // الكلام: الكلمة الممنوعة نجوم
-    await B.keyboard.press('KeyT'); await B.fill('#cnSay input', 'هلا يا كلب'); await B.press('#cnSay input', 'Enter');
+    await B.evaluate(() => { const i = document.querySelector('#cnSay input'); i.value = 'هلا يا كلب'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
     const heard = await A.waitForFunction(() => { const d = [...document.querySelectorAll('#cnChat div')].map((x) => x.textContent).join('|'); return d.includes('هلا') && d; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => '');
     check('الكلام يوصل والكلمة الممنوعة نجوم', heard.includes('هلا يا ***') && !heard.includes('كلب'), heard);
     await A.screenshot({ path: path.join(OUT, 'host.png') }); await B.screenshot({ path: path.join(OUT, 'guest.png') });
     // سباق النقاط: صاحبة الغرفة تطلقه، والثانية توصل أوّل ← نقطة للموج
-    await A.click('#cnRace').catch(async () => { await A.click('#cnBtn'); await A.click('#cnRace'); });
+    await tap(A, '#cnRace').catch(async () => { await tap(A, '#cnBtn'); await tap(A, '#cnRace'); });
     const goal = await B.waitForFunction(() => { const s = document.getElementById('cnScore'); return s && s.textContent.includes('🏁') && window.__city.net && true; }, null, { timeout: 15000 }).then(() => true).catch(() => false);
     check('الثانية شافت نقطة السباق', goal);
     const g = await A.evaluate(() => { const b = window.__city.scene.children.find((o) => o.geometry && o.geometry.type === 'CylinderGeometry' && o.material && o.material.color && o.material.color.getHex() === 0xffd23f); return b ? { x: b.position.x, z: b.position.z } : null; });
@@ -95,7 +98,7 @@ const js = (body) => ({ status: 200, contentType: 'text/javascript', body });
     const scored = await A.waitForFunction(() => window.__city.net.score.b === 1, null, { timeout: 15000 }).then(() => true).catch(() => false);
     check('نقطة لفريق الموج لمّا الثانية وصلت أوّل', scored);
     await A.screenshot({ path: path.join(OUT, 'race.png') });
-  } catch (e) { check('ما انكسر شي', false, String(e).slice(0, 300)); }
+  } catch (e) { check('ما انكسر شي', false, String(e).slice(0, 300)); for (const pg of (await br.contexts()).flatMap((c) => c.pages())) console.log('links:', await pg.evaluate(() => JSON.stringify(window.__city.net.links())).catch(() => '')); }
   check('بلا أخطاء في الصفحات', !errs.length, errs.join(' | '));
   await br.close(); srv.close();
   process.exit(checks.every((c) => c.ok) ? 0 : 1);

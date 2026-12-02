@@ -9,7 +9,7 @@ const SPEED = { motorway: 27, trunk: 22, primary: 16, secondary: 14, tertiary: 1
 const N_CARS = 36, N_PEDS = 50, QUARTER = 402.3;          // زحمة أكثر (المالك ٢ ديسمبر: «السيارات وحركة الناس»)
 
 import { roadsNear } from './real3d-osm.js?v=5';
-import { makeCar as carModel } from './real3d-cars.js?v=1';
+import { makeCar as carModel } from './real3d-cars.js?v=2';
 
 export function initLife(ctx) {
   const { THREE, scene, camera, renderer, getTiles, gl, say, T, $ } = ctx;
@@ -85,8 +85,9 @@ export function initLife(ctx) {
       o.traverse((m) => { if (m.isMesh && m.material && i >= L.models.length) { m.material = m.material.clone(); if (m.material.color) m.material.color.lerp(tint, 0.55); } });
     } else {
       // سيّارات اللعبة نفسها (real3d-cars.js): أشكال وألوان مختلفة، والتاكسي بلونه
-      const kinds = ['sedan', 'sedan', 'suv', 'suv', 'taxi', 'pickup', 'sports', 'van', 'sedan', 'super'], k = kinds[i % kinds.length];
-      o = carModel(THREE, k, k === 'taxi' ? undefined : PAINT[i % PAINT.length]);
+      const kinds = ['sedan', 'compact', 'suv', 'luxury', 'taxi', 'pickup', 'sports', 'sedan', 'muscle', 'offroad', 'compact', 'coupe', 'van', 'classic', 'suv', 'super', 'sedan', 'ambulance', 'luxury', 'hyper'], k = kinds[i % kinds.length];
+      const own = ['taxi', 'ambulance', 'firetruck'].includes(k);          // بلونها المعروف
+      o = carModel(THREE, k, own ? undefined : PAINT[i % PAINT.length]);
     }
     return o;
   }

@@ -27,7 +27,7 @@ export function createPlay({ THREE, scene, camera, DRV, life, stream, net, groun
   // —— الواجهة
   const css = document.createElement('style');
   css.textContent = `#pmMap{position:fixed;bottom:110px;left:12px;z-index:3;width:190px;height:190px;border-radius:50%;border:3px solid rgba(255,255,255,.7);box-shadow:0 4px 18px rgba(0,0,0,.4);background:#d6c49a}
-#pmHud{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:8px;align-items:center;background:rgba(10,14,22,.78);color:#fff;border-radius:999px;padding:6px 14px;font:800 14px inherit;font-family:inherit}
+#pmHud{position:fixed;top:96px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:8px;align-items:center;background:rgba(10,14,22,.78);color:#fff;border-radius:999px;padding:6px 14px;font:800 14px inherit;font-family:inherit}
 #pmHud:empty{display:none}#pmCoins{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:3;background:rgba(10,14,22,.7);color:#ffd76a;border-radius:999px;padding:6px 14px;font:800 15px inherit;font-family:inherit}
 #pmMenu{position:fixed;bottom:110px;left:212px;z-index:4;display:none;flex-direction:column;gap:6px;background:rgba(10,14,22,.9);border-radius:14px;padding:10px}#pmMenu.open{display:flex}
 #pmMenu button{border:0;border-radius:10px;padding:9px 14px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:rgba(255,255,255,.1);color:#fff;text-align:start}

@@ -33,10 +33,10 @@ export function createCityNet({ THREE, scene, me, lanes, say, T }) {
 #cnPanel button{border:0;border-radius:10px;padding:8px 12px;margin:3px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:#f2a33a;color:#1a1206}#cnPanel button.soft{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)}
 #cnPanel input{box-sizing:border-box;width:100%;margin:4px 0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:inherit;text-align:center}
 #cnPanel .row{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:3px 0}#cnPanel .err{color:#ff8a80}#cnPanel .muted{opacity:.7;font-size:12px}
-#cnScore{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:4;display:none;gap:10px;background:rgba(10,14,22,.78);border-radius:999px;padding:6px 14px;color:#fff;font:800 15px ui-monospace,monospace}
-#cnChat{position:fixed;bottom:150px;inset-inline-end:12px;z-index:3;width:min(340px,calc(100vw - 24px));display:flex;flex-direction:column;gap:3px;pointer-events:none}
-#cnChat div{align-self:flex-end;background:rgba(8,11,16,.7);color:#fff;border-radius:9px;padding:3px 10px;font:600 13px/1.5 inherit;font-family:inherit;transition:opacity .8s}#cnChat div.old{opacity:0}
-#cnSay{position:fixed;bottom:110px;inset-inline-end:12px;z-index:4;width:min(340px,calc(100vw - 24px));display:none}#cnSay.open{display:flex;gap:4px}#cnSay input{flex:1;padding:8px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,14,22,.85);color:#fff;font:inherit}
+#cnScore{position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:4;display:none;gap:10px;background:rgba(10,14,22,.78);border-radius:999px;padding:6px 14px;color:#fff;font:800 15px ui-monospace,monospace}
+#cnChat{position:fixed;bottom:318px;left:12px;z-index:3;width:min(340px,calc(100vw - 24px));display:flex;flex-direction:column;gap:3px;pointer-events:none}
+#cnChat div{align-self:flex-start;background:rgba(8,11,16,.7);color:#fff;border-radius:9px;padding:3px 10px;font:600 13px/1.5 inherit;font-family:inherit;transition:opacity .8s}#cnChat div.old{opacity:0}
+#cnSay{position:fixed;bottom:318px;left:12px;z-index:4;width:min(340px,calc(100vw - 24px));display:none}#cnSay.open{display:flex;gap:4px}#cnSay input{flex:1;padding:8px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,14,22,.85);color:#fff;font:inherit}
 #cnSay button{border:0;background:rgba(255,255,255,.12);border-radius:999px;font-size:16px;cursor:pointer;padding:0 6px}`;
   document.head.appendChild(css);
   const el = (tag, id, html) => { const e = document.createElement(tag); if (id) e.id = id; if (html != null) e.innerHTML = html; document.body.appendChild(e); return e; };
@@ -100,7 +100,13 @@ export function createCityNet({ THREE, scene, me, lanes, say, T }) {
 
   // —— الشبكة
   async function call(body) { const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.json(); }
-  const gathered = (pc) => new Promise((res) => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); });
+  // ننتظر عناوين الاتّصال: لين يخلص الجمع، أو ٢٫٥ ث لو فيه عنوان واحد على الأقلّ، وأقصى شي ٨ ث (الجهاز البطيء كان يرسل عرض بلا عناوين فما يتّصل)
+  const gathered = (pc) => new Promise((res) => {
+    if (pc.iceGatheringState === 'complete') return res();
+    const has = () => /a=candidate/.test((pc.localDescription && pc.localDescription.sdp) || ''), t0 = performance.now();
+    const iv = setInterval(() => { const dt = performance.now() - t0; if ((dt > 2500 && has()) || dt > 8000) { clearInterval(iv); res(); } }, 200);
+    pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearInterval(iv); res(); } });
+  });
   const send = (dc, m) => { if (dc && dc.readyState === 'open') try { dc.send(JSON.stringify(m)); } catch (e) { /* انقطع: onclose يرتّب */ } };
   const toAll = (m, except) => { for (const [id, p] of peers) if (id !== except) send(p.dc, m); };
   const toHost = (m) => { const h = peers.get('host'); if (h) send(h.dc, m); };
@@ -233,5 +239,5 @@ export function createCityNet({ THREE, scene, me, lanes, say, T }) {
       const d = Math.hypot(goal.x - s.p[0], goal.z - s.p[2]), de = document.getElementById('cnDist'); if (de) de.textContent = '🏁 ' + Math.round(d) + ' m';
       if (d < 12) { if (role === 'host') win('host', myTeam); else if (!goal.sent) { goal.sent = true; toHost({ t: 'got', g: goal.id }); } } }
   }
-  return { tick, open: () => { panel.classList.add('open'); draw(); }, get role() { return role; }, get others() { return others; }, score };
+  return { tick, open: () => { panel.classList.add('open'); draw(); }, get role() { return role; }, get others() { return others; }, score, links: () => [...peers].map(([id, p]) => id + ':' + p.pc.connectionState + '/' + p.pc.iceConnectionState + '/' + (p.dc ? p.dc.readyState : '-')) };
 }

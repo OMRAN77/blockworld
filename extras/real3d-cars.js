@@ -12,6 +12,15 @@ export const CARS = [
   { id: 'pickup', ar: 'وانيت', en: 'Pickup', col: 0x8a9399 },
   { id: 'van', ar: 'باص صغير', en: 'Minibus', col: 0xffffff },
   { id: 'super', ar: 'سوبر', en: 'Supercar', col: 0x2a6df4 },
+  { id: 'hyper', ar: 'هايبر بجناح', en: 'Hypercar', col: 0x2b2b30 },
+  { id: 'muscle', ar: 'مسل كار', en: 'Muscle car', col: 0xe8a317 },
+  { id: 'coupe', ar: 'كوبيه رياضي', en: 'Sport coupe', col: 0x2fb34a },
+  { id: 'classic', ar: 'كلاسيك', en: 'Classic', col: 0x6b1d2a },
+  { id: 'luxury', ar: 'فخمة', en: 'Luxury sedan', col: 0x8f8a80 },
+  { id: 'compact', ar: 'صغيرة', en: 'Compact', col: 0x58b4e8 },
+  { id: 'offroad', ar: 'أوف رود', en: 'Off-roader', col: 0x56603f },
+  { id: 'ambulance', ar: 'إسعاف', en: 'Ambulance', col: 0xffffff },
+  { id: 'firetruck', ar: 'إطفاء', en: 'Fire engine', col: 0xc8161d },
 ];
 // كل شكل: الطول L والعرض W، ونقاط [u, قيمة] على الطول (u: ٠ المقدّمة … ١ المؤخّرة): top ارتفاع السقف/الغطاء، bot أسفل الجسم،
 // wid نصّ العرض نسبة، belt خطّ الشبابيك، glass [من، إلى] منطقة الكابينة، roof [من، إلى] السقف، pillars أعمدة جانبيّة، wheels مواضع ونصف قطر
@@ -22,6 +31,15 @@ const SHAPES = {
   suv: { L: 4.85, W: 1.98, top: [[0, 0.82], [0.05, 1.05], [0.24, 1.18], [0.36, 1.78], [0.44, 1.83], [0.93, 1.82], [0.98, 1.72], [1, 1.2]], bot: 0.42, wid: [[0, 0.8], [0.05, 0.94], [0.12, 0.98], [0.9, 0.98], [0.98, 0.94], [1, 0.88]], belt: 1.24, glass: [0.26, 0.985], roof: [0.4, 0.95], pillars: [0.52, 0.76], wheels: [0.2, 0.8], r: 0.42 },
   pickup: { L: 5.3, W: 1.96, top: [[0, 0.85], [0.05, 1.06], [0.22, 1.18], [0.33, 1.8], [0.4, 1.84], [0.55, 1.83], [0.57, 1.22], [1, 1.2]], bot: 0.46, wid: [[0, 0.8], [0.05, 0.94], [0.12, 0.98], [0.95, 0.98], [1, 0.95]], belt: 1.24, glass: [0.24, 0.565], roof: [0.37, 0.55], pillars: [0.47], wheels: [0.18, 0.8], r: 0.42 },
   van: { L: 5.6, W: 2.0, top: [[0, 0.95], [0.04, 1.2], [0.12, 1.4], [0.24, 2.22], [0.3, 2.28], [0.97, 2.28], [1, 2.15]], bot: 0.4, wid: [[0, 0.82], [0.04, 0.95], [0.1, 0.98], [0.95, 0.98], [1, 0.95]], belt: 1.45, glass: [0.14, 0.99], roof: [0.27, 0.98], pillars: [0.32, 0.5, 0.68, 0.86], wheels: [0.17, 0.82], r: 0.38 },
+  hyper: { L: 4.7, W: 2.06, top: [[0, 0.36], [0.1, 0.56], [0.36, 0.74], [0.5, 1.05], [0.58, 1.08], [0.7, 1.0], [0.92, 0.9], [1, 0.88]], bot: 0.16, wid: [[0, 0.78], [0.1, 0.97], [0.3, 0.94], [0.7, 1], [0.92, 1], [1, 0.9]], belt: 0.8, glass: [0.4, 0.72], roof: [0.54, 0.66], pillars: [], wheels: [0.2, 0.79], r: 0.38, wing: true },
+  muscle: { L: 4.9, W: 1.96, top: [[0, 0.78], [0.05, 0.9], [0.34, 0.98], [0.46, 1.33], [0.52, 1.36], [0.66, 1.34], [0.8, 1.02], [1, 0.98]], bot: 0.26, wid: [[0, 0.88], [0.05, 0.98], [0.9, 0.98], [1, 0.9]], belt: 1.0, glass: [0.38, 0.81], roof: [0.48, 0.68], pillars: [], wheels: [0.19, 0.79], r: 0.37, stripe: true, scoop: true },
+  coupe: { L: 4.5, W: 1.88, top: [[0, 0.56], [0.08, 0.72], [0.3, 0.86], [0.44, 1.26], [0.54, 1.3], [0.66, 1.24], [0.88, 0.96], [1, 0.82]], bot: 0.24, wid: [[0, 0.75], [0.07, 0.92], [0.4, 0.95], [0.8, 1], [0.95, 0.96], [1, 0.82]], belt: 0.92, glass: [0.32, 0.86], roof: [0.48, 0.64], pillars: [], wheels: [0.19, 0.8], r: 0.35, wing: true },
+  classic: { L: 5.0, W: 1.9, top: [[0, 0.68], [0.05, 0.86], [0.32, 0.95], [0.42, 1.36], [0.48, 1.4], [0.64, 1.39], [0.74, 1.0], [1, 0.92]], bot: 0.28, wid: [[0, 0.82], [0.06, 0.95], [0.9, 0.97], [1, 0.86]], belt: 0.98, glass: [0.36, 0.76], roof: [0.44, 0.66], pillars: [0.545], wheels: [0.19, 0.78], r: 0.36 },
+  luxury: { L: 5.15, W: 1.92, top: [[0, 0.7], [0.05, 0.88], [0.26, 1.0], [0.38, 1.46], [0.46, 1.5], [0.7, 1.49], [0.84, 1.1], [1, 1.02]], bot: 0.3, wid: [[0, 0.82], [0.05, 0.95], [0.14, 0.98], [0.86, 0.98], [0.96, 0.92], [1, 0.8]], belt: 1.03, glass: [0.28, 0.86], roof: [0.42, 0.7], pillars: [0.56], wheels: [0.18, 0.8], r: 0.36 },
+  compact: { L: 3.95, W: 1.76, top: [[0, 0.66], [0.07, 0.86], [0.22, 0.98], [0.36, 1.46], [0.44, 1.5], [0.88, 1.48], [0.97, 1.3], [1, 1.0]], bot: 0.3, wid: [[0, 0.82], [0.07, 0.95], [0.9, 0.97], [1, 0.9]], belt: 1.02, glass: [0.24, 0.97], roof: [0.4, 0.9], pillars: [0.6, 0.82], wheels: [0.17, 0.82], r: 0.32 },
+  offroad: { L: 4.6, W: 1.96, top: [[0, 1.0], [0.03, 1.22], [0.22, 1.3], [0.3, 1.92], [0.36, 1.96], [0.97, 1.95], [1, 1.5]], bot: 0.55, wid: [[0, 0.9], [0.03, 0.98], [0.97, 0.98], [1, 0.94]], belt: 1.36, glass: [0.24, 0.975], roof: [0.33, 0.96], pillars: [0.55, 0.8], wheels: [0.17, 0.82], r: 0.46, rack: true },
+  ambulance: { L: 6.2, W: 2.1, top: [[0, 0.95], [0.04, 1.2], [0.14, 1.36], [0.24, 2.2], [0.28, 2.6], [0.99, 2.62], [1, 2.4]], bot: 0.42, wid: [[0, 0.82], [0.04, 0.95], [0.12, 0.98], [0.26, 1], [1, 1]], belt: 1.48, glass: [0.12, 0.27], roof: [0.25, 0.99], pillars: [], wheels: [0.16, 0.8], r: 0.4, band: [200, 20, 28], bar: [0xff2020, 0x2060ff] },
+  firetruck: { L: 8.2, W: 2.4, top: [[0, 1.2], [0.03, 1.55], [0.1, 1.7], [0.16, 2.75], [0.24, 2.8], [0.26, 2.5], [1, 2.55]], bot: 0.55, wid: [[0, 0.88], [0.03, 0.97], [1, 0.98]], belt: 1.85, glass: [0.08, 0.25], roof: [0.17, 0.24], pillars: [], wheels: [0.14, 0.62, 0.8], r: 0.52, band: [255, 255, 255], bar: [0xff2020, 0xff2020], ladder: true },
 };
 SHAPES.taxi = SHAPES.sedan;
 
@@ -71,6 +89,8 @@ function build(THREE, kind) {
     }
     if (u > 0.975 && Math.abs(x) > w * 0.45 && y > curve(s.top, 0.99) - 0.24 && y < curve(s.top, 0.99) - 0.06) { c = [150, 14, 14]; e = [255, 40, 30]; rough = 30; }          // الخلفيّة
     if (!glass && side > 0.6 && y < s.belt && y > s.bot + 0.15 && s.pillars.concat([s.glass[0] + 0.12]).some((p) => Math.abs(u - p) < 0.003)) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.55];          // خطوط الأبواب
+    if (s.stripe && !glass && up > 0.2 && Math.abs(x) > w * 0.06 && Math.abs(x) < w * 0.2) c = [245, 245, 245];          // خطّا السباق على الغطاء والسقف
+    if (s.band && !glass && side > 0.7 && y > s.bot + 0.35 && y < s.bot + 0.55) c = s.band;          // شريط الإسعاف والإطفاء
     if (y < s.bot + 0.12 && side > 0.2) { c = [40, 40, 42]; rough = 180; metal = 20; }          // الحافّة التحتيّة
     const o = (ty * TW + tx) * 4;
     im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255;
@@ -107,6 +127,22 @@ export function makeCar(THREE, kind = 'sedan', colour) {
   }
   const mu = s.glass[0] + 0.06, my = s.belt + 0.1, mx = (s.W / 2) * curve(s.wid, mu) * 0.86 + 0.1;
   for (const side of [-1, 1]) { const m = new THREE.Mesh(G.mirror, paint); m.position.set(side * mx, my, -s.L / 2 + mu * s.L); holder.add(m); }
+  const at = (u) => -s.L / 2 + u * s.L;
+  const dark = mat('dark', () => new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.5, metalness: 0.4 }));
+  if (s.wing) {          // جناح خلفي على ساقين
+    const yt = curve(s.top, 0.93) + 0.32, wing = new THREE.Mesh(new THREE.BoxGeometry(s.W * 0.92, 0.05, 0.36), dark); wing.position.set(0, yt, at(0.95)); holder.add(wing);
+    for (const sd of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.12), dark); leg.position.set(sd * s.W * 0.3, yt - 0.17, at(0.95)); holder.add(leg); }
+  }
+  if (s.scoop) { const sc = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.7), dark); sc.position.set(0, curve(s.top, 0.2) + 0.05, at(0.2)); holder.add(sc); }
+  if (s.rack) { const rk = new THREE.Mesh(new THREE.BoxGeometry(s.W * 0.78, 0.06, s.L * 0.5), dark); rk.position.set(0, curve(s.top, 0.6) + 0.1, at(0.6)); holder.add(rk); const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.25, 18), tyre); sp.rotation.x = Math.PI / 2; sp.position.set(0, s.bot + 0.55, at(1) + 0.15); holder.add(sp); }
+  if (s.bar) {          // أضواء الطوارئ فوق
+    for (const [k, sd] of [[0, -1], [1, 1]]) { const lb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.28), mat('bar' + s.bar[k], () => new THREE.MeshStandardMaterial({ color: s.bar[k], emissive: s.bar[k], emissiveIntensity: 1.2 }))); lb.position.set(sd * 0.3, curve(s.top, s.roof[0] + 0.02) + 0.07, at(s.roof[0] + 0.02)); holder.add(lb); }
+  }
+  if (s.ladder) {          // سلّم الإطفاء
+    const rail = mat('steel', () => new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.9, roughness: 0.3 })), yl = curve(s.top, 0.6) + 0.25;
+    for (const sd of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, s.L * 0.68), rail); r.position.set(sd * 0.4, yl, at(0.62)); holder.add(r); }
+    for (let k = 0; k < 18; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.04, 0.05), rail); st.position.set(0, yl, at(0.3 + k * 0.036)); holder.add(st); }
+  }
   if (kind === 'taxi') { const sign = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.28), mat('sign', () => new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe9a0, emissiveIntensity: 0.6 }))); sign.position.set(0, curve(s.top, 0.55) + 0.1, -s.L / 2 + 0.55 * s.L); holder.add(sign); }
   holder.rotation.y = Math.PI;          // المقدّمة (z = -L/2) لـ+Z مثل سيّارات المختبر
   const outer = new THREE.Group(); outer.add(holder); outer.userData.holder = holder; outer.userData.kind = kind;

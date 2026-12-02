@@ -64,7 +64,8 @@ import { initGround, makeCollider } from './real3d-ground.js?v=2';
 import { keptAround } from './real3d-osm.js?v=5';
 import { initStream } from './real3d-stream.js?v=2';
 import { createCityNet } from './real3d-net.js?v=1';
-import { CARS, makeCar } from './real3d-cars.js?v=1';
+import { CARS, makeCar } from './real3d-cars.js?v=2';
+import { createShowroom } from './real3d-showroom.js?v=1';
 import { createPlay } from './real3d-play.js?v=1';
 import { initModes } from './real3d-modes.js?v=1';
 
@@ -282,16 +283,13 @@ function groundAt(x, z, fromY) {
   const h = ray.intersectObjects(visibleMeshes(), false)[0];
   return h ? h.point.y : null;
 }
+// الكراج: معرض بأقسام ومنصّات مضيئة (real3d-showroom.js)، وسيّارات المختبر قسم «مجسّمات حقيقيّة»
+let showroom = null;
 async function openGarage() {
-  const g = $('garage');
-  if (g.style.display === 'flex') { g.style.display = 'none'; return; }
-  // كراج اللعبة: سيّاراتها المبنيّة بالكود (للكل)، وبعدها سيّارات مختبر السيّارات إن وجدت
-  // سيّارات المختبر (مجسّمات حقيقيّة) أوّل، وبعدها سيّارات اللعبة المبنيّة بالكود
-  g.innerHTML = ''; g.style.display = 'flex';
+  if (!showroom) showroom = createShowroom({ THREE, makeCar, CARS, T, onPick: (c) => chooseBuilt(c), onPickLab: (c) => choose(c) });
   const r = await fetch('../api/system?action=car3d&list=1', { cache: 'no-store' }).then((x) => x.json()).catch(() => ({}));
   DRV.cars = (r.cars || []).filter((c) => c.glb);
-  DRV.cars.forEach((c) => { const im = document.createElement('img'); im.src = c.image; im.title = c.desc || ''; im.onclick = () => choose(c); g.appendChild(im); });
-  for (const c of CARS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'carPick'; b.innerHTML = '<i style="background:#' + c.col.toString(16).padStart(6, '0') + '"></i>' + T(c.ar, c.en); b.onclick = () => chooseBuilt(c); g.appendChild(b); }
+  showroom.open(DRV.cars);
 }
 function chooseBuilt(c) {
   $('garage').style.display = 'none';

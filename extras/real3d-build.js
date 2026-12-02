@@ -14,7 +14,7 @@ const BAY = 3.2;
 const WALLS = [0xf2ede2, 0xe8dcc6, 0xdccdb0, 0xf6f3ec, 0xd8c8ae, 0xe9e2d4, 0xcfc4b2];
 // زجاج بألوان الأبراج الحقيقيّة: رماديّ مزرقّ وفضّي وبرونزيّ وأخضر باهت (الأزرق الصارخ كان يخلّيها لعبة — المالك ٢ ديسمبر: «شبه حقيقي»)
 const GLASS = [0x9fb2c0, 0x8798a6, 0xb4bfc6, 0x7d8f9c, 0xa69a86, 0x93a8a8, 0xc2c8cb];
-const ROOFS = [0xcfc9bd, 0xbdb6a8, 0xd8d2c6, 0xaaa59a];
+const ROOFS = [0xb5afa3, 0xa59f93, 0xbdb7ab, 0x99938a];
 
 export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBuildings = buildingsNear }) {
   const group = new THREE.Group(); group.name = 'osm-buildings'; scene.add(group);
@@ -53,13 +53,12 @@ export function initBuildings({ THREE, scene, groundAt, toLocal, say, T, fetchBu
     if (rnd() < 0.18) { g.fillStyle = '#d9d9d6'; g.fillRect(84, 78, 18, 14); g.fillStyle = '#9a9a98'; for (let k = 0; k < 4; k++) g.fillRect(86, 80 + k * 3, 14, 1); }      // مكيّف
   });
   const glassTex = facade((g, rnd, i, j) => {
-    const sky = g.createLinearGradient(0, 0, 128, 128), b = 0.75 + rnd() * 0.35;
+    const sky = g.createLinearGradient(0, 0, 128, 128), b = 0.93 + rnd() * 0.1;          // تنويع خفيف: من بعيد يبان زجاج ناعم مو فسيفساء
     sky.addColorStop(0, `rgb(${232 * b | 0},${238 * b | 0},${242 * b | 0})`); sky.addColorStop(0.55, `rgb(${196 * b | 0},${206 * b | 0},${214 * b | 0})`); sky.addColorStop(1, `rgb(${150 * b | 0},${162 * b | 0},${172 * b | 0})`);
     g.fillStyle = sky; g.fillRect(0, 0, 128, 128);                                          // الزجاج: لونه من لون البرج، والانعكاس يختلف من لوح للوح
-    if (rnd() < 0.3) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, 0, 128, 128); }
-    g.fillStyle = 'rgba(30,38,46,.55)'; g.fillRect(0, 0, 128, 14);                          // شريط الدور (البلاطة)
-    g.fillStyle = 'rgba(30,38,46,.6)'; g.fillRect(0, 0, 4, 128); g.fillRect(64, 14, 2, 114);          // الأعمدة الرفيعة
-    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(6, 16, 20, 112);
+    if (rnd() < 0.15) { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, 128, 128); }
+    g.fillStyle = 'rgba(40,48,56,.28)'; g.fillRect(0, 0, 128, 9);                           // شريط الدور (البلاطة)
+    g.fillStyle = 'rgba(40,48,56,.22)'; g.fillRect(0, 0, 2, 128); g.fillRect(64, 9, 1, 119);          // الأعمدة الرفيعة
   });
   const mats = {
     apt: new THREE.MeshStandardMaterial({ map: aptTex, vertexColors: true, roughness: 0.85, metalness: 0 }),

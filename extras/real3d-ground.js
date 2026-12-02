@@ -132,8 +132,8 @@ export function alongRoad(pts, offset, gap, prob, rnd) {
 }
 export const rngOf = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** لون كل نوع مساحة على الأرض. */
-export const AREA_COLOURS = { urban: '#cdc3ab', industrial: '#b9b2a3', parking: '#86868a', green: '#6f9548', forest: '#4b7a3a', golf: '#7cab52', pitch: '#729f52', sand: '#e6d6a8', water: '#3f8fb2' };
-export const SAND = '#d6c49a';
+export const AREA_COLOURS = { urban: '#c2b79e', industrial: '#b9b2a3', parking: '#86868a', green: '#6f9548', forest: '#4b7a3a', golf: '#7cab52', pitch: '#729f52', sand: '#e6d6a8', water: '#3f8fb2' };
+export const SAND = '#c8b389';
 
 // ------------------------------------------------------------------ الرسم (THREE)
 const ROAD_COL = { 0: '#c4bfb3', 1: '#5a5957', 2: '#535250', 3: '#4e4d4b', 4: '#4a4947', 5: '#474644', 6: '#434240', 7: '#403f3d' };          // أسفلت محايد (الأزرقيّ كان يبان بلاستيك)
@@ -186,7 +186,11 @@ export function initGround({ THREE, scene, toLocal, hi = true }) {
     for (const a of data.areas || []) { g.fillStyle = AREA_COLOURS[a.k] || SAND; ringPath(g, a.r, px, pz); g.fill('evenodd'); state.areas++; }
     if (sea) { g.imageSmoothingEnabled = true; g.drawImage(maskCanvas(sea, 0x3f, 0x8f, 0xb2), 0, 0, M, M); }
     // المباني: ظلّ ناعم حول القاعدة ثمّ بلاط فاتح تحتها (يبان من فوق وعند الشارع: المبنى قاعد على الأرض)
-    g.save(); g.shadowColor = 'rgba(40,30,20,.45)'; g.shadowBlur = 5 * SC; g.fillStyle = '#c9c2b4';
+    // ساحات مبلّطة حول المباني (١٠ م): المدن ما هي رمل بين العماير
+    g.save(); g.strokeStyle = '#bdb6a8'; g.lineJoin = 'round'; g.lineWidth = (20 / CELL) * SC; g.fillStyle = '#bdb6a8';
+    for (const b of data.b || []) { if (!b.p || b.p.length < 3) continue; g.beginPath(); b.p.forEach(([la, lo], i) => { const v = toLocal(la, lo); if (i) g.lineTo(px(v.x), pz(v.z)); else g.moveTo(px(v.x), pz(v.z)); }); g.closePath(); g.stroke(); g.fill(); }
+    g.restore();
+    g.save(); g.shadowColor = 'rgba(40,30,20,.45)'; g.shadowBlur = 5 * SC; g.fillStyle = '#b3ac9e';
     for (const b of data.b || []) { if (!b.p || b.p.length < 3) continue; g.beginPath(); b.p.forEach(([la, lo], i) => { const v = toLocal(la, lo); if (i) g.lineTo(px(v.x), pz(v.z)); else g.moveTo(px(v.x), pz(v.z)); }); g.closePath(); g.fill(); }
     g.restore();
     // حبيبات وتموّج: شبكة خشنة (١٢٨ م) بتداخل خطّي + حبّة لكل بكسل
@@ -300,14 +304,14 @@ export function initGround({ THREE, scene, toLocal, hi = true }) {
       const crown = new THREE.Mesh(merged(fr), own(new THREE.MeshStandardMaterial({ color: '#5f9a48', map: ft, alphaTest: 0.4, roughness: 0.85, side: THREE.DoubleSide })));
       const tm = new THREE.InstancedMesh(trunk.geometry, trunk.material, palms.length), cm = new THREE.InstancedMesh(crown.geometry, crown.material, palms.length);
       set(tm, palms, (sp, p, q, s, c, i) => { p.set(sp[0], 0, sp[1]); q.identity(); s.set(1, H[i], 1); c.set('#ffffff'); });
-      set(cm, palms, (sp, p, q, s, c, i) => { p.set(sp[0], H[i], sp[1]); q.copy(yaw()); const k = 0.85 + R() * 0.45; s.set(k, k, k); c.setHSL(0.27 + R() * 0.04, 0.45, 0.28 + R() * 0.1); });
+      set(cm, palms, (sp, p, q, s, c, i) => { p.set(sp[0], H[i], sp[1]); q.copy(yaw()); const k = 0.85 + R() * 0.45; s.set(k, k, k); c.setHSL(0.26 + R() * 0.04, 0.4, 0.22 + R() * 0.08); });
     }
     if (trees.length) {
       const H = trees.map(() => 2.2 + R() * 2);
       const tm = new THREE.InstancedMesh(own(new THREE.CylinderGeometry(0.14, 0.24, 1, 5).translate(0, 0.5, 0)), own(new THREE.MeshStandardMaterial({ color: '#7a5a38', roughness: 1 })), trees.length);
       const cm = new THREE.InstancedMesh(own(new THREE.IcosahedronGeometry(1.9, 1)), own(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true })), trees.length);
       set(tm, trees, (sp, p, q, s, c, i) => { p.set(sp[0], 0, sp[1]); q.identity(); s.set(1, H[i], 1); c.set('#ffffff'); });
-      set(cm, trees, (sp, p, q, s, c, i) => { p.set(sp[0], H[i] + 1.1, sp[1]); q.copy(yaw()); const k = 0.7 + R() * 0.7; s.set(k, k * (0.8 + R() * 0.3), k); c.setHSL(0.24 + R() * 0.08, 0.45, 0.26 + R() * 0.12); });
+      set(cm, trees, (sp, p, q, s, c, i) => { p.set(sp[0], H[i] + 1.1, sp[1]); q.copy(yaw()); const k = 0.7 + R() * 0.7; s.set(k, k * (0.8 + R() * 0.3), k); c.setHSL(0.24 + R() * 0.07, 0.42, 0.16 + R() * 0.09); });
     }
     state.trees = palms.length + trees.length;
   }

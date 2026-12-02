@@ -55,7 +55,10 @@ export function bodyPoint(s, u, a) {
   const top = curve(s.top, u), bot = s.bot + (u < 0.04 ? (0.04 - u) * 3 : u > 0.96 ? (u - 0.96) * 3 : 0), mid = (top + bot) / 2, hh = (top - bot) / 2;
   const y = mid + hh * sgnPow(Math.sin(a), 0.45);
   const tumble = 1 - 0.2 * Math.max(0, Math.min(1, (y - s.belt) / Math.max(0.2, top - s.belt)));          // الكابينة أضيق من الجسم
-  const x = (s.W / 2) * curve(s.wid, u) * tumble * sgnPow(Math.cos(a), 0.35);
+  // أقواس العجلات منفوخة شوي (الرفارف) تحت خطّ الشبابيك — شكل السيّارات الرياضيّة الحقيقيّة
+  let fender = 0; for (const wu of s.wheels) fender = Math.max(fender, Math.exp(-Math.pow((u - wu) / 0.075, 2)));
+  const low = Math.max(0, Math.min(1, (s.belt - y) / 0.45)), flare = 1 + (s.flare != null ? s.flare : 0.045) * fender * low;
+  const x = (s.W / 2) * curve(s.wid, u) * tumble * flare * sgnPow(Math.cos(a), 0.35);
   return [x, y, -s.L / 2 + u * s.L];
 }
 
@@ -67,7 +70,7 @@ function build(THREE, kind) {
   for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) { const u = i / NU, a = -Math.PI / 2 + (j / NV) * Math.PI * 2; pos.push(...bodyPoint(s, u, a)); uv.push(u, j / NV); }
   for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   // غطاءان للمقدّمة والمؤخّرة
-  for (const [i, flip] of [[0, true], [NU, false]]) { const c = pos.length / 3, [, y] = bodyPoint(s, i / NU, 0); let my = 0; for (let j = 0; j <= NV; j++) my += pos[(i * (NV + 1) + j) * 3 + 1]; pos.push(0, my / (NV + 1), -s.L / 2 + (i / NU) * s.L); uv.push(i / NU, 0.25); void y;
+  for (const [i, flip] of [[0, false], [NU, true]]) { const c = pos.length / 3, [, y] = bodyPoint(s, i / NU, 0); let my = 0; for (let j = 0; j <= NV; j++) my += pos[(i * (NV + 1) + j) * 3 + 1]; pos.push(0, my / (NV + 1), -s.L / 2 + (i / NU) * s.L); uv.push(i / NU, 0.25); void y;
     for (let j = 0; j < NV; j++) { const a = i * (NV + 1) + j; if (flip) idx.push(c, a, a + 1); else idx.push(c, a + 1, a); } }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
   // الخامة: لكل نقطة (u, a) هل هي زجاج، ضوء، شبك، قوس عجلة… نرسمها مرّة لكل شكل (اللون من المادّة)
@@ -84,8 +87,10 @@ function build(THREE, kind) {
     if (!glass && y > s.belt - 0.015 && y < s.belt + 0.03 && u > s.glass[0] && u < s.glass[1] && side > 0.3) { c = [30, 30, 32]; rough = 60; }          // إطار الشبابيك
     for (const wu of s.wheels) { const dz = zf - wu * s.L, dy = y - s.r; if (side > 0.25 && dz * dz + dy * dy < (s.r + 0.1) * (s.r + 0.1) && y < s.r + 0.5) { c = [18, 18, 20]; rough = 200; metal = 0; } }
     if (u < 0.035 && y > s.bot + 0.06 && y < curve(s.top, 0.02) - 0.04) {          // المقدّمة
-      if (Math.abs(x) < w * 0.5 && y < s.bot + 0.3) { c = [22, 22, 24]; rough = 120; metal = 60; }                                 // الشبك
-      if (Math.abs(x) > w * 0.42 && Math.abs(x) < w * 0.92 && y > s.bot + 0.24) { c = [240, 244, 248]; e = [255, 250, 230]; rough = 20; }          // الأضواء
+      const fy = curve(s.top, 0.02), sleek = (s.L < 4.8 && fy < 0.75);          // الرياضيّة: أضواء نحيفة ومداخل هواء على الجنبين
+      if (Math.abs(x) < w * 0.5 && y < s.bot + (sleek ? 0.18 : 0.3)) { c = [22, 22, 24]; rough = 120; metal = 60; }                         // الشبك
+      if (sleek && Math.abs(x) > w * 0.6 && Math.abs(x) < w * 0.9 && y < s.bot + 0.16) { c = [16, 16, 18]; rough = 140; metal = 40; }       // مداخل الهواء
+      if (Math.abs(x) > w * 0.42 && Math.abs(x) < w * 0.92 && y > fy - (sleek ? 0.1 : 0.2) && y < fy - 0.03) { c = [240, 244, 248]; e = [255, 250, 230]; rough = 20; }          // الأضواء
     }
     if (u > 0.975 && Math.abs(x) > w * 0.45 && y > curve(s.top, 0.99) - 0.24 && y < curve(s.top, 0.99) - 0.06) { c = [150, 14, 14]; e = [255, 40, 30]; rough = 30; }          // الخلفيّة
     if (!glass && side > 0.6 && y < s.belt && y > s.bot + 0.15 && s.pillars.concat([s.glass[0] + 0.12]).some((p) => Math.abs(u - p) < 0.003)) c = [c[0] * 0.55, c[1] * 0.55, c[2] * 0.55];          // خطوط الأبواب
@@ -100,7 +105,7 @@ function build(THREE, kind) {
   g.putImageData(im, 0, 0); ge.putImageData(ie, 0, 0); gr.putImageData(ir, 0, 0);
   const tex = (c2, srgb) => { const t = new THREE.CanvasTexture(c2); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const out = { s, geo, map: tex(cv, true), emi: tex(em, true), rm: tex(rg, false),
-    tyre: new THREE.CylinderGeometry(s.r, s.r, 0.25, 24).rotateZ(Math.PI / 2), rim: rimGeo(THREE, s.r),
+    tyre: new THREE.CylinderGeometry(s.r, s.r, 0.27, 28).rotateZ(Math.PI / 2), rim: rimGeo(THREE, s.r * 1.12),
     mirror: new THREE.BoxGeometry(0.2, 0.12, 0.22) };
   cache.set(kind, out); return out;
 }
@@ -121,7 +126,7 @@ export function makeCar(THREE, kind = 'sedan', colour) {
   const body = new THREE.Mesh(G.geo, paint); body.castShadow = true;
   const holder = new THREE.Group(); holder.add(body);
   for (const wu of s.wheels) for (const side of [-1, 1]) {
-    const z = -s.L / 2 + wu * s.L, x = side * ((s.W / 2) * curve(s.wid, wu) - 0.12);
+    const z = -s.L / 2 + wu * s.L, x = side * ((s.W / 2) * curve(s.wid, wu) * (1 + (s.flare != null ? s.flare : 0.045)) - 0.14);
     const t = new THREE.Mesh(G.tyre, tyre); t.position.set(x, s.r, z); t.castShadow = true; holder.add(t);
     const r = new THREE.Mesh(G.rim, rim); r.position.set(x + side * 0.1, s.r, z); holder.add(r);
   }

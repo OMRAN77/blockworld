@@ -20,6 +20,8 @@ export function unRle(sea) {
 
 export function initStream({ THREE, scene, toLocal, build, hi = true }) {
   const group = new THREE.Group(); group.name = 'city-stream'; scene.add(group);
+  // أرض رمليّة بعيدة تحت المربّعات لين الأفق
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshLambertMaterial({ color: SAND })); far.rotation.x = -Math.PI / 2; far.position.y = -0.25; far.visible = false; far.receiveShadow = true; group.add(far);
   const R_LOAD = hi ? 2300 : 1500, R_DROP = R_LOAD + 900, TS = hi ? 512 : 256;
   const S = { city: null, place: null, tiles: new Map(), pending: new Set(), status: '', loaded: 0, towers: 0 };
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -85,7 +87,7 @@ export function initStream({ THREE, scene, toLocal, build, hi = true }) {
       if (t.sea) {
         const d = unRle(t.sea), sw = t.sea.w, sh = t.sea.h, sc = canvas(sw, sh), sm = canvas(sw, sh), sg = sc.getContext('2d'), smg = sm.getContext('2d'), im = sg.createImageData(sw, sh), mm = smg.createImageData(sw, sh);
         // خليّة x (من الغرب) ← عمود sw-1-x (الغرب +x في المشهد)؛ صفّ y (من الجنوب) ← صفّ y (الجنوب أوّل صفّ في الخامة)
-        for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const v = d[y * sw + x], o = (y * sw + (sw - 1 - x)) * 4, col = DEEP[v]; im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; im.data[o + 3] = 255; mm.data[o] = mm.data[o + 1] = mm.data[o + 2] = v ? 255 : 0; mm.data[o + 3] = 255; }
+        for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const v = d[y * sw + x], o = (y * sw + (sw - 1 - x)) * 4, col = DEEP[v]; im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; im.data[o + 3] = v ? 255 : 0;          // البرّ شفّاف (كان يطلع أسود فوق الأرض) mm.data[o] = mm.data[o + 1] = mm.data[o + 2] = v ? 255 : 0; mm.data[o + 3] = 255; }
         sg.putImageData(im, 0, 0); smg.putImageData(mm, 0, 0);
         wg.imageSmoothingEnabled = mg.imageSmoothingEnabled = true; wg.drawImage(sc, 0, 0, TS, TS); mg.drawImage(sm, 0, 0, TS, TS);
         cg.drawImage(sc, 0, 0, TS, TS);
@@ -159,7 +161,7 @@ export function initStream({ THREE, scene, toLocal, build, hi = true }) {
 
   function clear() {
     for (const [k, t] of S.tiles) { t.dispose(); if (build && build.dropTile) build.dropTile(k); if (S.city) dropTile(S.city, k); }
-    S.tiles.clear(); S.pending.clear(); S.loaded = 0; S.towers = 0; S.city = null; S.status = '';
+    S.tiles.clear(); S.pending.clear(); S.loaded = 0; S.towers = 0; S.city = null; S.status = ''; far.visible = false;
     for (const m of [...skyGroup.children]) { skyGroup.remove(m); m.geometry.dispose(); }
     skyByTile.clear();
   }
@@ -167,7 +169,7 @@ export function initStream({ THREE, scene, toLocal, build, hi = true }) {
     clear(); S.place = place;
     const city = await fullCityAt(place.lat, place.lon);
     if (!city || S.place !== place) return false;
-    S.city = city; loadSkyline(city);
+    S.city = city; far.visible = true; loadSkyline(city);
     return true;
   }
   let busy = false;

@@ -38,7 +38,7 @@ button{border:0;border-radius:12px;padding:9px 14px;font:700 14px inherit;font-f
 </div></div>
 <a id="back" href="real3d.html">↩ رجوع للمدينة</a>
 <script type="module">
-import { N, BLACK, WHITE, CONE, EMPTY, CHARS, newGame, play, useAbility, tow, aiMove, aiAbility, aiTowTarget, at, longest } from './get6.js?v=1';
+import { N, BLACK, WHITE, CONE, EMPTY, CHARS, newGame, play, useAbility, tow, aiMove, aiAbility, aiTowTarget, at, longest } from './get6.js?v=2';
 const $ = (id) => document.getElementById(id);
 // القطع: سيّارات من فوق (أشكال وألوان) — نفس أنواع كراج المدينة
 export const PIECES = [
@@ -134,7 +134,7 @@ function ui() {
   $('players').querySelectorAll('canvas').forEach((c) => { const p = +c.dataset.p; drawCar(c.getContext('2d'), 46, 46, 70, PIECES[S.p[p - 1].piece], -Math.PI / 4); });
   if (!G) return;
   const P = S.p[G.turn - 1], c = CHARS.find((x) => x.id === G.chars[G.turn]);
-  $('msg').textContent = G.winner === -1 ? '🤝 تعادل' : G.winner ? '🏆 ' + S.p[G.winner - 1].name + ' فاز!' + (G.byLimit ? ' (أطول خطّ)' : '') : G.pending ? (G.pending.kind === 'tow' ? '🪝 انقر سيّارة الخصم تشيلها' : '🚧 حطّ القمع (' + G.pending.left + ')') : P.name + ': حطّ ' + G.left + (G.left === 1 ? ' سيّارة' : ' سيّارات');
+  $('msg').textContent = G.winner === -1 ? '🤝 تعادل' : G.winner ? '🏆 ' + S.p[G.winner - 1].name + ' فاز!' + (G.byLimit ? ' (أطول خطّ)' : '') : G.pending ? (G.pending.kind === 'tow' ? '🚛 انقر سيّارة الخصم تشيلها' : '🚧 حطّ القمع (' + G.pending.left + ')') : P.name + ': حطّ ' + G.left + (G.left === 1 ? ' سيّارة' : ' سيّارات');
   $('abil').textContent = c ? c.face + ' ' + c.ar : 'بلا قدرة'; $('abil').title = c ? c.what[0] : ''; $('abil').disabled = !c || G.used[G.turn] || !!G.winner || !!G.pending || !myTurn();
   $('limit').textContent = G.maxTurns ? 'الدور ' + Math.floor(G.turns / 2 + 1) + ' من ' + G.maxTurns : 'بلا حدّ أدوار';
   $('undo').disabled = !hist.length || !!net.role;

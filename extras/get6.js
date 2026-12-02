@@ -8,7 +8,7 @@
 export const N = 19, WIN = 6, EMPTY = 0, BLACK = 1, WHITE = 2, CONE = 3;
 export const CHARS = [
   { id: 'speed', face: '⚡', ar: 'السريع', en: 'Speedy', what: ['ثلاث سيّارات في دور واحد (مرّة)', 'Three pieces in one turn (once)'] },
-  { id: 'tow', face: '🪝', ar: 'السحّاب', en: 'Tow', what: ['يشيل سيّارة للخصم (مرّة)', 'Remove one rival piece (once)'] },
+  { id: 'tow', face: '🚛', ar: 'السحّاب', en: 'Tow', what: ['يشيل سيّارة للخصم (مرّة)', 'Remove one rival piece (once)'] },
   { id: 'guard', face: '🚧', ar: 'الحارس', en: 'Guard', what: ['يحطّ قمعين يسكّرون خانات (مرّة)', 'Place two cones to block (once)'] },
   { id: 'pause', face: '⏸️', ar: 'الحكم', en: 'Referee', what: ['الخصم يحطّ سيّارة وحدة بس دوره الجاي (مرّة)', 'Rival places only one piece next turn (once)'] },
 ];

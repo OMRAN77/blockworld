@@ -19,7 +19,7 @@
 const crypto = require('crypto');
 
 const ROOM_TTL = 900, OUT_TTL = 180, MAX_SDP = 16000, MAX_PENDING = 8, PER_MINUTE = 12;
-const WORLDS = new Set(['kawkab', 'waha', 'dhalam', 'barari', 'dino', 'city', 'get6']);          // city: «مدينتك الحقيقيّة» مع ربعك (extras/real3d-net.js)، get6: لعبة اللوحة (extras/get6.html)
+const WORLDS = new Set(['kawkab', 'waha', 'dhalam', 'barari', 'dino', 'city']);          // city: «مدينتك الحقيقيّة» مع ربعك (extras/real3d-net.js)
 const roomKey = (code) => 'play/room/' + code;
 const inKey = (code) => 'play/room/' + code + '/in';
 const outKey = (code, id) => 'play/room/' + code + '/out/' + id;

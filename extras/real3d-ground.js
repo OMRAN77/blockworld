@@ -232,7 +232,7 @@ export function initGround({ THREE, scene, toLocal }) {
       for (let t = 0, got = 0; got < want && t < want * 6; t++) { const x = x0 + (x1 - x0) * rnd(), z = z0 + (z1 - z0) * rnd(); if (pointInRing(x, z, ring)) { spots.push([x, z, rnd() < 0.45]); got++; } }
     }
     for (const [la, lo] of data.trees || []) { const [x, z] = local(la, lo); spots.push([x, z, rnd() < 0.5]); }
-    const cap = 9000; if (spots.length > cap) spots.length = cap;
+    const cap = 6000; if (spots.length > cap) spots.length = cap;
     const palms = spots.filter((s) => s[2]), trees = spots.filter((s) => !s[2]);
     // نخلة: جذع مخروطي، وسعف: ثمان ورقات مائلة
     const fr = []; for (let i = 0; i < 7; i++) { const g = new THREE.PlaneGeometry(3.6, 0.9, 1, 1); g.rotateX(-Math.PI / 2); g.translate(1.8, 0, 0); g.rotateZ(-0.45 + (i % 2) * 0.2); g.rotateY((i / 7) * Math.PI * 2 + (i % 3) * 0.2); fr.push(g); }          // سعفة = مستطيل واحد (٢ مثلّث): عشرات الآلاف نخلة بلا ثقل

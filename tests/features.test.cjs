@@ -832,7 +832,7 @@ test('GET 6: الأسود يبدأ بسيّارة، بعدها سيّارتين 
   // السريع: ثلاث في دور مرّة وحدة؛ الحكم: الخصم واحد بس؛ السحّاب يشيل سيّارة للخصم؛ الحارس قمعين
   const s = G.newGame({ chars: ['speed', 'pause'] }); G.play(s, 9, 9);
   assert.equal(s.turn, G.WHITE); assert.ok(G.useAbility(s), 'الحكم'); G.play(s, 1, 1); G.play(s, 1, 2); assert.equal(s.left, 1, 'بعد الحكم الأسود يحطّ واحد بس');
-  assert.equal(G.useAbility(s), false, 'مرّة بالمباراة');
+  assert.ok(s.used[G.WHITE]); G.play(s, 2, 2); assert.equal(s.turn, G.WHITE); assert.equal(G.useAbility(s), false, 'مرّة بالمباراة');
   const t = G.newGame({ chars: ['tow', ''] }); G.play(t, 9, 9); G.play(t, 3, 3); G.play(t, 3, 4);
   assert.ok(G.useAbility(t)); assert.ok(G.tow(t, 3, 3)); assert.equal(G.at(t, 3, 3), G.EMPTY);
   const q = G.newGame({ chars: ['guard', ''] }); assert.ok(G.useAbility(q)); G.play(q, 5, 5); G.play(q, 6, 6); assert.equal(G.at(q, 5, 5), G.CONE); assert.equal(G.at(q, 6, 6), G.CONE); assert.equal(q.turn, G.BLACK, 'الأقماع ما تاخذ الدور');

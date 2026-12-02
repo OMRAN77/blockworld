@@ -56,7 +56,7 @@ export function bodyPoint(s, u, a) {
   const y = mid + hh * sgnPow(Math.sin(a), 0.45);
   const tumble = 1 - 0.2 * Math.max(0, Math.min(1, (y - s.belt) / Math.max(0.2, top - s.belt)));          // الكابينة أضيق من الجسم
   // أقواس العجلات منفوخة شوي (الرفارف) تحت خطّ الشبابيك — شكل السيّارات الرياضيّة الحقيقيّة
-  let fender = 0; for (const wu of s.wheels) fender = Math.max(fender, Math.exp(-Math.pow((u - wu) / 0.075, 2)));
+  let fender = 0; for (const wu of s.wheels || []) fender = Math.max(fender, Math.exp(-Math.pow((u - wu) / 0.075, 2)));
   const low = Math.max(0, Math.min(1, (s.belt - y) / 0.45)), flare = 1 + (s.flare != null ? s.flare : 0.045) * fender * low;
   const x = (s.W / 2) * curve(s.wid, u) * tumble * flare * sgnPow(Math.cos(a), 0.35);
   return [x, y, -s.L / 2 + u * s.L];

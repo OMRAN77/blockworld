@@ -687,3 +687,44 @@ test('«مدينتك الحقيقيّة»: اللعبة ما تعلّق — أش
   assert.match(bl, /rayLeft = slow \? 0 : 1;/); assert.match(bl, /budget = slow \? 2 : 6/);
 });
 
+
+test('«مدينتك الحقيقيّة»: مدن الخليج تنبني من الصفر — بحر بالتصويت، شوارع بحاراتها، نخل على الأرصفة، وبلا صور Google', async () => {
+  const G = await esm('extras/real3d-ground.js');
+  // نقطة داخل حلقة
+  const sq = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  assert.ok(G.pointInRing(50, 50, sq) && !G.pointInRing(150, 50, sq));
+  // البحر على يمين خطّ الساحل (البرّ على يساره): خطّ شمال-جنوب عند x = 0 يتّجه شمالًا (dz > 0): يمينه (-dz, dx) = x سالب → البحر غرب الخطّ؟ لا: يمينه x = -1 أي شرق… نفحصها بالقياس
+  const N = 256, cell = 8, half = (N * cell) / 2, at = (x, z, m) => m.sea[Math.floor((z + half) / cell) * N + Math.floor((x + half) / cell)];
+  const north = [[[0, -half - 50], [0, half + 50]]], m1 = G.seaMask(north, N, cell);
+  assert.equal(at(-200, 0, m1), 1, 'يمين الخطّ الشمالي (x سالب في إحداثيّات المشهد) بحر'); assert.equal(at(200, 0, m1), 0, 'يساره برّ');
+  // بذرة غلط على البرّ (خطّ قصير معكوس) ما تغرق الخريطة: التصويت يرفض منطقة البرّ
+  const wrong = [[[0, -half - 50], [0, half + 50]], [[300, 0], [300, 40]], [[300, 40], [300, 80]]];
+  const m2 = G.seaMask(wrong.concat(Array.from({ length: 6 }, (_, i) => [[0, -half + i * 300], [0, -half + i * 300 + 150]])), N, cell);
+  assert.equal(at(-200, 0, m2), 1); assert.ok(!m2.leaked && m2.pct < 0.75, 'البرّ ما انسكب: ' + m2.pct);
+  // شكل الشارع من نوعه وحاراته
+  assert.equal(G.roadStyle('motorway', 0, true).lanes, 3); assert.equal(G.roadStyle('primary', 5, false).lanes, 5);
+  assert.ok(G.roadStyle('footway').walk && !G.roadStyle('residential', 0, false).walk && G.roadStyle('service').marked === false);
+  assert.ok(G.roadStyle('motorway', 4, true).width >= 4 * 3.4, 'العرض من الحارّات');
+  // الشريط: عرضه المطلوب، وجهه لفوق، وv يتراكم بالمسافة
+  const rb = G.ribbon([[0, 0], [0, 24]], 10, 0.5, 12);
+  assert.equal(rb.pos.length, 12); assert.ok(Math.abs(Math.abs(rb.pos[0] - rb.pos[3]) - 10) < 1e-6 && rb.pos[1] === 0.5);
+  assert.ok(Math.abs(rb.uv[5] - 2) < 1e-6, 'v = ٢٤ م / ١٢');
+  const P = (i) => [rb.pos[i * 3], rb.pos[i * 3 + 2]], [p0, p1, p2] = [P(rb.idx[0]), P(rb.idx[1]), P(rb.idx[2])];
+  assert.ok((p1[1] - p0[1]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[1] - p0[1]) > 0, 'الوجه لفوق (طبيعيّ المثلّث +y)');
+  // نخل على جانبي الشارع بعيد عن محوره بالمسافة المطلوبة وثابت لنفس البذرة
+  const tr = G.alongRoad([[0, 0], [0, 240]], 9, 24, 1, G.rngOf(5));
+  assert.ok(tr.length >= 18 && tr.every(([x]) => Math.abs(Math.abs(x) - 9) < 1e-6), 'على جانبين، ٩ م من المحور');
+  assert.deepEqual(G.alongRoad([[0, 0], [0, 240]], 9, 24, 0.5, G.rngOf(5)), G.alongRoad([[0, 0], [0, 240]], 9, 24, 0.5, G.rngOf(5)));
+  // بيانات المدن الخمس فيها المساحات والساحل (والرياض بلا بحر) والشوارع فيها الحارّات
+  const fs = require('fs'), idx = JSON.parse(fs.readFileSync('extras/data/index.json', 'utf8'));
+  const d = (k) => JSON.parse(fs.readFileSync('extras/data/osm-' + k + '.json', 'utf8'));
+  for (const k of ['25.079-55.139', '25.197-55.274', '24.470-54.340', '24.711-46.674', '25.322-51.531']) { assert.ok(idx.includes(k)); const c = d(k); assert.ok(c.areas.length > 50 && Array.isArray(c.trees) && c.ways.some((w) => w.ln), k); }
+  assert.ok(d('25.079-55.139').coast.length > 5 && d('25.322-51.531').coast.length > 5 && d('24.711-46.674').coast.length === 0);
+  // الصفحة: مدن الخليج ما تحمّل Google ولا تطلب مفتاحًا، وتستعمل الأرض المبنيّة
+  const h = fs.readFileSync('extras/real3d.html', 'utf8');
+  assert.ok(/if \(p\.flat\) \{ buildFlat\(p\); return; \}/.test(h), 'flat → بناء ذاتيّ قبل TilesRenderer');
+  assert.ok(h.indexOf('if (p.flat) { buildFlat(p)') < h.indexOf('tiles = new TilesRenderer()'));
+  assert.ok(/!key && !PLACES\[i\]\.flat/.test(h), 'بلا مفتاح تشتغل مدن الخليج');
+  assert.ok(h.includes("tiles.selfBuilt ? '© OpenStreetMap'"), 'الاعتماد بلا Google');
+  for (const m of ['real3d-ground.js?v=1', 'initGround', 'makeCollider']) assert.ok(h.includes(m), m);
+});

@@ -439,12 +439,15 @@ test('«مدينتك الحقيقيّة»: ضغطة بعيدة عن وسط ال�
   assert.match(h, /say\(snapped \? T\('نزّلنا سيّارتك في وسط المدينة بين المباني'/, 'ويقول للاعب');
 });
 
-test('«مدينتك الحقيقيّة»: مدن عند Google مبانيها مجسّمة (نيويورك، لندن، طوكيو، سان فرانسيسكو) جنب مدن الخليج', () => {
+test('«مدينتك الحقيقيّة»: مدن العالم — ٣٠ مدينة وأكثر، كلها تنبني كاملة (الخليج من مربّعاتها المحفوظة والباقي من خارطة العالم)', () => {
   const h = read('extras/real3d.html');
   for (const c of ['نيويورك — مانهاتن', 'لندن — وسط المدينة', 'طوكيو — شينجوكو', 'سان فرانسيسكو', 'دبي — المارينا', 'الرياض — العليا']) assert.ok(h.includes(c), c);
   const places = h.slice(h.indexOf('const PLACES = ['), h.indexOf('];', h.indexOf('const PLACES = [')));
   for (const m of places.matchAll(/lat: (-?[\d.]+), lon: (-?[\d.]+), h: (\d+), d: (\d+), az: (\d+)/g)) assert.ok(Math.abs(+m[1]) <= 85 && Math.abs(+m[2]) <= 180 && +m[3] > 100 && +m[4] > 300, 'إحداثيات معقولة');
-  assert.equal([...places.matchAll(/\blat: /g)].length, 9);
+  assert.ok([...places.matchAll(/\blat: /g)].length >= 30, 'على الأقلّ ٣٠ مدينة (المالك ٢ ديسمبر)');
+  for (const c of ['باريس — برج إيفل', 'القاهرة — وسط البلد', 'سيدني — دار الأوبرا', 'جدّة — الكورنيش', 'كوالالمبور — البرجان']) assert.ok(h.includes(c), c);
+  for (const line of places.split('\n').filter((l) => /\blat: /.test(l))) assert.ok(/flat: true|world: true/.test(line), 'كل مدينة مبنيّة من الصفر: ' + line.slice(0, 60));
+  assert.ok(h.includes('if (selfBuilt(p)) { buildFlat(p); return; }'));
 });
 
 test('v-blockworld-sky-high: الطيران بلا سقف ولا يوقف بروحه، وفوق العالم الهواء يخفّ شوي شوي وأسرع كل ما ارتفعت', () => {
@@ -601,8 +604,8 @@ test('الترسانة: خمسة عشر سلاح بأسماء عربية، كل 
 test('«مدينتك الحقيقيّة»: شوارع ومباني كل مدينة محفوظة في اللعبة، وتنقرأ منها أول شي بدون أي خادم', async () => {
   const O = await esm('extras/real3d-osm.js');
   const html = read('extras/real3d.html');
-  const places = [...html.matchAll(/\{ ar: '([^']+)', en: '[^']+',( flat: true,)? lat: (-?[\d.]+), lon: (-?[\d.]+)/g)].map((m) => ({ ar: m[1], flat: !!m[2], lat: +m[3], lon: +m[4] }));
-  assert.equal(places.length, 9);
+  const places = [...html.matchAll(/ar: '([^']+)', en: '[^']+', flat: true, lat: (-?[\d.]+), lon: (-?[\d.]+)/g)].map((m) => ({ ar: m[1], flat: true, lat: +m[2], lon: +m[3] }));
+  assert.equal(places.length, 5, 'مدن الخليج الخمس لها بياناتها المحفوظة (والباقي من خارطة العالم)');
   const index = JSON.parse(read('extras/data/index.json'));
   for (const p of places) {
     const key = O.keptKey(p.lat, p.lon);
@@ -722,9 +725,9 @@ test('«مدينتك الحقيقيّة»: مدن الخليج تنبني من �
   assert.ok(d('25.079-55.139').coast.length > 5 && d('25.322-51.531').coast.length > 5 && d('24.711-46.674').coast.length === 0);
   // الصفحة: مدن الخليج ما تحمّل Google ولا تطلب مفتاحًا، وتستعمل الأرض المبنيّة
   const h = fs.readFileSync('extras/real3d.html', 'utf8');
-  assert.ok(/if \(p\.flat\) \{ buildFlat\(p\); return; \}/.test(h), 'flat → بناء ذاتيّ قبل TilesRenderer');
-  assert.ok(h.indexOf('if (p.flat) { buildFlat(p)') < h.indexOf('tiles = new TilesRenderer()'));
-  assert.ok(/!key && !PLACES\[i\]\.flat/.test(h), 'بلا مفتاح تشتغل مدن الخليج');
+  assert.ok(h.includes('if (selfBuilt(p)) { buildFlat(p); return; }'), 'مبنيّة → بناء ذاتيّ قبل TilesRenderer');
+  assert.ok(h.indexOf('if (selfBuilt(p)) { buildFlat(p)') < h.indexOf('tiles = new TilesRenderer()'));
+  assert.ok(/!key && !selfBuilt\(PLACES\[i\]\)/.test(h), 'بلا مفتاح تشتغل المدن المبنيّة');
   assert.ok(h.includes("tiles.selfBuilt ? '© OpenStreetMap'"), 'الاعتماد بلا Google');
   for (const m of ['real3d-ground.js?v=2', 'initGround', 'makeCollider']) assert.ok(h.includes(m), m);
 });

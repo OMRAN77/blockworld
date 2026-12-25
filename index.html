@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="عالم المكعبات">
 <title>عالم المكعبات</title>
+<script src="./shared/lang.js"></script>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
 <style id="baseCss">
   /* one dark world: three picture cards in a row (stacked on a narrow phone), each with its own accent */
@@ -389,6 +390,7 @@
     <div class="box">
       <header><h2>الإعدادات</h2><button type="button" class="close" data-go="close">رجوع</button></header>
       <div class="rules">
+        <div class="row" data-langs><span>اللغة (Language)</span><button type="button" data-lang="ar" translate="no">العربية</button><button type="button" data-lang="en" translate="no">English</button><small></small></div>
         <div class="row" data-rule="mode"><span>وضع اللعب</span><button type="button" data-v="survival">البقاء</button><button type="button" data-v="creative">الإبداعي</button><small data-for="mode"></small></div>
         <div class="row" data-rule="diff"><span>الصعوبة</span><button type="button" data-v="peaceful">مسالم</button><button type="button" data-v="easy">سهل</button><button type="button" data-v="normal">عادي</button><button type="button" data-v="hard">صعب</button><small data-for="diff"></small></div>
         <div class="row" data-rule="speed"><span>سرعة المشي</span><button type="button" data-v="slow">بطيئة</button><button type="button" data-v="normal">عادية</button><button type="button" data-v="fast">سريعة</button></div>
@@ -449,6 +451,13 @@
     showRules();
   });
   showRules();
+  // ---- the language (shared/lang.js): changes the page at once, and the worlds open in it
+  {
+    const row = document.querySelector('[data-langs]'), L = window.__BW_LANG;
+    const mark = () => { for (const b of row.querySelectorAll('button')) b.classList.toggle('on', b.dataset.lang === L.cur); };
+    row.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; const ok = await L.set(b.dataset.lang); row.querySelector('small').textContent = ok ? '' : 'ما قدرت أجيب اللغة. تأكد من النت وجرّب مرة ثانية.'; mark(); });
+    mark();
+  }
   // ---- the character: the same keys the game reads (bw-outfit, bw-outfits)
   (async () => {
     try {
@@ -694,7 +703,7 @@
   });
   if (sheet) sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.hidden = true; });
   window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && sheet && !sheet.hidden) sheet.hidden = true; });
-  try { const n = localStorage.getItem('bw-name'); if (n) for (const pn of document.querySelectorAll('.me-card .pn')) pn.textContent = n; } catch (e) { /* «لاعب» */ }
+  try { const n = localStorage.getItem('bw-name'); if (n) for (const pn of document.querySelectorAll('.me-card .pn')) { pn.translate = false; pn.textContent = n; } } catch (e) { /* «لاعب» */ }
   // ---- joining: ask which world the room is in, open that world, and let it join once the player presses start
   const jf = document.querySelector('.join form'), jmsg = document.querySelector('.join .msg');
   try { jf.name.value = localStorage.getItem('bw-name') || ''; } catch (e) { /* storage may be closed */ }

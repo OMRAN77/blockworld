@@ -461,7 +461,7 @@ test('v-blockworld-esc: قائمة Esc بخياراتها الثمانية، و�
   assert.match(play, /const DIFFS = \{ peaceful: \{ dmg: 0, hunger: 0\.4, mobs: 0 \}, easy: \{ dmg: 0\.5, hunger: 0\.6, mobs: 1 \}, normal: \{ dmg: 1, hunger: 1, mobs: 1 \}, hard: \{ dmg: 1\.6, hunger: 1\.4, mobs: 1\.5 \} \};/);
   assert.match(life, /const dmg = k\.dmg \* \(window\.__GAME_DIFF \? window\.__GAME_DIFF\.dmg : 1\);/);
   assert.match(vit, /n\.key === 'food' && window\.__GAME_DIFF \? window\.__GAME_DIFF\.hunger : 1/);
-  assert.ok(play.includes('اللغات الثانية ما انضافت للعبة للحين'), 'اللغة مذكورة بصدق لا بزرّ لا يعمل');
+  assert.ok(play.includes("btn('lang'") && !play.includes('اللغات الثانية ما انضافت'), 'زر اللغة يعمل (tests/lang.test.cjs)');
   // الحفظ: سجلّ ما فُعل بالعالم + اللاعب + الصناديق + السماء، كلّ ٢٠ ثانية وعند ترك الصفحة، ويُقرأ عند العودة
   assert.match(bag, /createSave\(\{ play, kit, net, world: o\.world, fresh: joining \}\)/);
   assert.match(save, /KEY = 'bw-save-' \+ world/);

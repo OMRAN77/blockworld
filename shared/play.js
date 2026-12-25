@@ -929,7 +929,8 @@ export function createPlayPanel(o) {
   document.body.appendChild(rot);
 
   let mode = 'start', view = 'main', waitKey = null, stars = 0, sent = '', confirmNew = false, cloudNote = '';
-  const NAMES = { sound: () => { const s = window.__GAME_SOUND; return s ? (s.muted ? 'الصوت: مطفي' : 'الصوت: شغّال') : ''; },
+  const NAMES = { lang: () => (window.__BW_LANG ? 'اللغة (Language): ' + window.__BW_LANG.name : ''),
+    sound: () => { const s = window.__GAME_SOUND; return s ? (s.muted ? 'الصوت: مطفي' : 'الصوت: شغّال') : ''; },
     look: () => ({ slow: 'سرعة النظر (الماوس واللمس): بطيئة', normal: 'سرعة النظر (الماوس واللمس): عادية', fast: 'سرعة النظر (الماوس واللمس): سريعة' }[(window.__GAME_LOOK || {}).mode] || ''),
     video: () => ({ sharp: 'الصورة: واضحة دايم', balanced: 'الصورة: متوازنة', fast: 'الصورة: أسرع (تغبّش أكثر)' }[(window.__GAME_QUALITY || {}).mode] || ''),
     diff: () => ({ peaceful: 'الصعوبة: مسالم (بدون وحوش)', easy: 'الصعوبة: سهلة', normal: 'الصعوبة: عادية', hard: 'الصعوبة: صعبة' }[(window.__GAME_DIFF || {}).mode] || ''),
@@ -983,10 +984,10 @@ export function createPlayPanel(o) {
         + '<textarea maxlength="700" placeholder="اكتب هني…"></textarea><div class="note"></div>' + btn('send', 'أرسل', 'go');
     } else if (view === 'options') {
       const save = window.__GAME_SAVE;
-      h = '<h2>الإعدادات</h2><div class="esc">' + btn('mode', NAMES.mode()) + btn('speed', NAMES.speed()) + btn('death', NAMES.death()) + btn('sound', NAMES.sound()) + btn('look', NAMES.look()) + btn('video', NAMES.video()) + btn('diff', NAMES.diff()) + btn('mon', NAMES.mon())
+      h = '<h2>الإعدادات</h2><div class="esc">' + btn('lang', NAMES.lang()) + btn('mode', NAMES.mode()) + btn('speed', NAMES.speed()) + btn('death', NAMES.death()) + btn('sound', NAMES.sound()) + btn('look', NAMES.look()) + btn('video', NAMES.video()) + btn('diff', NAMES.diff()) + btn('mon', NAMES.mon())
         + (window.__GAME_NET ? `<label class="nm">اسمك <input maxlength="16" value="${esc(window.__GAME_NET.name || '')}" placeholder="لاعب"></label>` + btn('name', 'احفظ الاسم') : '')
         + btn('layout', 'تخصيص أماكن الأزرار') + (o.touch ? '' : btn('keys', 'أزرار التحكم')) + (save && save.has() ? btn('new', confirmNew ? 'متأكد؟ اضغط مرة ثانية يمسح عالمك المحفوظ' : 'عالم جديد (يمسح المحفوظ)') : '') + '</div>'
-        + `<div class="note">${o.touch ? 'تقدر تحرّك أزرار اللمس وتكبّرها من «تخصيص أماكن الأزرار». ' : ''}اللغة: العربية. اللغات الثانية ما انضافت للعبة للحين.</div>`;
+        + `<div class="note">${o.touch ? 'تقدر تحرّك أزرار اللمس وتكبّرها من «تخصيص أماكن الأزرار».' : ''}</div>`;
     } else if (view === 'cloud') {
       const c = window.__GAME_CLOUD;
       h = '<h2>حسابي (الحفظ السحابي)</h2>' + (!c ? '<p>الحساب ما يشتغل في هذي اللعبة.</p>' : c.code
@@ -1053,6 +1054,7 @@ export function createPlayPanel(o) {
       });
     }
     else if (act === 'cloudOff') { const c = window.__GAME_CLOUD; if (c) c.unlink(); cloudNote = 'فصلت الحساب عن هذا المتصفح. عالمك باقي في الحساب، وتقدر تربطه بالرمز.'; drawSub(); }
+    else if (act === 'lang') { const L = window.__BW_LANG; if (L) L.set(L.next()).then((ok) => { drawSub(); const out = sub.querySelector('.note'); if (!ok && out) out.textContent = 'ما قدرت أجيب اللغة. تأكد من النت وجرّب مرة ثانية.'; }); }
     else if (act === 'sound') { const s = window.__GAME_SOUND; if (s) { s.setMuted(!s.muted); if (!s.muted) { s.start(); s.ui(); } } drawSub(); }
     else if (act === 'look') { cycle(window.__GAME_LOOK, ['normal', 'fast', 'slow']); drawSub(); }
     else if (act === 'video') { cycle(window.__GAME_QUALITY, ['balanced', 'sharp', 'fast']); drawSub(); }

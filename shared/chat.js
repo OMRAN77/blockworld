@@ -57,6 +57,7 @@ export function createChat({ play, net }) {
   function show(name, text, mine) {
     const d = document.createElement('div');
     if (mine) d.className = 'me';
+    d.translate = false;      // the players' own names and words stay as they are (shared/lang.js)
     const b = document.createElement('b'); b.textContent = cleanName(name);
     d.append(b, document.createTextNode(text));
     logEl.appendChild(d);

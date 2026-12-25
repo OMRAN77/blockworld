@@ -542,7 +542,7 @@ test('v-blockworld-gadgets: أجهزة الحقيبة الستّة، والمخ�
   assert.match(fr, /const turtle = world === 'waha' \?/, 'السلحفاة في واحة');
   assert.match(fr, /const deer = world === 'dhalam' \? make\(makeDeer\) : null;/, 'الغزال في ظلام');
   assert.match(fr, /if \(dNear\) return openStore\(st\.petBag, 'شنطة التنين'\);/);
-  assert.match(fr, /else if \(d < 6\.5\) \{ hide\(deer\);/, 'الغزال يختفي إن اقترب اللاعب');
+  assert.match(fr, /else if \(!hunting && d < 6\.5\) \{ hide\(deer\);/, 'الغزال يختفي إن اقترب اللاعب والمطاردة مقفلة');
   // المفاجآت
   assert.match(ev, /const islandTime = \(\) => Math\.floor\(Date\.now\(\) \/ 60000\) % 30 < 10;/, 'الجزيرة بالساعة: الكلّ يراها في الوقت نفسه');
   assert.match(ev, /for \(const \[x, y, z, id\] of isle\.cells\) if \(w\.get\(x, y, z\) === id\) kit\.setBlock\(x, y, z, 0\);/, 'تختفي بلا أثر، وما بناه اللاعب مكانها يبقى');

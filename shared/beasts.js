@@ -338,7 +338,7 @@ export function extraKinds(world) {
   ];
   if (world === 'dhalam') return [
     { key: 'bear', name: 'دب', kind: 'animal', make: () => bear(), hp: 26, speed: 2.3, radius: 0.9, height: 1.55, max: 1, likes: 'meat', fights: true, dmg: 9, drops: [[K.MEAT, 3], [K.FUR, 2]] },
-    { key: 'deer', name: 'غزال', kind: 'animal', make: deer, hp: 9, speed: 3.2, radius: 0.6, height: 1.8, max: 2, drops: [[K.MEAT, 2], [K.FUR, 1]] },
+    { key: 'deer', name: 'غزال', kind: 'animal', make: deer, hp: 9, speed: 3.2, radius: 0.6, height: 1.8, max: 2, hunts: true, drops: [[K.MEAT, 2], [K.FUR, 1]] },
     { key: 'fox', name: 'ثعلب', kind: 'animal', make: fox, hp: 6, speed: 3.0, radius: 0.4, height: 0.7, max: 1, likes: 'meat', drops: [[K.FUR, 1]] },
     { key: 'rabbit', name: 'أرنب', kind: 'animal', make: () => rabbit(0x8a7a6a), hp: 3, speed: 3.0, radius: 0.3, height: 0.6, max: 2, drops: [[K.MEAT, 1], [K.FUR, 1]] },
     { key: 'spider', name: 'عنكبوت الكهف', kind: 'monster', make: spider, hp: 12, speed: 2.8, radius: 0.8, height: 0.9, max: 1, dmg: 6 },

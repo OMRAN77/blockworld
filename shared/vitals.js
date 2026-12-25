@@ -65,6 +65,9 @@ export function createVitals(o) {
   flash.style.cssText = 'position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 120px 30px rgba(200,20,10,.75);';
   document.body.appendChild(flash);
   const creative = () => !!(window.__GAME_RULES && window.__GAME_RULES.creative);
+  let why = '';
+  /** Ends this life at once, whatever the health or the armour; text: what the player is told. */
+  function kill(text) { if (creative()) return false; why = text || ''; hurt(v.hp + 1); return true; }
   function hurt(d) {
     if (d <= 0 || creative()) return;
     v.hp -= d; calm = 0;
@@ -122,7 +125,8 @@ export function createVitals(o) {
     play.setFlying(false);
     st.pos.set(spawn.x, spawn.y, spawn.z); st.vel.set(0, 0, 0); st.yaw = spawn.yaw; st.pitch = spawn.pitch;
     air = 0; fallV = 0; wasGround = true; breath = 0; airNow = 100; airWarned = false; drawAir();
-    play.notice((o.deathText || 'طاحت صحتك للصفر. رجعت لنقطة البداية.') + lost, false, lost ? 7000 : 4500);
+    play.notice((why || o.deathText || 'طاحت صحتك للصفر. رجعت لنقطة البداية.') + lost, false, lost ? 7000 : 4500);
+    why = '';
     if (o.onDeath) o.onDeath();
   }
   function update(dt) {
@@ -170,7 +174,7 @@ export function createVitals(o) {
     if (key !== shown) { shown = key; o.render(v); }
   }
   o.render(v);
-  const api = { values: v, needs: o.needs, update, hurt, get air() { return thinNeed ? v[thinNeed.key] : airNow; }, get deaths() { return deaths; }, spawn };
+  const api = { values: v, needs: o.needs, update, hurt, kill, get air() { return thinNeed ? v[thinNeed.key] : airNow; }, get deaths() { return deaths; }, spawn };
   window.__GAME_VITALS = api;
   return api;
 }

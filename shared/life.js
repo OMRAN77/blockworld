@@ -11,6 +11,7 @@
 //               swim: true                  it lives in the water: made there, and never leaves it
 //               still: true                 it does not move (a sea plant: picked the way a creature is struck)
 //               likes: 'plants' | 'meat'    what it takes from the hand (default 'plants'); tame: false for one that never does
+//               hunts: true                 it runs after the player until they are in a house, and catching them is death (shared/hunt.js)
 //               where: (x, y, z) => bool    only made where this says so (a part of the world)
 //             }],
 //   });
@@ -22,6 +23,7 @@ import * as THREE from 'three';
 import { kitItem, K } from './kit.js';
 import { EMPTY } from './play.js';
 import { protection } from './status.js';
+import { SIGHT, LOST, CATCH } from './hunt.js';
 
 export const MEAT = 200, SWORD = 210, ARMOR = 211;
 
@@ -287,6 +289,8 @@ export function createLife(o) {
       spawnT = 2.2; trySpawn();
       if (window.__GAME_DIFF && window.__GAME_DIFF.mobs === 0) for (const e of [...ents]) if (e.k.kind === 'monster') retire(e);      // a peaceful world has none
     }
+    const hunt = window.__GAME_HUNT || null;
+    if (hunt) hunt.tick(dt);
     atkCool -= dt;
     aimed = st.modal ? null : findAimed();
     st.noDig = !!aimed;                                   // a creature under the crosshair is struck instead of the block behind it
@@ -313,6 +317,7 @@ export function createLife(o) {
       if (dist > 64) { retire(e); continue; }
       let mx = 0, mz = 0, speed = k.speed;
       e.cool -= dt; e.flee -= dt;
+      const was = e.hunting; e.hunting = false;
       if (k.swim) {
         // through the water: toward a point in it, away from whoever struck; it never leaves the water
         if (!wet(e.x, e.y + 0.1, e.z)) { retire(e); continue; }
@@ -338,6 +343,17 @@ export function createLife(o) {
           if (who !== null) { if (share.send) share.send(who, { t: 'hurt', d: dmg }); }
           else { const v = o.vitals && o.vitals(); if (v) v.hurt(dmg * (1 - armor())); }
         }
+      } else if (k.hunts && hunt && e.flee <= 0 && !(e.love > 0) && dist < (was ? LOST : SIGHT) && Math.abs(p.y - e.y) < 6 && hunt.on() && !hunt.safe(p) && hunt.claim(e, who === null)) {
+        e.hunting = true;
+        if (dist > CATCH) { hunt.run(e, p, dt); pose(e, dt); continue; }
+        else if (Math.abs(p.y - e.y) < 1.8) {
+          if (who !== null) { hunt.caughtOther(); if (share.send) share.send(who, { t: 'hurt', d: 1000, by: 'deer' }); } else hunt.caught();
+          retire(e); continue;
+        }
+      } else if (was && hunt && hunt.safe(p)) {
+        // the door is shut to it: it turns away and grazes a little further off
+        hunt.shut(e, who === null);
+        const l = dist || 1; e.mode = 'walk'; e.until = 5; e.tx = e.x - dx / l * 7; e.tz = e.z - dz / l * 7;
       } else if (e.flee > 0 && dist > 0.01) { mx = -dx / dist; mz = -dz / dist; speed = k.speed * 2.1; }
       else if (e.love > 0) {
         // fed: it keeps near whoever fed it
@@ -368,7 +384,7 @@ export function createLife(o) {
   }
   /** A shared game: a blow from a monster the host moves lands on this player; a kill this player made is counted here. */
   function hurtPlayer(d) { const v = o.vitals && o.vitals(); if (v && d > 0) v.hurt(Math.min(40, d) * (1 - armor())); }
-  const api = { update, use, spawnAt, ents, kinds: o.kinds, share, setShare, snapshot, applySnapshot, remoteHit, remoteFeed, hurtEntity, hurtPlayer, credit, waterAt, get armor() { return armor(); }, get xp() { return xp; }, get aimed() { return aimed; } };
+  const api = { update, use, spawnAt, ents, kinds: o.kinds, share, setShare, snapshot, applySnapshot, remoteHit, remoteFeed, hurtEntity, hurtPlayer, caught() { if (window.__GAME_HUNT) window.__GAME_HUNT.caught(); }, credit, waterAt, get armor() { return armor(); }, get xp() { return xp; }, get aimed() { return aimed; } };
   window.__GAME_LIFE.life = api;
   return api;
 }

@@ -161,14 +161,14 @@ export function makeWater(L, y, depth) {
     uniforms: {
       color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tNormal: { value: nrm },
       uDeep: { value: new THREE.Color(0x041f2b) }, uGlow: { value: new THREE.Color(0x10a89c) }, uGlowI: { value: 0.3 },
-      uOpacity: { value: 0.5 }, uRefl: { value: 1.0 }, uRipple: { value: 0.13 }, uDistort: { value: 0.03 },
+      uOpacity: { value: 0.5 }, uRefl: { value: 1.0 }, uDim: { value: 1 }, uRipple: { value: 0.13 }, uDistort: { value: 0.03 },
       tDepth: { value: depth.tex }, uDepthBox: { value: new THREE.Vector4(depth.x0, depth.z0, depth.w, depth.h) },
       uFogColor: { value: new THREE.Color(0) }, uFog: { value: new THREE.Vector2(50, 300) },
     },
     vertexShader: `uniform mat4 textureMatrix; varying vec4 vR; varying vec3 vW;
       void main(){ vR = textureMatrix * vec4(position, 1.0); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform sampler2D tDiffuse, tNormal, tDepth; uniform vec3 uDeep, uGlow, uFogColor; uniform vec2 uFog; uniform vec4 uDepthBox;
-      uniform float uOpacity, uRefl, uRipple, uDistort, uGlowI; varying vec4 vR; varying vec3 vW;
+      uniform float uOpacity, uRefl, uDim, uRipple, uDistort, uGlowI; varying vec4 vR; varying vec3 vW;
       void main(){
         vec2 p = vW.xz;
         vec2 n1 = texture2D(tNormal, p / 9.0).xy * 2.0 - 1.0;
@@ -185,7 +185,7 @@ export function makeWater(L, y, depth) {
         float shallow = 1.0 - smoothstep(0.35, 2.3, dpt);
         float rim = smoothstep(1.25, 0.75, dpt) * (0.75 + 0.25 * nn.x);                // luminous shoreline
         vec3 body = mix(uDeep, uGlow * (0.3 + 0.7 * uGlowI), shallow * 0.55) + uGlow * uGlowI * (0.25 + rim * 1.05);
-        vec3 col = mix(body, refl * uRefl, fres);
+        vec3 col = mix(body, refl * uRefl * uDim, fres);
         float a = mix(mix(0.9, uOpacity * 0.7, shallow), 1.0, fres);
         col = mix(col, uFogColor, smoothstep(uFog.x, uFog.y, dist) * 0.8);
         gl_FragColor = vec4(col, a);

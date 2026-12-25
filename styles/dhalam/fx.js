@@ -341,6 +341,7 @@ export function makePost(stage, { samples = 4 } = {}) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.35, 0.6, 1.0);
   composer.addPass(bloom);
   const grade = new ShaderPass(GRADE);
+  grade.needsSwap = false;                                    // the last pass goes to the screen: one buffer is enough
   composer.addPass(grade);
   renderer.info.autoReset = false;
   // The scene is static between shots, so a frame is only drawn when something changed
@@ -376,7 +377,7 @@ export function makeWater(x0, z0, x1, z1, y, normalTex, renderer, { div = 2 } = 
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   const shader = {
     name: 'dhWater',
-    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
+    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uDim: { value: 1 } },
     vertexShader: /* glsl */`
 uniform mat4 textureMatrix;
 varying vec4 vUvP;
@@ -393,6 +394,7 @@ uniform sampler2D tDiffuse;
 uniform sampler2D tNormal;
 uniform float uTime;
 uniform vec4 uWater;
+uniform float uDim;
 varying vec4 vUvP;
 ` + FOG_PARS + /* glsl */`
 void main() {
@@ -407,7 +409,7 @@ void main() {
   float fres = pow(abs(1.0 - clamp(dot(N, V), 0.0, 1.0)), 4.0);
   vec4 uvp = vUvP;
   uvp.xy += n * uWater.y * uvp.w / (1.0 + dist * 0.02);
-  vec3 refl = texture2DProj(tDiffuse, uvp).rgb * uWater.w;
+  vec3 refl = texture2DProj(tDiffuse, uvp).rgb * uWater.w * uDim;
   float k = clamp(uWater.z + (1.0 - uWater.z) * fres, 0.0, 1.0);
   vec3 col = mix(dhApplyFog(color, vWPos), refl, k);
   gl_FragColor = vec4(col, 1.0);

@@ -290,7 +290,12 @@ test('كهف اليوم ما يطيح تحت بحيرة: مكانه يُفحص �
 test('الصفحة الأولى بشكل صورة المالك: خريطة الجزر الخمس، الملف الشخصي، «العب كـ:»، طريقتا اللعب، الإعدادات، «العب الآن»', () => {
   const html = read('index.html');
   for (const t of ['عالم المكعبات', 'الملف الشخصي', 'العب كـ:', 'طريقة الإبداع', 'طريقة البقاء', 'الإعدادات', 'العب الآن']) assert.ok(html.includes(t), t);
-  for (const k of ['kawkab', 'waha', 'barari', 'dhalam', 'dino']) assert.match(html, new RegExp(`<article class="card ${k}"><button type="button" data-world="${k}"[^>]*><img src="\\./previews/${k}\\.webp"`), 'جزيرة ' + k + ' من صورة العالم نفسه، وتفتحه');
+  for (const k of ['kawkab', 'waha', 'barari', 'dhalam', 'dino']) assert.match(html, new RegExp(`<article class="card ${k}"><button type="button" data-world="${k}"[^>]*></button><h2>`), 'عالم ' + k + ' بمكانه في الصورة، والضغطة تفتحه');
+  // v-blockworld-start-picture: صورة المالك أوّل ما تنفتح اللعبة
+  assert.match(html, /<div class="scene">\s*<img src="\.\/previews\/start\.webp"/, 'صورة المالك على الشاشة كلها');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'previews', 'start.webp'))); assert.ok(read('sw.js').includes('previews/start.webp'), 'وتظهر بدون نت');
+  assert.match(html, /if \(menuEl\.classList\.contains\('lobby'\)\) lobby\.wake\(\);/, 'مجسّم الصالة ما ينرسم إلا إذا انفتحت الصالة');
+  assert.match(html, /else if \(go === 'lobby'\) \{ menuEl\.classList\.add\('lobby'\); lobby\.wake\(\); \}/);
   assert.match(html, /\.bar \[data-mode\]'\)\) b\.addEventListener\('click', \(\) => \{ rules\.mode = b\.dataset\.mode;/, 'طريقة الإبداع/البقاء تغيّر وضع اللعب');
   assert.match(html, /else if \(go === 'play'\) launch\(last\);/, '«العب الآن» يفتح آخر عالم');
   assert.match(html, /localStorage\.setItem\('bw-last', key\)/);
@@ -330,7 +335,7 @@ test('من تطبيق عمران: «مدينتك الحقيقيّة» و«مخت
 
 test('الصالة بشكل صورة المالك الثانية: الشخصية والديناصور والسيارة، الرتبة والربع، المكافآت والتحديات، العوالم صور تحت و«بدء»', () => {
   const html = read('index.html');
-  assert.match(html, /<main id="menu" class="lobby">\s*<section id="lobby"/, 'اللعبة تفتح على الصالة');
+  assert.match(html, /<main id="menu">\s*<section id="lobby"/, 'اللعبة تفتح على صورة العوالم (25 ديسمبر)، والصالة من زرها');
   for (const t of ['اختر عالمك', 'غرفة خاصة (كود)', 'ادعُ صاحبك', 'استلم المكافآت', 'تحديات العوالم', 'العتاد', 'إنجازاتك', 'بدء', 'مدينتك الحقيقيّة', 'مختبر السيّارات', 'بدون نت']) assert.ok(html.includes(t), t);
   for (const k of ['friends', 'dino', 'kawkab', 'friday', 'barari', 'waha', 'dhalam']) assert.match(html, new RegExp(`data-pick="${k}"`), 'بطاقة ' + k);
   assert.match(html, /<button type="button" class="lb-panel lb-pickmode" data-go="map"/, '«اختر عالمك» فوق يفتح خريطة الجزر (والأدوات تدخل منه)');

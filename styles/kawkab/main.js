@@ -17,6 +17,7 @@ import { createLife } from '../../shared/life.js';
 import { extraKinds } from '../../shared/beasts.js';
 import { createWeather } from '../../shared/weather.js';
 import { createStatus } from '../../shared/status.js';
+import { easeLake, easePost, detailNow, isSharp } from '../../shared/ease.js';
 import { createStage, defineShot, installShotApi, markReady } from '../../shared/stage.js';
 import { B, BLOCKS } from './blocks.js';
 import { tileMaterial, setGlow, tileSpan, tileArray } from './tiles.js';
@@ -62,7 +63,7 @@ function worldSpaceUv(mesh) {
 }
 Object.assign(BLOCKS, KIT_BLOCKS);                           // the shared building kit (painted blocks, lamps, beds, ...): ids 100 and up
 // how far the blocks reach round the player: less on a phone, and less again when the picture is set to fast
-const radiusFor = () => { const m = (window.__GAME_QUALITY || {}).mode, r = COARSE ? 52 : 72; return m === 'fast' ? r - 24 : m === 'sharp' ? r + 16 : r; };
+const radiusFor = () => { const m = (window.__GAME_QUALITY || {}).mode, r = COARSE ? 52 : 72; return m === 'fast' ? r - 24 : m === 'sharp' ? r + 16 : r - 10 * detailNow(); };
 let tipsDirty = true;
 const terrain = createStreamTerrain(world, BLOCKS, {
   materialFor: (tile) => kitMaterial(tile) || tileMaterial(tile), layerOf: TA.layerOf, arrayMaterial: TA.material,
@@ -596,6 +597,13 @@ const GOAL = 12;
 async function startGame() {
   await window.__shot('play');                       // dusk light, HUD and the held tool, standing at the crystal outcrop
   stage.live = true;
+  // on slower devices: the lake's mirror picture, the glow and the shadows are not made anew every frame (shared/ease.js)
+  easeLake(water, { keep: [sky.mesh, ridges.group, far.group], dim: 0.3 });
+  const applyEase = easePost({ composer, bloom });
+  renderer.shadowMap.autoUpdate = false;
+  const shadowsChanged = () => { renderer.shadowMap.needsUpdate = true; };
+  shadowsChanged();
+  let shadowT = 0;
   laser.visible = false;
   const eu = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
   const slots = [...SLOTS.map((q) => ({ ...q, id: SLOT_ID[q.key] ?? 0 })), EMPTY].slice(0, hud.shown);    // nine squares on a desktop, the ninth empty
@@ -639,8 +647,8 @@ async function startGame() {
     hardness: (id) => kit.hardness(id) ?? ((BLOCKS[id].kind === 'cross') ? 0.08 : SOFT.has(id) ? 0.3 : HARD.has(id) ? 0.7 : 0.45),
     dropOf: (id) => DROP[id] || kit.dropOf(id),
     onTarget(h) { pickBox.visible = !!h; if (h) pickBox.position.set(h.x + 0.5, h.y + 0.5, h.z + 0.5); hud.setTarget(h ? NAMES[h.id] || kit.nameOf(h.id) || 'مكعب' : null); },
-    onBreak(h) { kit.broke(h); if (isCrystal(h.id)) buildTips(); if (!h.remote) letSeaIn(h.x, h.y, h.z); },
-    onPlace(x, y, z, id) { kit.placed(x, y, z, id, play.state.yaw); if (isCrystal(id) || isCrystal(world.get(x, y - 1, z))) buildTips(); },
+    onBreak(h) { shadowsChanged(); kit.broke(h); if (isCrystal(h.id)) buildTips(); if (!h.remote) letSeaIn(h.x, h.y, h.z); },
+    onPlace(x, y, z, id) { shadowsChanged(); kit.placed(x, y, z, id, play.state.yaw); if (isCrystal(id) || isCrystal(world.get(x, y - 1, z))) buildTips(); },
     onInventory(list, sel) {
       hud.setSlots(list, sel); showGoal(list);
       const it = list[sel], block = it && it.id && (!it.tool || it.model) && (BLOCKS[it.id] || it.model) ? it.id : 0;   // a block, or the sword, is what the hand shows
@@ -661,7 +669,8 @@ async function startGame() {
       terrain.update(p.x, p.z);
       const changed = terrain.takeChanged();
       far.update(camera.position.x, camera.position.z, changed);
-      if (changed) tipsDirty = true;
+      if (changed) { tipsDirty = true; shadowsChanged(); }
+      applyEase();
       if (tipsDirty && (tipsT -= dt) <= 0) { tipsT = 0.5; buildTips(); }
       plumes(p, dt);
       if (wonders) wonders.update(dt);
@@ -691,7 +700,9 @@ async function startGame() {
       const wp = (wonders && wonders.nav) || { x: SITE.hab.x, z: SITE.hab.z, label: 'القاعدة' };
       hud.setNav(-st.yaw * 180 / Math.PI, Math.atan2(wp.x - p.x, -(wp.z - p.z)) * 180 / Math.PI, Math.hypot(wp.x - p.x, wp.z - p.z), wp.label);
       // keep the shadow map centred near the player
-      if (!aimed || Math.hypot(p.x - aimed.x, p.z - aimed.z) > 14) { aimed = { x: Math.round(p.x / 4) * 4, z: Math.round(p.z / 4) * 4 }; aimSun(mood.sunDir, aimed.x, p.y, aimed.z, 60); }
+      if (!aimed || Math.hypot(p.x - aimed.x, p.z - aimed.z) > 14) { aimed = { x: Math.round(p.x / 4) * 4, z: Math.round(p.z / 4) * 4 }; aimSun(mood.sunDir, aimed.x, p.y, aimed.z, 60); shadowsChanged(); }
+      // the ground's shadows stand still; the creatures' follow them a few times a second, and not at all on a slow device
+      if (isSharp() || (detailNow() === 0 && ++shadowT % 4 === 0)) shadowsChanged();
       if (hud.touch && hintTimer >= 0 && (hintTimer += dt) > 7) { hud.els.lookzone.hidden = true; hintTimer = -1; }
     },
     stage, render: () => stage.render(),

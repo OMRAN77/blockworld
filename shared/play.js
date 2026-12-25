@@ -666,11 +666,17 @@ export function createPlay(o) {
   const QUALITY = { sharp: { min: 1, slow: Infinity }, balanced: { min: 0.75, slow: 40 }, fast: { min: 0.5, slow: 26 } };
   const res = { base: 1, pr: 1, cap: 1, acc: 0, n: 0, hold: 0, good: 0, min: 0.75, slow: 40, mode: 'balanced' };
   try { const m = window.localStorage.getItem('bw-quality'); if (QUALITY[m]) res.mode = m; } catch (e) { /* storage may be closed to this page */ }
+  // Where a smaller picture is not enough the world itself draws less: 0 everything, 1 lighter, 2 lightest (shared/ease.js).
+  // The level a device needed is remembered for this world and graphics card, so the next visit starts smooth.
+  const ease = { level: 0, bad: 0, up: false, read: false };
+  const easeKey = () => 'bw-ease ' + window.location.pathname + ' ' + gpu;
+  const setEase = (n) => { ease.level = n; ease.bad = 0; ease.read = true; try { window.localStorage.setItem(easeKey(), String(n)); } catch (e) { /* not kept */ } };
   function setQuality(mode) {
     if (!QUALITY[mode]) return;
     res.mode = mode; res.min = QUALITY[mode].min; res.slow = QUALITY[mode].slow;
     try { window.localStorage.setItem('bw-quality', mode); } catch (e) { /* not kept, that is all */ }
     res.pr = res.cap = res.base; res.acc = 0; res.n = 0; res.good = 0;       // start again from full resolution
+    setEase(0); ease.up = false;
     if (st.running && o.setPixelRatio) o.setPixelRatio(res.pr);
   }
   // how fast the view turns, for mouse and finger alike
@@ -679,15 +685,19 @@ export function createPlay(o) {
   const setLook = (m) => { if (!LOOK[m]) return; lookMode = m; P.mouse = look0.mouse * LOOK[m]; P.touchLook = look0.touch * LOOK[m]; try { window.localStorage.setItem('bw-look', m); } catch (e) { /* not kept */ } };
   try { const m = window.localStorage.getItem('bw-look'); if (LOOK[m]) setLook(m); } catch (e) { /* storage may be closed */ }
   window.__GAME_LOOK = { get mode() { return lookMode; }, set: setLook };
-  window.__GAME_QUALITY = { get mode() { return res.mode; }, set: setQuality, get scale() { return res.base ? res.pr / res.base : 1; } };
+  window.__GAME_QUALITY = { get mode() { return res.mode; }, set: setQuality, get detail() { return res.mode === 'sharp' ? 0 : Math.max(ease.level, res.mode === 'fast' ? 1 : 0); }, get scale() { return res.base ? res.pr / res.base : 1; } };
   function initRes() {
+    if (!ease.read) {
+      ease.read = true;
+      try { ease.level = Math.max(0, Math.min(2, window.localStorage.getItem(easeKey()) | 0)); } catch (e) { /* storage may be closed */ }
+    }
     res.base = Math.min(window.devicePixelRatio || 1, o.maxPixelRatio ?? 2);
     res.min = QUALITY[res.mode].min; res.slow = QUALITY[res.mode].slow;
     res.pr = res.cap = res.base;
     if (o.setPixelRatio) o.setPixelRatio(res.pr);
   }
   function tuneRes(ms) {
-    if (!o.setPixelRatio || res.slow === Infinity) return;
+    if (!o.setPixelRatio || res.slow === Infinity || ms > 4000) return;   // over 4 s: the page was hidden, not slow
     res.acc += ms; res.n++;
     if (res.n < 40 && !(res.n >= 3 && res.acc > 2500)) return;       // judge 40 frames, or 2.5 s on a very slow device
     const avg = res.acc / res.n; res.acc = 0; res.n = 0;
@@ -700,7 +710,11 @@ export function createPlay(o) {
       const top = Math.min(res.base, res.cap);
       if (pr < top) pr = Math.min(top, pr * 1.1);
     }
-    if (pr !== res.pr) { res.pr = pr; res.hold = 2; o.setPixelRatio(pr); }
+    // already at the smallest picture, or far too slow for a smaller one to be enough
+    if (avg > res.slow && (res.pr <= floor || avg > res.slow * 2.2)) { if (ease.level < 2 && (++ease.bad >= 2 || avg > res.slow * 1.5)) { setEase(ease.level + 1); res.hold = 1; } }
+    else ease.bad = 0;
+    if (avg < 19 && res.good >= 20 && ease.level > 0 && !ease.up) { ease.up = true; res.good = 0; setEase(ease.level - 1); }   // smooth for long: try one step up, once
+    if (pr !== res.pr) { res.pr = pr; res.hold = Math.max(res.hold, avg > res.slow * 2.2 ? 1 : 2); o.setPixelRatio(pr); }
   }
 
   // ------------------------------------------------------------------ drawing

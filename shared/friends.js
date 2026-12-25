@@ -2,12 +2,14 @@
 //   ثعلب الكريستال   comes to the player and trots ahead to the day's treasure (every world)
 //   التنين الصغير    hatches from an egg, follows the player for good, and carries 27 places of things
 //   سلحفاة الرمال    walks to the hidden oasis (the desert world)
-//   غزال الظلال      stands at the edge of the light on dark nights, and is gone if you come close (the dark world)
-// None of them fights or is hunted. They are this player's own: in a shared game each player has theirs.
+//   غزال الظلال      stands at the edge of the light on dark nights, then runs after the player until they are in a house
+//                    (shared/hunt.js); where nothing hunts it only watches, and is gone if you come close (the dark world)
+// The others never fight or is hunted. They are this player's own: in a shared game each player has theirs.
 //
 //   createFriends({ play, kit, adv, world, groundAt, openStore })      (the adventure's page and the bag use it)
 
 import * as THREE from 'three';
+import { CATCH } from './hunt.js';
 
 const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...o });
 function boxes(parts) {
@@ -106,7 +108,7 @@ export function createFriends({ play, kit, adv, world, groundAt, openStore }) {
     }
   }
   const turtle = world === 'waha' ? guide(makeTurtle, 'سلحفاة الرمال', () => (oasis && !st.oasisFound ? { x: oasis.x + 0.5, z: oasis.z + 2.6 } : null), 1.7) : null;
-  // ---- the shadow deer: only at night, only in the dark world, never near
+  // ---- the shadow deer: only at night, only in the dark world
   const deer = world === 'dhalam' ? make(makeDeer) : null;
   let deerWait = 5, deerSeen = 0;
   // ---- the little dragon
@@ -126,11 +128,21 @@ export function createFriends({ play, kit, adv, world, groundAt, openStore }) {
     if (deer) {
       const night = !!(window.__GAME_SKY && window.__GAME_SKY.night);
       if (!night) { if (deer.on) hide(deer); deerWait = 4; }
-      else if (!deer.on) { if ((deerWait -= dt) <= 0) { const p = spot(st.pos.x, st.pos.z, 15, 22); if (p) show(deer, p); else deerWait = 3; } }
+      else if (!deer.on) { if ((deerWait -= dt) <= 0) { const p = spot(st.pos.x, st.pos.z, 15, 22); if (p) { show(deer, p); deer.stood = 0; deer.near = 99; deer.held = 0; } else deerWait = 3; } }
       else {
-        deer.t += dt; const d = dist(deer);
+        deer.t += dt; const d = dist(deer), hunt = window.__GAME_HUNT, hunting = !!hunt && !st.modal && hunt.on();
         if (d > 40) { hide(deer); deerWait = 3; }                                // the player went far off: it shows itself again near where they are now
-        else if (d < 6.5) { hide(deer); deerWait = 25; play.notice('غزال الظلال اختفى. ما يخليك تقرب.', false, 3500); }       // it melts away
+        else if (hunting && hunt.safe(st.pos)) { hunt.shut(deer); hide(deer); deerWait = 12; }      // indoors: it goes, and waits for them outside
+        else if (hunting && (deer.stood = (deer.stood || 0) + dt) > 4 && hunt.claim(deer)) {        // it stands and looks first, then it runs
+          st.deerSeen = 1;
+          if (d < CATCH && Math.abs(st.pos.y - deer.y) < 1.8) { hide(deer); deerWait = 25; hunt.caught(); }
+          else {
+            hunt.run(deer, st.pos, dt); pose(deer);
+            // held up behind a wall or a cliff: it melts away and comes from another side
+            if (d < deer.near - 0.5) { deer.near = d; deer.held = 0; } else if ((deer.held += dt) > 5) { hide(deer); deerWait = 1.5; }
+          }
+        }
+        else if (!hunting && d < 6.5) { hide(deer); deerWait = 25; play.notice('غزال الظلال اختفى. ما يخليك تقرب.', false, 3500); }       // it melts away
         else {
           face(deer, dt); pose(deer);
           // seen: it stands in front of the player, within sight

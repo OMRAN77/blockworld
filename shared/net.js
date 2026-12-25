@@ -340,7 +340,7 @@ export function createNet({ play, kit, camera, world, adv, fontFamily, accent, l
     else if (m.t === 'sky') { const s = sky(); if (s && s.set) s.set(m.time, !!m.rain, true); }
     else if (m.t === 'mon') { if (window.__GAME_LIFE) window.__GAME_LIFE.setMonsters(!!m.on, true); }
     else if (m.t === 'ents' && Array.isArray(m.list)) { const l = life(); if (l) l.applySnapshot(m.list); }
-    else if (m.t === 'hurt') { const l = life(); if (l) l.hurtPlayer(+m.d || 0); }
+    else if (m.t === 'hurt') { const l = life(); if (l && m.by === 'deer') l.caught(); else if (l) l.hurtPlayer(+m.d || 0); }
     else if (m.t === 'kill') { const l = life(); if (l) l.credit(m.kind === 'monster' ? 'monster' : m.kind === 'plant' ? 'plant' : 'animal', Array.isArray(m.drops) ? m.drops.slice(0, 4).filter((d) => Array.isArray(d)).map(([id, n]) => [id | 0, Math.min(4, n | 0)]) : Math.min(4, m.meat | 0)); }
     else if (m.t === 'rtc' && m.type === 'answer' && typeof m.sdp === 'string' && local) { const h = peers.get('host'); if (h) h.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).then(() => { voice.remix(); draw(); }).catch(() => { /* the answer did not fit: no voice line, the game still plays */ }); }
     else if (m.t === 'bye') gone(m.id);

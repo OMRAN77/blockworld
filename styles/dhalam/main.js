@@ -10,6 +10,8 @@ import { createLife, simpleBeast } from '../../shared/life.js';
 import { extraKinds } from '../../shared/beasts.js';
 import { createWeather } from '../../shared/weather.js';
 import { createStatus } from '../../shared/status.js';
+import { createHunt } from '../../shared/hunt.js';
+import { easeLake, easePost, detailNow } from '../../shared/ease.js';
 import { buildTiles, buildDetailTextures, buildSpriteTextures, buildBoughTexture, buildVoxelDetail, buildCardTextures, buildGameTiles } from './texgen.js';
 import { buildForest, makeForestKit } from './trees.js';
 import { buildShelterProps, makeTorch } from './props.js';
@@ -101,7 +103,7 @@ const hideLiquid = (mesh) => { if (mesh.userData.kind === 'liquid' && mesh.userD
 // The shots keep the valley on its own, with its plain static meshes, as they always were.
 let world = home.world, terrain = null, endless = null, far = null, worldRoot, worldTris = 0, forest, light = null;
 // how far the blocks reach round the player: less on a phone, less again when the picture is set to fast
-const radiusFor = () => { const m = (window.__GAME_QUALITY || {}).mode, r = LITE ? 44 : 80; return m === 'fast' ? r - 20 : m === 'sharp' ? r + 16 : r; };
+const radiusFor = () => { const m = (window.__GAME_QUALITY || {}).mode, r = LITE ? 44 : 80; return m === 'fast' ? r - 20 : m === 'sharp' ? r + 16 : r - 12 * detailNow(); };
 if (GAME) {
   shiftHome(meta, OX, OZ);
   endless = createEndless({ home: home.world, meta, K });
@@ -790,6 +792,9 @@ async function startGame() {
   { const [gx, gz] = gateRel(meta, 10.0, 2.2); around(gx, gz); }      // the blocks and the far land round the start
   await window.__shot('play');                       // dusk, the HUD and the pick in hand, a few steps outside the gate
   stage.live = true;
+  // on slower devices the lake's mirror picture and the glow are not made anew every frame (shared/ease.js)
+  easeLake(lake, { keep: [sky, far.group], dim: 0.42 });
+  const applyEase = easePost(post);
   document.body.classList.add('game');
   // the sun and the world stand still, so the shadow map is drawn again only after an edit or when it is moved
   renderer.shadowMap.autoUpdate = false;
@@ -1096,6 +1101,7 @@ async function startGame() {
         jumpWas = inp.jump;
         grounded = st.onGround;
       }
+      applyEase();
       WATER.uTime.value = st.time;                               // the lake's ripples drift
       { const cid = world.get(Math.floor(c.x), Math.floor(c.y), Math.floor(c.z)); if (((c.y < WL + 0.82 && cid === B.WATER) || cid === B.MERE) !== under) setUnder(!under); }
       // compass: heading, and the bearing and distance of the shelter
@@ -1168,6 +1174,8 @@ async function startGame() {
     needs: [{ key: 'warm', start: 46, drain: 0.3, wet: 3, rainDrain: 1.8, nightDrain: 1.4, how: 'fire', gain: 9, range: 4.5, heat, low: 'بردت. اقرب من نار المأوى أو مشعل، أو ولّع نار من الحقيبة.' }],
     render(v) { write.hp(v.hp); write.warm(v.warm); },
   });
+  // the deer hunt whoever is outside: the camp behind its palisade is home, and so is any house the player builds
+  window.__GAME_HUNT = createHunt({ play, world, homes: [{ x: camp.fire.x, z: camp.fire.z, r: camp.R, y0: camp.g - 1, y1: camp.g + 8 }] });
   // creatures: mountain ibex can be hunted; the stalker and the bone hound come for the player
   life = createLife({
     scene, camera: stage.camera, play, world, vitals: () => vitals,

@@ -689,6 +689,9 @@ window.__BW_LANG.add('en', {
   'فقست البيضة! التنين الصغير بيلحقك ويشيل أغراضك: وجّه عليه واضغط زر البناء.': 'The egg hatched! The little dragon will follow you and carry your things: point at it and press the build button.',
   'شنطة التنين': 'Dragon\'s bag',
   'عندك تنين.': 'You already have a dragon.',
+  'الغزال يلاحقك! اركض وادخل بيتك.': 'The deer is after you! Run and get inside your house.',
+  'انت في بيتك. الغزال ما يقدر يدخل.': 'You are home. The deer can\'t get in.',
+  'مسكك الغزال ومتّ. رجعت لنقطة البداية.': 'The deer caught you and you died. You are back at the start.',
   'غزال الظلال اختفى. ما يخليك تقرب.': 'The shadow deer vanished. It won\'t let you get close.',
   'التنين الصغير · اضغط زر البناء تفتح شنطته': 'Little dragon · press the build button to open its bag',
   // shared/gadgets.js

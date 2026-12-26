@@ -70,3 +70,14 @@ test('العالمان اللي فيهم بحيرة عاكسة يستعملون 
   assert.match(k, /shadowMap\.autoUpdate = false/);
   for (const on of ['onBreak(h) { shadowsChanged();', 'onPlace(x, y, z, id) { shadowsChanged();']) assert.ok(k.includes(on), on);
 });
+
+test('النور البعيد أو الطافي ما ينحسب على أي سطح (shared/lean.js)، وكلّ العوالم تستعمله', async () => {
+  const src = read('shared/lean.js'), { leaner } = await import('data:text/javascript,' + encodeURIComponent(src.replace(/^import .*$/m, '').replace(/const next = [\s\S]*$/, '')));
+  const lib = read('vendor/three.module.js') + read('vendor/three.core.js'), m = /var lights_fragment_begin = ("(?:[^"\\]|\\.)*")/.exec(lib);
+  assert.ok(m, 'المكتبة فيها lights_fragment_begin'); const code = JSON.parse(m[1]), out = leaner(code);
+  assert.ok(out, 'شكل المكتبة تغيّر: راجع shared/lean.js'); assert.equal(out.split('if ( directLight.visible )').length, 2);
+  const at = out.indexOf('if ( directLight.visible )'); assert.ok(at > out.indexOf('NUM_POINT_LIGHTS; i ++') && at < out.indexOf('NUM_SPOT_LIGHTS; i ++'), 'للمصابيح بس');
+  assert.equal(leaner('شي ثاني'), null);
+  assert.match(read('shared/stage.js'), /import '\.\/lean\.js';/);
+  assert.match(read('shared/play.js'), /inWork/, 'كرت الشاشة ما تتراكم عليه أكثر من صورتين');
+});

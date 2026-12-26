@@ -646,7 +646,7 @@ async function startGame() {
     canBreak: (id, x, y, z) => y > 0 && !FIXED.has(id) && !(wonders && wonders.locked(x, y, z)),
     hardness: (id) => kit.hardness(id) ?? ((BLOCKS[id].kind === 'cross') ? 0.08 : SOFT.has(id) ? 0.3 : HARD.has(id) ? 0.7 : 0.45),
     dropOf: (id) => DROP[id] || kit.dropOf(id),
-    onTarget(h) { pickBox.visible = !!h; if (h) pickBox.position.set(h.x + 0.5, h.y + 0.5, h.z + 0.5); hud.setTarget(h ? NAMES[h.id] || kit.nameOf(h.id) || 'مكعب' : null); },
+    onTarget(h) { pickBox.visible = !!h; if (h) { const bh = kit.boxHeight(h.id); pickBox.scale.y = bh; pickBox.position.set(h.x + 0.5, h.y + bh / 2, h.z + 0.5); } hud.setTarget(h ? NAMES[h.id] || kit.nameOf(h.id) || 'مكعب' : null); },
     onBreak(h) { shadowsChanged(); kit.broke(h); if (isCrystal(h.id)) buildTips(); if (!h.remote) letSeaIn(h.x, h.y, h.z); },
     onPlace(x, y, z, id) { shadowsChanged(); kit.placed(x, y, z, id, play.state.yaw); if (isCrystal(id) || isCrystal(world.get(x, y - 1, z))) buildTips(); },
     onInventory(list, sel) {

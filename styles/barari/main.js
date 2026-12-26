@@ -378,7 +378,7 @@ async function startGame() {
     canBreak: (id, x, y) => y > 0 && id !== B.LAVA && id !== B.TIDE_STONE && id !== B.RESO_BELL,
     hardness: (id) => (kit.hardness(id) ?? hardnessOf(id, BLOCKS[id] && BLOCKS[id].kind)) * (ideas ? ideas.digFactor : 1),      // (a bear that is a friend helps dig)
     dropOf: (id) => (id in DROP ? DROP[id] : kit.dropOf(id)),
-    onTarget(h) { pickBox.visible = !!h; if (h) pickBox.position.set(h.x + 0.5, h.y + 0.5, h.z + 0.5); hud.setTarget(h ? NAMES[h.id] || kit.nameOf(h.id) || 'مكعب' : null); },
+    onTarget(h) { pickBox.visible = !!h; if (h) { const bh = kit.boxHeight(h.id); pickBox.scale.y = bh; pickBox.position.set(h.x + 0.5, h.y + bh / 2, h.z + 0.5); } hud.setTarget(h ? NAMES[h.id] || kit.nameOf(h.id) || 'مكعب' : null); },
     onBreak(h) { kit.broke(h); if (!h.remote) letWaterIn(h.x, h.y, h.z); },
     onPlace(x, y, z, id) { kit.placed(x, y, z, id, play.state.yaw); if (ideas) ideas.placed(x, y, z, id); },
     onInventory(list, sel) {
@@ -418,7 +418,7 @@ async function startGame() {
       const sk = window.__GAME_SKY || {};
       // the night's monsters go to dust when the sun comes up
       // (the hunters of the dinosaur world are about by day too)
-      if (!DINO && wasNight && !sk.night && life && life.share.mode !== 'guest') for (const e of life.ents) if (e.k.kind === 'monster' && !e.dead) { e.hp = 0; e.dead = 0.0001; }
+      if (!DINO && wasNight && !sk.night && life && life.share.mode !== 'guest') for (const e of life.ents) if (e.k.kind === 'monster' && !e.k.boss && !e.dead) { e.hp = 0; e.dead = 0.0001; }
       wasNight = !!sk.night;
       // rain over the snow falls as snow: white flakes, and the clock says so
       if (weather) {

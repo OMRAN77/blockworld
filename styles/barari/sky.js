@@ -74,7 +74,7 @@ export function createSky() {
   };
   const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), mat);
-  mesh.frustumCulled = false; mesh.renderOrder = -10;
+  mesh.frustumCulled = false; mesh.renderOrder = 30;                                   // last of the solid things: only where nothing covers it
   return { mesh, uniforms };
 }
 

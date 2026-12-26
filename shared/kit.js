@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { canvasTexture } from './stage.js';
+import { M } from './pulse.js';
 
 const COLORS = [
   ['white', 'أبيض', '#eceeed'], ['silver', 'رمادي فاتح', '#b7bcc3'], ['grey', 'رمادي', '#777d86'], ['black', 'أسود', '#25282d'],
@@ -34,7 +35,7 @@ export const K = { GOLD: 140, DIAMOND: 141, GLASS: 142, WATER: 150, FIRE: 151, C
 /** Block definitions, in the same shape the worlds use (see voxel.js). Blocks live under 200 (the world stores a byte); 200 and up are carried things. */
 export const KIT_BLOCKS = {};
 const INFO = {};                                 // id -> { name, key, group, icon }
-const GROUP_NAMES = { cars: 'سيارات', food: 'أكل وأشياء من الحيوانات', farm: 'زراعة وصيد وبحر', gear: 'سلاح وعدّة ولبس', gadget: 'أجهزة', home: 'بيت وتخزين', paint: 'مكعبات ملوّنة', slab: 'أنصاف مكعبات', light: 'إضاءة', gem: 'ذهب وجواهر', nature: 'ماء ونار', bed: 'أسرّة' };
+const GROUP_NAMES = { cars: 'سيارات', food: 'أكل وأشياء من الحيوانات', farm: 'زراعة وصيد وبحر', gear: 'سلاح وعدّة ولبس', gadget: 'أجهزة', home: 'بيت وتخزين', machine: 'آلات وأزرار', paint: 'مكعبات ملوّنة', slab: 'أنصاف مكعبات', light: 'إضاءة', gem: 'ذهب وجواهر', nature: 'ماء ونار', bed: 'أسرّة' };
 function add(id, def, info) { KIT_BLOCKS[id] = def; INFO[id] = { id, ...info }; }
 
 COLORS.forEach(([key, name, hex], i) => add(100 + i, { tiles: 'x:paint:' + hex }, { key: 'paint-' + key, name: 'مكعب ' + name, group: 'paint', icon: ['cube', hex] }));
@@ -213,6 +214,30 @@ KIT_BLOCKS[K.DOOR_TOP] = { tiles: 'x:door', kind: 'none', solid: true, pick: tru
 KIT_BLOCKS[K.DOOR_OPEN] = { tiles: 'x:door', kind: 'none', solid: false, pick: true, door: 1, open: true, drop: K.DOOR };
 KIT_BLOCKS[K.DOOR_OPEN_TOP] = { tiles: 'x:door', kind: 'none', solid: false, pick: true, door: 2, open: true, drop: K.DOOR };
 for (const id of [K.DOOR_TOP, K.DOOR_OPEN, K.DOOR_OPEN_TOP]) INFO[id] = { id, key: 'door-' + id, name: 'باب', group: null };
+
+// the machines (shared/machines.js draws them; shared/pulse.js knows what is on). None is meshed with the ground; `low` is how high one reaches for the crosshair
+const part = (id, key, name, hex, def = {}) => add(id, { tiles: 'x:paint:' + hex, kind: 'none', solid: true, pick: true, hard: 0.25, heldScale: [0.8, def.low || def.height || 0.8, 0.8], ...def }, { key: 'm-' + key, name, group: 'machine', icon: ['machine', hex, key] });
+part(M.BUTTON, 'button', 'زر', '#4fe3c4', { height: 0.4, low: 0.5 });
+part(M.LEVER, 'lever', 'ذراع تشغيل', '#c98d45', { height: 0.25, low: 0.8 });
+part(M.PLATE, 'plate', 'بلاطة دعس', '#9aa3ae', { solid: false, low: 0.12 });
+part(M.WIRE, 'wire', 'سلك نبض', '#b8703c', { solid: false, low: 0.1 });
+part(M.LAMP, 'lamp', 'ليت نبض', '#ffd98a', { light: '#ffd98a' });
+part(M.GATE, 'gate', 'بوابة نبض', '#3f7f86');
+part(M.JUMP, 'jump', 'نطّاطة', '#ee8a3a', { solid: false, low: 0.25 });
+part(M.LIFT, 'lift', 'مصعد نور', '#7fb8ff', { solid: false, low: 0.14 });
+part(M.SPIKES, 'spikes', 'فخ شوك', '#c2c9d2', { solid: false, low: 0.14 });
+part(M.TICK1, 'tick', 'نبّاض', '#e6c040', { height: 0.5, low: 0.6 });
+part(M.NOT, 'not', 'عاكس', '#e0568a', { solid: false, low: 0.22 });
+part(M.AND, 'and', 'شرط الاثنين', '#4a8ae8', { solid: false, low: 0.22 });
+part(M.MEM, 'mem', 'ذاكرة', '#d9b23a', { solid: false, low: 0.22 });
+part(M.BELL, 'bell', 'جرس', '#f0bd3f');
+part(M.SENSOR, 'sensor', 'عين حارسة', '#8a5fe0');
+part(M.DART, 'dart', 'رامي سهام', '#6b727c');
+part(M.REAPER, 'reaper', 'حصّاد', '#5b9a46', { height: 0.8 });
+for (const [id, base, over] of [[M.LEVER_ON, M.LEVER], [M.GATE_OPEN, M.GATE, { solid: false }], [M.MEM_ON, M.MEM], [M.TICK2, M.TICK1], [M.TICK4, M.TICK1]]) {
+  KIT_BLOCKS[id] = { ...KIT_BLOCKS[base], ...over, drop: base };
+  INFO[id] = { id, key: INFO[base].key + '-' + id, name: INFO[base].name, group: null };
+}
 
 // ---------------------------------------------------------------------- materials
 const rnd = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -408,11 +433,32 @@ export function kitMaterial(tile) {
 
 // ---------------------------------------------------------------------- icons (an <img>, so no HUD stylesheet can restyle it)
 const shadeHex = (hex, k) => { const c = new THREE.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); };
+// the machines' little pictures: drawn on the same 32 square
+const MICON = {
+  button: '<path d="M4 20l12-5 12 5-12 6z" fill="#5b6472"/><path d="M4 20v3l12 6v-3zM28 20v3l-12 6v-3z" fill="#3b4252"/><ellipse cx="16" cy="17" rx="7" ry="4.500" fill="#1f8f7b"/><ellipse cx="16" cy="14.500" rx="7" ry="4.500" fill="#4fe3c4"/>',
+  lever: '<path d="M4 21l12-5 12 5-12 6z" fill="#5b6472"/><path d="M4 21v3l12 6v-3zM28 21v3l-12 6v-3z" fill="#3b4252"/><path d="M16 21L23 8" stroke="#c98d45" stroke-width="3.400" stroke-linecap="round"/><circle cx="23.500" cy="7" r="3.600" fill="#4fe3c4"/>',
+  plate: '<path d="M3 18l13-6 13 6-13 7z" fill="#aab3be"/><path d="M3 18v2l13 7v-2zM29 18v2l-13 7v-2z" fill="#6b7480"/><path d="M9 18l7-3.200 7 3.200-7 3.700z" fill="none" stroke="#4fe3c4" stroke-width="1.500"/>',
+  wire: '<path d="M3 22l8-4 5 3 13-7" fill="none" stroke="#7a4522" stroke-width="6" stroke-linejoin="round"/><path d="M3 21l8-4 5 3 13-7" fill="none" stroke="#c98d45" stroke-width="4" stroke-linejoin="round"/><path d="M3 21l8-4 5 3 13-7" fill="none" stroke="#4fe3c4" stroke-width="1.500" stroke-linejoin="round"/>',
+  lamp: '<circle cx="16" cy="16" r="14" fill="#ffd98a" opacity=".3"/><path d="M16 5l10 5v12l-10 5-10-5V10z" fill="#ffd98a"/><path d="M16 5l10 5v12l-10 5-10-5V10zM6 10l10 5 10-5M16 15v12" fill="none" stroke="#3b4252" stroke-width="2.200" stroke-linejoin="round"/>',
+  gate: '<path d="M5 4h22v24H5z" fill="#3f7f86"/><path d="M5 9h22M5 23h22" stroke="#c98d45" stroke-width="3"/><path d="M11 4v24M16 4v24M21 4v24" stroke="#265459" stroke-width="1.600"/><path d="M5 4h22v24H5z" fill="none" stroke="#1d2a33" stroke-width="1.500"/>',
+  jump: '<path d="M4 23l12-5 12 5-12 6z" fill="#5b6472"/><path d="M7 19l9-4 9 4-9 4.500z" fill="#ee8a3a"/><path d="M16 13V3M11 8l5-5 5 5" fill="none" stroke="#4fe3c4" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>',
+  lift: '<path d="M8 22V3h16v19z" fill="#7fb8ff" opacity=".45"/><path d="M4 23l12-5 12 5-12 6z" fill="#5b6472"/><path d="M9 23l7-3 7 3-7 3.500z" fill="#7fb8ff"/><path d="M12 12l4-4 4 4M12 17l4-4 4 4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  spikes: '<path d="M3 24l13-5 13 5-13 6z" fill="#5b6472"/><path d="M8 24l2-14 2 14zM14 26l2-19 2 19zM20 24l2-14 2 14z" fill="#e3e8ee" stroke="#6b7480" stroke-width=".8"/>',
+  tick: '<path d="M5 12l11-5 11 5v11l-11 5-11-5z" fill="#4a5262"/><ellipse cx="16" cy="12" rx="8" ry="4" fill="#e6c040"/><path d="M16 12l5-2" stroke="#3a2c05" stroke-width="1.800" stroke-linecap="round"/><path d="M8 20h3l2-4 3 8 2-5h6" fill="none" stroke="#4fe3c4" stroke-width="1.800"/>',
+  not: '<path d="M3 17l13-6 13 6-13 7z" fill="#e0568a"/><path d="M3 17v3l13 7v-3zM29 17v3l-13 7v-3z" fill="#8a2d52"/><path d="M11 14l10 7M21 14l-10 7" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/>',
+  and: '<path d="M3 17l13-6 13 6-13 7z" fill="#4a8ae8"/><path d="M3 17v3l13 7v-3zM29 17v3l-13 7v-3z" fill="#274f8c"/><circle cx="12" cy="17" r="2.600" fill="#fff"/><circle cx="20" cy="17" r="2.600" fill="#fff"/>',
+  mem: '<path d="M3 17l13-6 13 6-13 7z" fill="#d9b23a"/><path d="M3 17v3l13 7v-3zM29 17v3l-13 7v-3z" fill="#85691a"/><ellipse cx="16" cy="17" rx="5" ry="2.800" fill="#4fe3c4" stroke="#fff" stroke-width="1.200"/>',
+  bell: '<path d="M16 4c6 0 7 6 7 12l3 5H6l3-5c0-6 1-12 7-12z" fill="#f0bd3f" stroke="#7a5a10" stroke-width="1"/><circle cx="16" cy="24" r="3" fill="#a8730f"/><path d="M12 10c1-2 2-3 4-3" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>',
+  sensor: '<path d="M6 9l10-4 10 4v14l-10 5-10-5z" fill="#4b3a78"/><ellipse cx="16" cy="16" rx="8" ry="5" fill="#fff"/><circle cx="16" cy="16" r="3.600" fill="#8a5fe0"/><circle cx="16" cy="16" r="1.600" fill="#150c28"/>',
+  dart: '<path d="M4 8h15v17H4z" fill="#6b727c"/><path d="M9 13h6v7H9z" fill="#15181d"/><path d="M13 16.500h13" stroke="#c98d45" stroke-width="2"/><path d="M24 13l6 3.500-6 3.500z" fill="#e3e8ee"/>',
+  reaper: '<path d="M5 15l11-4 11 4v9l-11 5-11-5z" fill="#5b9a46"/><path d="M16 15V4M9 9c4-5 10-5 14 0" fill="none" stroke="#e3e8ee" stroke-width="2.600" stroke-linecap="round"/><path d="M10 21v-5M13 22v-6M10 16l-2-2M13 16l2-2" stroke="#f0d060" stroke-width="1.600" stroke-linecap="round"/>',
+};
 function svgIcon([shape, hex, extra]) {
   const top = shadeHex(hex, 1.12), left = shadeHex(hex, 0.78), right = shadeHex(hex, 0.6), line = 'rgba(0,0,0,.35)';
   const cube = (y0) => `<path d="M16 ${y0}l11 6-11 6-11-6z" fill="${top}" stroke="${line}" stroke-width=".7"/><path d="M5 ${y0 + 6}l11 6v${27 - y0 - 12}l-11-6z" fill="${left}" stroke="${line}" stroke-width=".7"/><path d="M27 ${y0 + 6}l-11 6v${27 - y0 - 12}l11-6z" fill="${right}" stroke="${line}" stroke-width=".7"/>`;
   let body;
-  if (shape === 'slab') body = cube(12);
+  if (shape === 'machine') body = MICON[extra];
+  else if (shape === 'slab') body = cube(12);
   else if (shape === 'lamp') body = `<circle cx="16" cy="16" r="14" fill="${hex}" opacity=".28"/>` + cube(4) + '<path d="M16 16v11M10.500 13l5.500 3 5.500-3" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/>';
   else if (shape === 'glass') body = `<path d="M16 4l11 6v12l-11 6-11-6V10z" fill="${hex}" fill-opacity=".28" stroke="#eaf8ff" stroke-width="1.4"/><path d="M5 10l11 6 11-6M16 16v12" fill="none" stroke="#eaf8ff" stroke-width="1"/><path d="M9 17l4-4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`;
   else if (shape === 'drop') body = `<path d="M16 3c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16z" fill="${hex}" stroke="${line}" stroke-width=".8"/><path d="M11.500 19a4.500 4.500 0 0 0 3 4.300" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`;
@@ -565,6 +611,7 @@ export function createKit({ scene, world, terrain, lights = 2 }) {
     doors, chests, chestAt, carry,
     /** A block that gives light was put in the world by something other than the player (the cave's torches). */
     lit(x, y, z, id) { glow.set(key(x, y, z), id); since = 1; },
+    unlit(x, y, z) { glow.delete(key(x, y, z)); since = 1; },
     /**
      * The place button on a block that does something. Returns null for any other block, 'door' when a door
      * was opened or shut, or { chest: Array(27) } / { table: true } for the bag to open.
@@ -585,6 +632,8 @@ export function createKit({ scene, world, terrain, lights = 2 }) {
       return false;
     },
     heightOf: (id) => (KIT_BLOCKS[id] && KIT_BLOCKS[id].height) || 1,
+    /** How high the box round the aimed block stands (a wire lies on the floor, though its cell is a whole one). */
+    boxHeight: (id) => (KIT_BLOCKS[id] && (KIT_BLOCKS[id].low || KIT_BLOCKS[id].height)) || 1,
     isLiquid: (id) => id === K.WATER,
     nameOf: kitName,
     hardness: (id) => (id === K.FIRE ? 0.05 : id === K.GOLD || id === K.DIAMOND ? 0.8 : KIT_BLOCKS[id] ? KIT_BLOCKS[id].hard || 0.35 : null),

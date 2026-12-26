@@ -70,6 +70,10 @@ test('النصوص المركّبة وقت اللعب تطلع كاملة بال
   is('مزون دخل الغرفة.', 'مزون joined the room.');      // a player's name is not a text of the game
   is('رسالة اليوم: وتحت الأرض صوب الشرق شي يلمع. وإذا شفت بوابة بنفسجية لا تفوّتها.', "Today's message: And underground to the east something shines. And if you see a purple portal, don't miss it.");
   is('1 رمل (يصفّى منه الذهب) + 1 فحم أو خشب ·', '1 Sand (gold is sifted from it) + 1 Coal or wood ·');
+  is('أخذت شظية القمر! عندك 2 من 5. (+30 خبرة وألماستين) الباقي في: البراري، واحة، الديناصورات. سفينة الجزر توديك.', 'You took the Moon shard! You have 2 of 5. (+30 XP and 2 diamonds) Still to find: The Wilds, Oasis, Dinosaurs. The island ship takes you there.');
+  is('معبد القمر: 23 مكعب، شمال شرق', 'Moon temple: 23 blocks, North-east');
+  is('رحلة الشظايا الخمس 3/5', 'Journey of the five shards 3/5');
+  is('النبّاض يدق كل ثانيتين.', 'The ticker ticks every 2 seconds.');
   is('Hello', 'Hello');
 });
 

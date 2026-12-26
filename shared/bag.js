@@ -22,6 +22,8 @@ import { createGadgets } from './gadgets.js';
 import { createFriends } from './friends.js';
 import { createEvents } from './events.js';
 import { createFarm } from './farm.js';
+import { createMachines } from './machines.js';
+import { createJourney } from './journey.js';
 import { createWonders } from './wonders.js';
 import { createGear } from './gear.js';
 import { createCars } from './cars.js';
@@ -220,6 +222,7 @@ export function createBag(o) {
   function openStore(arr, title) { if (st.modal) return false; chest = arr; chestTitle = title || 'الصندوق'; tab = 'mine'; show(true); if (play.sound) play.sound.ui(); return true; }
   const gadgets = adv ? createGadgets({ play, kit, adv, net: () => net, openStore, world: o.world }) : null;
   const farm = kit && o.world ? createFarm({ play, kit, world: o.world }) : null;
+  const machines = kit && o.world ? createMachines({ play, kit, net }) : null;
   const wonders = adv ? createWonders({ play, kit, adv, world: o.world, seaSpot: o.seaSpot }) : null;
   const gear = kit && o.world ? createGear({ play, kit, world: o.world, adv, openPage }) : null;
   const cars = kit && o.world ? createCars({ play, kit, world: o.world }) : null;
@@ -229,6 +232,7 @@ export function createBag(o) {
     play.digClass = (id) => (wood.has(id) ? 'wood' : stone.has(id) || (id >= 177 && id <= 186) || id === 191 ? 'stone' : 'soft'); }
   /** Open a page drawn by someone else (the stranger's). */
   function openPage(page) { if (st.modal) return false; special = page; tab = 'trade'; show(true); if (play.sound) play.sound.ui(); return true; }
+  const journey = adv && machines ? createJourney({ play, kit, adv, machines, net, world: o.world }) : null;
   if (adv) { adv.friends = createFriends({ play, kit, adv, world: o.world, groundAt: adv.groundAt, openStore }); adv.events = createEvents({ play, kit, adv, world: o.world, groundAt: adv.groundAt, openPage }); }
   function show(v) {
     if (v === open || (v && st.modal)) return;      // one panel at a time
@@ -259,7 +263,7 @@ export function createBag(o) {
     el, items, craft, adv, net, saver,
     open: () => show(true), close: () => show(false), toggle: () => show(!open), isOpen: () => open,
     get tab() { return tab; }, setTab,
-    openStore, openPage, gadgets, farm, wonders, gear, cars,
+    openStore, openPage, gadgets, farm, machines, journey, wonders, gear, cars,
     /** The place button on a block: a door swings, a chest opens here, a workbench opens the recipes. True when it was one of those. */
     interact(h) {
       const r = kit && kit.interact ? kit.interact(h) : null;

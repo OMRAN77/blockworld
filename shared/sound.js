@@ -98,6 +98,11 @@ export function createSound() {
     swing() { noise(0.16, { f: 500, f2: 1500, q: 1.1, gain: 0.13 }); },
     // the crystal guns (shared/blaster.js): a short falling zap, a dull boom, the click of fresh cells
     zap(big) { tone(big ? 0.09 : 0.12, { type: 'square', f: big ? 1200 : 1500, f2: big ? 300 : 420, gain: big ? 0.07 : 0.09 }); noise(0.05, { f: 3000, f2: 1200, q: 0.8, gain: 0.06 }); },
+    // the machines (shared/machines.js): a button or a lever, a gate, a bell, a spring
+    click(on) { tone(0.03, { type: 'square', f: on ? 1050 : 760, f2: on ? 900 : 620, gain: 0.07 }); noise(0.025, { f: 2600, f2: 1400, q: 1, gain: 0.1 }); },
+    gate(open) { tone(0.22, { type: 'triangle', f: open ? 180 : 300, f2: open ? 320 : 150, gain: 0.13 }); noise(0.16, { f: 700, f2: 300, q: 0.9, gain: 0.12 }); },
+    bell() { for (const [f, g] of [[880, 0.16], [1760, 0.07], [2640, 0.035]]) tone(1.1, { type: 'sine', f, f2: f * 0.995, gain: g }); },
+    spring() { tone(0.22, { type: 'triangle', f: 240, f2: 760, gain: 0.16 }); },
     boom() { noise(0.6, { type: 'lowpass', f: 900, f2: 60, gain: 0.55 }); tone(0.35, { type: 'sine', f: 120, f2: 40, gain: 0.3 }); },
     clip() { tone(0.04, { type: 'triangle', f: 900, f2: 700, gain: 0.1 }); tone(0.05, { type: 'triangle', f: 600, f2: 820, gain: 0.1, when: 0.12 }); },
     brk() { noise(0.24, { type: 'lowpass', f: 1700, f2: 160, gain: 0.42 }); noise(0.14, { f: 2800, f2: 800, q: 1.1, gain: 0.2, when: 0.02 }); tone(0.14, { type: 'triangle', f: 150, f2: 60, gain: 0.26 }); },

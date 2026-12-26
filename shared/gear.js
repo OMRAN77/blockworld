@@ -108,7 +108,7 @@ export function createGear({ play, kit, world, adv, openPage }) {
   const cam = () => (window.__game && window.__game.camera && window.__game.camera.isPerspectiveCamera ? window.__game.camera : (play.camera && play.camera.isPerspectiveCamera ? play.camera : null));
   let zoom = false, fov0 = null;
   const setZoom = (on) => { const c = cam(); if (!c) return; if (on && !zoom) { fov0 = c.fov; c.fov = fov0 / 4; } else if (!on && zoom && fov0) c.fov = fov0; zoom = on; c.updateProjectionMatrix(); };
-  const chip = document.createElement('div');
+  const chip = document.createElement('div'); chip.className = 'bw-point';      // (out of sight behind the shadow king's bar: shared/journey.js)
   chip.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:21;direction:rtl;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:12px;background:rgba(8,11,16,.78);color:#f1f4f8;border:1px solid rgba(255,255,255,.25);font:700 14px/1.3 system-ui,sans-serif;pointer-events:none;';
   chip.innerHTML = '<span class="ar" style="display:inline-block;font-size:20px;line-height:1">⬆</span><span class="tx"></span>';
   chip.hidden = true; document.body.appendChild(chip);

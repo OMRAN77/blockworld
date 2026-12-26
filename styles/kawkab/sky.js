@@ -146,7 +146,7 @@ export function createSky() {
   const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, toneMapped: false });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -10;
+  mesh.renderOrder = 30;                                   // last of the solid things: only where nothing covers it
   mesh.name = 'sky';
   return { mesh, uniforms };
 }

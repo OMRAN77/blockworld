@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { K } from './kit.js';
+import { KING } from './shadowking.js';
 
 const mat = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...(o || {}) });
 function kit() {
@@ -315,7 +316,8 @@ export function dolphin() {
  * The creatures every world gets on top of its own: life in its water, and the animals that suit the place.
  * Spread into createLife's kinds: kinds: [ ...own, ...extraKinds('waha') ].
  */
-export function extraKinds(world) {
+export function extraKinds(world) { return [...dwellers(world), KING]; }      // (the shadow king last: he only comes when he is called)
+function dwellers(world) {
   const tint = world === 'kawkab' ? { body: 0x5fd6e8, belly: 0xd6fbff, fin: 0x2a9fb5 } : world === 'dhalam' ? { body: 0x7d8a8e, belly: 0xd5dcd9, fin: 0x55626a } : {};
   const sea = [
     { key: 'fish', name: 'سمكة', kind: 'animal', make: () => fish(tint), hp: 3, speed: 1.9, radius: 0.4, height: 0.4, max: 5, swim: true, tame: false, drops: [[K.FISH, 1]] },

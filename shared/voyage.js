@@ -7,6 +7,7 @@
 //   createVoyage({ play, kit, spawn, groundAt, avoid })
 
 import * as THREE from 'three';
+import { loadJourney } from './journey.js';
 
 export const ISLANDS = [      // where each one lies on the map (per cent of its width and height), as in the owner's picture
   { key: 'kawkab', name: 'كوكب', x: 22, y: 26, about: 'بلّورات تغنّي وصخور طايرة' },
@@ -36,6 +37,7 @@ const CSS = `
 #bwVoyage .isl.here .pic { box-shadow: 0 0 0 4px #ffd34d, 0 0 0 8px rgba(255, 211, 77, .45), 0 8px 18px rgba(0, 0, 0, .45); }
 #bwVoyage .isl.here b::after { content: ' · أنت هني'; color: #ffd34d; }
 #bwVoyage .isl.pick .pic { box-shadow: 0 0 0 4px #9ee6a8, 0 0 0 9px rgba(158, 230, 168, .5), 0 8px 18px rgba(0, 0, 0, .45); }
+#bwVoyage .isl.got b::before { content: '✦ '; color: #ffd36a; }
 #bwVoyage .isl:disabled { cursor: default; }
 #bwVoyage .row { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
 #bwVoyage .row button { min-width: 200px; min-height: 44px; padding: 0 18px; font: inherit; font-size: 16px; font-weight: 800; border-radius: 10px; cursor: pointer; }
@@ -132,7 +134,8 @@ export function createVoyage({ play, kit, spawn, groundAt, avoid }) {
     try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (e) { /* nothing captured */ }
     for (const im of el.querySelectorAll('img[data-pic]')) if (!im.src) im.src = pic(im.dataset.pic);
     pick = null; msg.textContent = ''; goBtn.disabled = true; goBtn.textContent = 'اختر جزيرة';
-    for (const b of el.querySelectorAll('.isl')) b.classList.remove('pick');
+    const got = loadJourney().got;
+    for (const b of el.querySelectorAll('.isl')) { b.classList.remove('pick'); b.classList.toggle('got', !!got[b.dataset.k]); }
     el.classList.remove('sailing'); el.hidden = false;
   }
   function close() { el.hidden = true; if (window.__GAME_PAUSE) window.__GAME_PAUSE(); }

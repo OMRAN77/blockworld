@@ -294,7 +294,7 @@ export async function startGame(ctx) {
   function frameBlock(x, y, z, id) {
     const lamp = id === LANTERN ? lamps.get(key(x, y, z)) : null;
     targetBox.position.set(x + 0.5, y + 0.5 - (lamp ? lamp.sunk : 0), z + 0.5);
-    const sloped = natAt(x, z) === 1 && topAt(x, z) === y, a = boxPos.array, tall = kit.heightOf(id);
+    const sloped = natAt(x, z) === 1 && topAt(x, z) === y, a = boxPos.array, tall = kit.boxHeight(id);
     for (let i = 0; i < a.length; i += 3) {
       let py = boxHome[i + 1];
       if (py > 0) {

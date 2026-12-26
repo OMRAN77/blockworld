@@ -242,6 +242,44 @@ function memoryKV() {
     await both(10);
     const doorB = await B.evaluate(([x, y, z]) => { const g = window.__game; return { low: g.world.get(x, y, z), top: g.world.get(x, y + 1, z), hung: g.kit.doors.size }; }, door);
     check('a door the host hangs and opens is hung and open for the guest', doorB.low === 175 && doorB.top === 176 && doorB.hung === 1, doorB);
+    // ---- machines: the guest lays a button and a gate, the host presses the button, and the gate opens for both
+    const mach = await B.evaluate(() => { const g = window.__game, p = g.play, s = p.state, x = Math.floor(s.pos.x) + 3, y = Math.floor(s.pos.y + 0.01) + 6, z = Math.floor(s.pos.z), yaw = s.yaw; s.yaw = 0; p.put(x, y, z, 116); p.put(x + 1, y, z, 126); p.put(x + 2, y, z, 129); s.yaw = yaw; return [x, y, z]; });
+    await both(8);
+    const pressed = await A.evaluate(([x, y, z]) => { const g = window.__game; return { got: [0, 1, 2].map((i) => g.world.get(x + i, y, z)), used: !!g.bag.interact({ x, y, z, id: 116, nx: 0, ny: 1, nz: 0 }) }; }, mach);
+    await both(6);
+    const gates = [await A.evaluate(([x, y, z]) => window.__game.world.get(x + 2, y, z), mach), await B.evaluate(([x, y, z]) => window.__game.world.get(x + 2, y, z), mach)];
+    check('a button the guest laid is pressed by the host, and the gate wired to it opens for both', pressed.got.join() === '116,126,129' && pressed.used && gates.join() === '135,135', { pressed, gates });
+    // ---- the journey: the same temple for both, its gate opened by one is open for the other, and the last fight is seen by the guest
+    const trip = await (async () => {
+      const where = (page) => page.evaluate(() => { const T = window.__GAME_JOURNEY.temple; return [T.px, T.g, T.pz, T.y].join(); });
+      const r = { a: await where(A), b: await where(B) };
+      await A.evaluate(() => { const J = window.__GAME_JOURNEY, s = window.__play.state; window.__was = [s.pos.x, s.pos.y, s.pos.z]; J.open(); });
+      await both(8);
+      r.open = await B.evaluate(() => { const J = window.__GAME_JOURNEY, T = J.temple; return [J.solved, window.__game.world.get(T.x0 + 18, T.y, T.z0)]; });
+      for (const page of [A, B]) await page.evaluate(() => { const J = window.__GAME_JOURNEY, s = window.__play.state; if (!window.__was) window.__was = [s.pos.x, s.pos.y, s.pos.z]; for (const q of J.shards) J.data.got[q.key] = 1; J.buildArena(); });
+      await B.evaluate(() => window.__GAME_JOURNEY.enter());      // the guest goes in first: the king is the host's, called by the guest
+      await both(6); await A.evaluate(() => window.__GAME_JOURNEY.enter());
+      await both(10);
+      r.host = await A.evaluate(() => { const J = window.__GAME_JOURNEY; return { king: !!J.king, near: J.king ? J.inRing(J.king) : null }; });
+      r.guest = await B.evaluate(() => { const l = window.__game.life, e = l.ents.find((q) => q.k.key === 'shadowking'), b = document.getElementById('bwKing'); return { sees: !!e, bar: b && !b.hidden }; });
+      await B.evaluate(() => { const l = window.__game.life, s = window.__play.state, e = l.ents.find((q) => q.k.key === 'shadowking'); if (e) { s.yaw = Math.atan2(-(e.x - s.pos.x), -(e.z - s.pos.z)); s.pitch = 0.2; } window.__play.tick(1); });
+      await shot(B, 'n6-guest-sees-king');
+      await A.evaluate(() => { const J = window.__GAME_JOURNEY; J.king.hp = 140; });
+      await both(10);
+      r.shield = await B.evaluate(() => window.__GAME_JOURNEY.pillars.filter((q) => q.on).length);
+      await B.evaluate(() => { const J = window.__GAME_JOURNEY, g = window.__game; for (const q of J.pillars) { g.vitals.values.hp = 100; g.bag.interact({ x: q.button.x, y: q.button.y, z: q.button.z, id: 116, nx: 0, ny: 1, nz: 0 }); } });
+      await both(10);
+      r.broken = await A.evaluate(() => [window.__GAME_JOURNEY.pillars.filter((q) => q.on).length, window.__GAME_JOURNEY.fight.guard]);
+      await A.evaluate(() => { const J = window.__GAME_JOURNEY; window.__game.vitals.values.hp = 100; window.__game.life.hurtEntity(J.king, 500); });
+      await both(6); await A.waitForTimeout(1100); await both(4);
+      const over = (page) => page.evaluate(() => { const e = document.getElementById('bwEnd'), o = !e.hidden; if (o) e.querySelector('button').click(); return o; });
+      r.end = [await over(A), await over(B)];
+      for (const page of [A, B]) await page.evaluate(() => { const s = window.__play.state; s.pos.set(...window.__was); s.vel.set(0, 0, 0); window.__game.vitals.values.hp = 100; });
+      await both(8);
+      r.left = await A.evaluate(() => [window.__game.life.quiet, window.__game.life.ents.length]);
+      return r;
+    })();
+    check('the journey is shared: one temple, its gate opens for both, the guest calls and sees the shadow king, breaks his shield, and both reach the ending', trip.a === trip.b && trip.open[0] === true && trip.open[1] === 135 && trip.host.king && trip.host.near && trip.guest.sees && trip.guest.bar && trip.shield === 4 && trip.broken[0] === 0 && trip.broken[1] === false && trip.end[0] && trip.end[1] && trip.left[0] === false, trip);
     // ---- the host's time of day; the guest cannot change it
     const sky = await A.evaluate(() => { const w = window.__game.weather; if (!w) return null; w.set('night', true); return { time: window.__GAME_SKY.time }; });
     await both(8);
@@ -273,7 +311,7 @@ function memoryKV() {
     // ---- a monster of the host's goes for the guest and hurts it
     const hurt = await (async () => {
       await B.evaluate(() => { const v = window.__game.vitals.values; for (const k of Object.keys(v)) v[k] = 100; });
-      const ok = await A.evaluate(() => { const g = window.__game, l = g.life, o = [...window.__GAME_NET.others.values()][0]; window.__GAME_LIFE.setMonsters(true); const mk = l.kinds.find((k) => k.kind === 'monster'); let e = null; for (let a = 0; a < 6.3 && !e; a += 0.5) e = l.spawnAt(mk.key, o.s.p[0] + Math.sin(a) * 1.6, o.s.p[2] + Math.cos(a) * 1.6); g.vitals.values.hp = 100; return !!e; });
+      const ok = await A.evaluate(() => { const g = window.__game, l = g.life, o = [...window.__GAME_NET.others.values()][0]; window.__GAME_LIFE.setMonsters(true); const mk = l.kinds.find((k) => k.kind === 'monster' && !k.boss); let e = null; for (let a = 0; a < 6.3 && !e; a += 0.5) e = l.spawnAt(mk.key, o.s.p[0] + Math.sin(a) * 1.6, o.s.p[2] + Math.cos(a) * 1.6); g.vitals.values.hp = 100; return !!e; });
       for (let i = 0; i < 40; i++) { await step(A, 20); await A.waitForTimeout(50); await step(B, 6); if (await B.evaluate(() => window.__game.vitals.values.hp < 100)) break; }
       const r = { spawned: ok, guestHp: await B.evaluate(() => window.__game.vitals.values.hp), hostHp: await A.evaluate(() => window.__game.vitals.values.hp), monOnGuest: await B.evaluate(() => window.__GAME_LIFE.monsters) };
       await A.evaluate(() => window.__GAME_LIFE.setMonsters(false));

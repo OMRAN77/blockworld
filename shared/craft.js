@@ -5,6 +5,7 @@
 // A need is [what, how many]: 'wood' | 'stone' | 'ore' are this world's own stuff (each world says which of
 // its blocks count: mats = { wood: { ids, name }, ... }), a number is the id of a kit block.
 
+import { M } from './pulse.js';
 import { K, kitItem, kitName } from './kit.js';
 import { CAR_OF_WORLD, sportsEarned } from './cars.js';
 
@@ -103,6 +104,24 @@ export const RECIPES = [
   // (new recipes go at the end: tools/playtest.cjs makes the chest by its place in this list)
   { out: 134, n: 1, needs: [[K.TORCH, 1], [K.GLASS, 1]] },                    // the glowing lantern (فانوس مضيء): held, it shows the shadow bridges in the dark world
   { out: 55, n: 1, needs: [['wood', 3]], world: 'barari' },                   // البراري: a wooden totem (block 55 there): put down, the tame animals gather round it
+  // the machines (shared/machines.js)
+  { out: M.BUTTON, n: 2, needs: [['stone', 1], ['wood', 1]] },
+  { out: M.LEVER, n: 1, needs: [['stone', 1], ['wood', 2]] },
+  { out: M.PLATE, n: 2, needs: [['stone', 2]] },
+  { out: M.WIRE, n: 12, needs: [[K.IRON, 1]] },
+  { out: M.LAMP, n: 2, needs: [[K.GLASS, 1], [K.IRON, 1]] },
+  { out: M.GATE, n: 6, needs: [['stone', 4], [K.IRON, 1]], table: true },
+  { out: M.JUMP, n: 1, needs: [['wood', 2], [K.IRON, 1]], table: true },
+  { out: M.LIFT, n: 1, needs: [[K.IRON, 2], [K.GLASS, 1]], table: true },
+  { out: M.SPIKES, n: 2, needs: [['stone', 2], [K.IRON, 1]], table: true },
+  { out: M.TICK1, n: 1, needs: [['stone', 2], [K.IRON, 1]], table: true },
+  { out: M.NOT, n: 1, needs: [['stone', 1], [K.IRON, 1]], table: true },
+  { out: M.AND, n: 1, needs: [['stone', 1], [K.IRON, 1]], table: true },
+  { out: M.MEM, n: 1, needs: [['stone', 1], [K.IRON, 1], [K.COAL, 1]], table: true },
+  { out: M.BELL, n: 1, needs: [['wood', 2], [K.GOLD, 1]], table: true },
+  { out: M.SENSOR, n: 1, needs: [[K.GLASS, 1], [K.IRON, 1], [K.COAL, 1]], table: true },
+  { out: M.DART, n: 1, needs: [['stone', 4], [K.IRON, 2]], table: true },
+  { out: M.REAPER, n: 1, needs: [['wood', 4], [K.IRON, 3]], table: true },
 ];
 
 export function createCraft({ play, kit, mats, world }) {

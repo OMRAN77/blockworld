@@ -9,6 +9,7 @@
 // which HUD is visible). installShotApi re-renders a few frames after it returns.
 
 import * as THREE from 'three';
+import './lean.js';
 
 export function createStage(opts = {}) {
   let canvas = opts.canvas;

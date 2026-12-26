@@ -970,7 +970,7 @@ async function startGame() {
     dropOf: (id) => DROP[id] || kit.dropOf(id),
     onTarget(h) {
       outline.visible = !!h;
-      if (h) { const hh = kit.heightOf(h.id); outline.scale.y = hh; outline.position.set(h.x + 0.5, h.y + hh / 2, h.z + 0.5); }   // the box fits a half block too
+      if (h) { const hh = kit.boxHeight(h.id); outline.scale.y = hh; outline.position.set(h.x + 0.5, h.y + hh / 2, h.z + 0.5); }   // the box fits a half block too
       hud.setTarget(h ? { name: NAMES[h.id] || kit.nameOf(h.id) || 'مكعب', icon: iconOf(h.id), kit: KIT_BLOCKS[h.id] ? kit.dropOf(h.id) : 0, locked: h.y === 0 || !canBreak(h.id, h.x, h.y, h.z) } : null);
     },
     onBreak(h) {
@@ -1036,7 +1036,7 @@ async function startGame() {
       for (const l of kit.lights) l.intensity = (l.userData.flicker ? l.intensity : l.userData.base || 0) * KIT_LIGHT;
       // cracks spread over the face being dug
       if (d.on && h && kindOf(h.id) !== 'cross') {
-        const hh = kit.heightOf(h.id);                             // on a half block or a bed the cracks keep to its own faces
+        const hh = kit.boxHeight(h.id);                             // on a half block or a bed the cracks keep to its own faces
         cracks.position.set(h.x + 0.5 + h.nx * 0.503, h.ny > 0 ? h.y + hh + 0.003 : h.ny < 0 ? h.y - 0.003 : h.y + hh / 2, h.z + 0.5 + h.nz * 0.503);
         cracks.scale.y = h.ny ? 1 : hh;
         cracks.rotation.set(-h.ny * Math.PI / 2, h.nx ? h.nx * Math.PI / 2 : h.nz < 0 ? Math.PI : 0, 0);

@@ -75,7 +75,7 @@ export function createFarView({ isLoaded, region = 64, rings = [{ step: 4, n: 12
     };
     mat.customProgramCacheKey = () => 'waha-far';
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.name = 'far:' + ri; mesh.frustumCulled = false; mesh.renderOrder = -1;
+    mesh.name = 'far:' + ri; mesh.frustumCulled = false; mesh.renderOrder = 20;      // after the near blocks: what they cover is not worked out
     mesh.castShadow = false; mesh.receiveShadow = false;
     mesh.visible = false;
     mesh.layers.enable(1);                                    // the pool mirrors the far desert too

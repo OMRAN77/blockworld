@@ -324,7 +324,19 @@ export function createPlay(o) {
       if (t > max) return null;
       if (!world.inb(x, y, z)) continue;
       const id = world.get(x, y, z);
-      if (id && accept(id)) return { x, y, z, id, nx, ny, nz, t, px: org.x + dir.x * t, py: org.y + dir.y * t, pz: org.z + dir.z * t };
+      if (!id || !accept(id)) continue;
+      // something flat on the floor (a wire, a plate) is hit where it is, not anywhere in its cell
+      const low = blocks[id] && blocks[id].low;
+      if (low && accept === pickable) {
+        const lid = y + low, in0 = org.y + dir.y * t;
+        if (in0 > lid + E) {
+          if (org.y + dir.y * Math.min(tx, ty, tz) > lid) continue;
+          const tl = (lid - org.y) / dir.y;
+          if (tl > max) return null;
+          return { x, y, z, id, nx: 0, ny: 1, nz: 0, t: tl, px: org.x + dir.x * tl, py: lid, pz: org.z + dir.z * tl };
+        }
+      }
+      return { x, y, z, id, nx, ny, nz, t, px: org.x + dir.x * t, py: org.y + dir.y * t, pz: org.z + dir.z * t };
     }
     return null;
   }
@@ -375,10 +387,12 @@ export function createPlay(o) {
     if (o.onBreak) o.onBreak(h);
     for (const f of breaks) f(h);
   }
+  const guards = [];                                                     // places the game keeps whole (the temple): fn(x, y, z) -> true
+  const guarded = (x, y, z) => { for (const g of guards) if (g(x, y, z)) return true; return false; };
   function digTick(dt) {
     const d = st.dig, h = st.hit;
     if (st.noDig || st.armed) { d.on = false; d.t = 0; d.progress = 0; return; }        // a creature is under the crosshair: the world handles the hit; a gun fires instead
-    const can = inp.dig && h && h.y > 0 && (!o.canBreak || o.canBreak(h.id, h.x, h.y, h.z) !== false);
+    const can = inp.dig && h && h.y > 0 && !guarded(h.x, h.y, h.z) && (!o.canBreak || o.canBreak(h.id, h.x, h.y, h.z) !== false);
     if (!can) {
       // hitting the air, or something that cannot be dug: the swing is still heard
       if (sound && inp.dig && !st.modal && (snd.dig -= dt) <= 0) { snd.dig = 0.34; sound.swing(); }
@@ -410,6 +424,7 @@ export function createPlay(o) {
     if (!world.inb(x, y, z) || y >= sy - 1) return false;
     const cur = world.get(x, y, z);
     if (cur && !isLiquid(cur) && kindOf(cur) !== 'cross') return false;
+    if (guarded(x, y, z)) return false;
     if (o.canPlace && o.canPlace(x, y, z, s.id) === false) return false;        // the world may keep blocks out of some places
     if (blocks[s.id].tall && (y + 2 >= sy || world.get(x, y + 1, z) !== 0)) return false;     // a door needs the cell above it too
     if (isSolid(s.id)) {      // never wall the player in
@@ -668,15 +683,16 @@ export function createPlay(o) {
   try { const m = window.localStorage.getItem('bw-quality'); if (QUALITY[m]) res.mode = m; } catch (e) { /* storage may be closed to this page */ }
   // Where a smaller picture is not enough the world itself draws less: 0 everything, 1 lighter, 2 lightest (shared/ease.js).
   // The level a device needed is remembered for this world and graphics card, so the next visit starts smooth.
-  const ease = { level: 0, bad: 0, up: false, read: false };
+  const ease = { level: 0, bad: 0, up: false, read: false, scale: 1 };       // scale: how small the picture had to be last time
   const easeKey = () => 'bw-ease ' + window.location.pathname + ' ' + gpu;
-  const setEase = (n) => { ease.level = n; ease.bad = 0; ease.read = true; try { window.localStorage.setItem(easeKey(), String(n)); } catch (e) { /* not kept */ } };
+  const keepEase = () => { try { window.localStorage.setItem(easeKey(), ease.level + ' ' + (res.pr / res.base).toFixed(2)); } catch (e) { /* not kept */ } };
+  const setEase = (n) => { ease.level = n; ease.bad = 0; ease.read = true; keepEase(); };
   function setQuality(mode) {
     if (!QUALITY[mode]) return;
     res.mode = mode; res.min = QUALITY[mode].min; res.slow = QUALITY[mode].slow;
     try { window.localStorage.setItem('bw-quality', mode); } catch (e) { /* not kept, that is all */ }
     res.pr = res.cap = res.base; res.acc = 0; res.n = 0; res.good = 0;       // start again from full resolution
-    setEase(0); ease.up = false;
+    ease.scale = 1; setEase(0); ease.up = false;
     if (st.running && o.setPixelRatio) o.setPixelRatio(res.pr);
   }
   // how fast the view turns, for mouse and finger alike
@@ -689,11 +705,11 @@ export function createPlay(o) {
   function initRes() {
     if (!ease.read) {
       ease.read = true;
-      try { ease.level = Math.max(0, Math.min(2, window.localStorage.getItem(easeKey()) | 0)); } catch (e) { /* storage may be closed */ }
+      try { const [n, k] = String(window.localStorage.getItem(easeKey()) || '0').split(' '); ease.level = Math.max(0, Math.min(2, n | 0)); ease.scale = Math.min(1, +k || 1); } catch (e) { /* storage may be closed */ }
     }
     res.base = Math.min(window.devicePixelRatio || 1, o.maxPixelRatio ?? 2);
     res.min = QUALITY[res.mode].min; res.slow = QUALITY[res.mode].slow;
-    res.pr = res.cap = res.base;
+    res.pr = res.cap = res.base * Math.max(res.min, ease.scale);
     if (o.setPixelRatio) o.setPixelRatio(res.pr);
   }
   function tuneRes(ms) {
@@ -714,7 +730,7 @@ export function createPlay(o) {
     if (avg > res.slow && (res.pr <= floor || avg > res.slow * 2.2)) { if (ease.level < 2 && (++ease.bad >= 2 || avg > res.slow * 1.5)) { setEase(ease.level + 1); res.hold = 1; } }
     else ease.bad = 0;
     if (avg < 19 && res.good >= 20 && ease.level > 0 && !ease.up) { ease.up = true; res.good = 0; setEase(ease.level - 1); }   // smooth for long: try one step up, once
-    if (pr !== res.pr) { res.pr = pr; res.hold = Math.max(res.hold, avg > res.slow * 2.2 ? 1 : 2); o.setPixelRatio(pr); }
+    if (pr !== res.pr) { res.pr = pr; ease.scale = pr / res.base; keepEase(); res.hold = Math.max(res.hold, avg > res.slow * 2.2 ? 1 : 2); o.setPixelRatio(pr); }
   }
 
   // ------------------------------------------------------------------ drawing
@@ -730,7 +746,8 @@ export function createPlay(o) {
   if (gl) { try { const d = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String((d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || ''); } catch (e) { gpu = ''; } }
   window.__GAME_GPU = gpu;
   st.safeMode = false; st.pictureOk = false; st.contextLost = false; st.drawn = 0;
-  let sync = null, syncAt = 0, gpuMs = 0, noteEl = null, noteTimer = 0;
+  const inWork = [];                              // frames the graphics card is still on: { sync, at }, at most two
+  let gpuMs = 0, doneAt = 0, drawnAt = 0, noteEl = null, noteTimer = 0;
   /** A short message over the game. keep = true: stays until replaced; otherwise it leaves after ms. */
   const seatNote = () => { if (noteEl) { noteEl.style.top = st.modal ? 'auto' : '22%'; noteEl.style.bottom = st.modal ? '6px' : 'auto'; } };
   function notice(text, keep, ms = 9000) {
@@ -773,7 +790,7 @@ export function createPlay(o) {
     }
   }
   if (S) {
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); st.contextLost = true; sync = null; notice('انقطع الرسم على جهازك. جاري الاستعادة…\n' + gpu, true); });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); st.contextLost = true; inWork.length = 0; notice('انقطع الرسم على جهازك. جاري الاستعادة…\n' + gpu, true); });
     canvas.addEventListener('webglcontextrestored', () => { st.contextLost = false; notice('رجع الرسم.', false); });
   }
 
@@ -784,15 +801,21 @@ export function createPlay(o) {
     const ms = now - last; last = now;
     advance(Math.min(0.1, Math.max(0, ms / 1000)));
     if (st.contextLost) return;
-    if (sync) {
-      const r = gl.clientWaitSync(sync, 0, 0);
-      if (r === gl.TIMEOUT_EXPIRED && now - syncAt < 3000) return;          // the GPU is still on the last frame
-      gl.deleteSync(sync); sync = null; gpuMs = now - syncAt;
+    while (inWork.length) {
+      const w = inWork[0];
+      if (gl.clientWaitSync(w.sync, 0, 0) === gl.TIMEOUT_EXPIRED && now - w.at < 3000) break;
+      gl.deleteSync(w.sync); inWork.shift();
+      const took = now - Math.max(w.at, doneAt); doneAt = now;
+      gpuMs = gpuMs ? gpuMs + (took - gpuMs) * 0.25 : took;
     }
+    // One frame waits at most, and only when the one before it is about to be finished: the graphics card is never
+    // left idle between two frames, and what the player sees is not a frame older for it.
+    if (inWork.length > 1 || (inWork.length && now - Math.max(inWork[0].at, doneAt) < gpuMs - 24)) return;
     draw();
-    if (gl && gl.fenceSync) { sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); syncAt = now; }
+    if (gl && gl.fenceSync) { inWork.push({ sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), at: now }); gl.flush(); }
+    const gap = drawnAt ? now - drawnAt : ms; drawnAt = now;
     checkPicture();
-    tuneRes(Math.max(ms, gpuMs));
+    tuneRes(gap);
   }
 
   unstick();
@@ -806,7 +829,9 @@ export function createPlay(o) {
     /** Call fn(hit) after this player has dug a block away (hit.id is what it was). */
     onBreakAny(fn) { breaks.push(fn); },
     /** Break the block at h ({ x, y, z, id }) as the hand would (kept, counted, told to the others): the block-breaker of the armoury. */
-    breakHit(h) { if (!h || h.y <= 0 || !world.inb(h.x, h.y, h.z) || world.get(h.x, h.y, h.z) !== h.id || (o.canBreak && o.canBreak(h.id, h.x, h.y, h.z) === false)) return false; breakBlock(h); aim(); return true; },
+    breakHit(h) { if (!h || h.y <= 0 || !world.inb(h.x, h.y, h.z) || world.get(h.x, h.y, h.z) !== h.id || (o.canBreak && o.canBreak(h.id, h.x, h.y, h.z) === false)) return false; if (guarded(h.x, h.y, h.z)) return false; breakBlock(h); aim(); return true; },
+    /** Keep a place whole: fn(x, y, z) -> true where nothing may be dug or built. */
+    onGuard(fn) { guards.push(fn); }, guarded,
     /** Call fn(name) when the player presses the key of 'reload', 'throw' or 'melee' (shared/blaster.js); fire(name) does the same from a button. */
     onAction(fn) { actions.push(fn); },
     fire(name) { for (const f of actions) f(name); },
@@ -856,7 +881,7 @@ export function createPlay(o) {
     stop() {
       // in a shared game the world must keep going for the others: the pause menu only takes the controls away
       if (shared && st.running) { held = true; setModal(true); return; }
-      st.running = false; cancelAnimationFrame(raf); inp.dig = false; keys.clear(); if (sync) { gl.deleteSync(sync); sync = null; }
+      st.running = false; cancelAnimationFrame(raf); inp.dig = false; keys.clear(); for (const w of inWork) gl.deleteSync(w.sync); inWork.length = 0; drawnAt = 0;
     },
     /** True while this player is in a shared game (the multiplayer link sets it). */
     get shared() { return shared; }, set shared(v) { shared = !!v; },

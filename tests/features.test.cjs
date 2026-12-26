@@ -668,3 +668,7 @@ test('«مدينتك الحقيقيّة»: أجزاء المبنى وألوان�
   assert.match(bl, /prism\(b\.pts, y \+ mh - sink, b\.h - mh \+ sink, tower \? BAY \* 0\.6 : BAY, FLOOR_M, peak\)/, 'الجزء العالي يبدأ من ارتفاعه');
   assert.match(bl, /b\.c \|\| \(tower \? GLASS : WALLS\)\[k % 7\]/, 'لون الخارطة إن انكتب');
 });
+
+test('أول شاشة في نافذة صغيرة: لوحة الشخصيات ما تغطّي اسم «ظلام»', () => {
+  assert.match(read('index.html'), /@media \(orientation: landscape\) and \(min-height: 521px\) and \(max-height: 660px\) \{[^\n]*\n\s+\.who \{/);
+});

@@ -263,7 +263,7 @@ export function makeSky(radius = 1400) {
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 20), mat);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -10;
+  mesh.renderOrder = 30;                                   // last of the solid things: only where nothing covers it
   mesh.name = 'sky';
   return mesh;
 }

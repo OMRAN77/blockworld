@@ -52,6 +52,7 @@ export function createSave({ play, kit, net, world, fresh = false }) {
       me: { pos: [st.pos.x, st.pos.y, st.pos.z], yaw: st.yaw, pitch: st.pitch, sel: st.sel, flying: st.flying, slots: st.slots.map(item), pack: st.pack.map(item), pouch: st.pouch.map(item), petBag: st.petBag.map(item), pet: !!st.pet, mark: st.mark, gear: Object.fromEntries(Object.entries(st.gear).map(([k, q]) => [k, item(q)])),
         counts: Object.fromEntries(COUNTS.map((k) => [k, st[k] || 0])), kills: { ...st.kills }, made: { ...st.made }, put: { ...st.put } },
       vit: v ? { ...v.values } : null, sky: sky ? { time: sky.time, rain: sky.rain } : null, monsters: life ? life.monsters : true,
+      trip: window.__GAME_JOURNEY ? { got: window.__GAME_JOURNEY.data.got, won: window.__GAME_JOURNEY.data.won } : null,
     };
   }
   api.save = () => {
@@ -94,6 +95,7 @@ export function createSave({ play, kit, net, world, fresh = false }) {
     if (v && d.vit) for (const k of Object.keys(v.values)) if (Number.isFinite(d.vit[k])) v.values[k] = d.vit[k];
     if (sky && d.sky && sky.set) sky.set(d.sky.time, !!d.sky.rain, true);
     if (life && d.monsters === false) life.setMonsters(false, true);
+    if (d.trip && window.__GAME_JOURNEY) window.__GAME_JOURNEY.merge(d.trip);
     play.changed();
     play.tick(1);
     return true;

@@ -115,7 +115,7 @@ export function createIdeas(o) {
   const rang = new Map();                       // tower key -> st.time when it may ring again
   // the hunters, calmed: their own kinds, made now in the same order everywhere (a shared game names a creature's kind by its place in this list)
   const calmOf = new Map();
-  if (life) for (const k of [...life.kinds]) if (k.kind === 'monster') { const c = { ...k, kind: 'animal', tame: false, max: 0, calm: true, name: k.name + ' (هادي)' }; calmOf.set(k, c); life.kinds.push(c); }
+  if (life) for (const k of [...life.kinds]) if (k.kind === 'monster' && !k.boss) { const c = { ...k, kind: 'animal', tame: false, max: 0, calm: true, name: k.name + ' (هادي)' }; calmOf.set(k, c); life.kinds.push(c); }
   const waves = [];
   const waveGeo = new THREE.RingGeometry(0.86, 1, 72);
   function wave(x, y, z, delay) {

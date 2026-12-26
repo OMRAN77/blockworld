@@ -49,7 +49,7 @@ export function createFarView({ sample, chunk = 32, isLoaded, rings = [{ step: 4
     };
     mat.customProgramCacheKey = () => 'dh-far';
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.name = 'far:' + ri; mesh.frustumCulled = false; mesh.renderOrder = -1;
+    mesh.name = 'far:' + ri; mesh.frustumCulled = false; mesh.renderOrder = 20;      // after the near blocks: what they cover is not worked out
     mesh.visible = false; mesh.receiveShadow = false; mesh.castShadow = false;
     group.add(mesh);
     return { ...r, half, mesh, geo, uniforms, cx: NaN, cz: NaN, job: null, nextPos: new Float32Array(nv), nextCol: new Float32Array(nv * 3) };

@@ -209,7 +209,8 @@ function serve(root, prefix) {
       check('keyboard: W walks forward', Math.hypot(k1.x - w0.x, k1.z - w0.z) > 1.5, { moved: Math.hypot(k1.x - w0.x, k1.z - w0.z) });
       if (report.pointerLock) {
         // headless Chromium reports no movement for scripted mouse moves while the pointer is captured, so send the event itself
-        await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 120, movementY: 0, bubbles: true })));
+        // (the game passes over the first 100 ms after the mouse is captured; a page busy with its first frames may be told of the capture late, so it is asked again)
+        for (let i = 0; i < 6 && Math.abs((await snap()).yaw - k1.yaw) < 0.1; i++) { await page.evaluate(() => new Promise((r) => setTimeout(r, 200))); await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 120, movementY: 0, bubbles: true }))); }
         check('mouse: moving the mouse turns the view', Math.abs((await snap()).yaw - k1.yaw) > 0.1, { yaw0: k1.yaw, yaw1: (await snap()).yaw });
       }
       await page.keyboard.press('Digit3');
@@ -426,7 +427,7 @@ function serve(root, prefix) {
         if (meat) { p.select(s.slots.indexOf(meat)); v.hp = 40; if (v.food != null) v.food = 30; const n0 = meat.n; s.pitch = 1.45; p.advance(1 / 60); p.placeNow(); out.ate = { hp: v.hp, food: v.food ?? null, used: n0 - meat.n }; }
         // a monster comes and hurts
         keep(); v.hp = 100;
-        const mk = life.kinds.find((k) => k.kind === 'monster');
+        const mk = life.kinds.find((k) => k.kind === 'monster' && !k.boss);
         // from the start point, where the ground is open; a monster put down behind a wall or a prop stays there, so other sides are tried
         s.pos.set(g.vitals.spawn.x, g.vitals.spawn.y, g.vitals.spawn.z); s.vel.set(0, 0, 0); sim(5);
         let m = null, d0 = 0, closest = 0, tries = 0;
@@ -451,7 +452,7 @@ function serve(root, prefix) {
       check('eating the meat feeds and restores some health', !!r.ate && r.ate.used === 1 && r.ate.hp > 45 && (r.ate.food === null || r.ate.food >= 65), { ...r.ate, modal: await page.evaluate(() => window.__play.state.modal), mode: await page.evaluate(() => window.__GAME_RULES.mode), bag: await page.evaluate(() => !document.getElementById('bag').hidden) });
       check('a monster closes in and hurts the player', !!r.monster && r.monster.closest < r.monster.d0 - 2 && r.monster.hp < 100, r.monster);
       check('with monsters switched off none remain and nothing hurts', !!r.off && r.off.monsters === 0 && r.off.hp === 100, r.off);
-      await page.evaluate(() => { const g = window.__game, p = g.play, s = p.state; const a = g.life.spawnAt(g.life.kinds[0].key, s.pos.x, s.pos.z - 3) || g.life.spawnAt(g.life.kinds[0].key, s.pos.x + 3, s.pos.z); const m = g.life.spawnAt(g.life.kinds.find((k) => k.kind === 'monster').key, s.pos.x + 2.5, s.pos.z - 4); const t = a || m; if (t) { s.yaw = Math.atan2(-(t.x - s.pos.x), -(t.z - s.pos.z)); s.pitch = -0.12; } for (const k of Object.keys(g.vitals.values)) g.vitals.values[k] = 90; p.advance(1 / 60); p.tick(1); });
+      await page.evaluate(() => { const g = window.__game, p = g.play, s = p.state; const a = g.life.spawnAt(g.life.kinds[0].key, s.pos.x, s.pos.z - 3) || g.life.spawnAt(g.life.kinds[0].key, s.pos.x + 3, s.pos.z); const m = g.life.spawnAt(g.life.kinds.find((k) => k.kind === 'monster' && !k.boss).key, s.pos.x + 2.5, s.pos.z - 4); const t = a || m; if (t) { s.yaw = Math.atan2(-(t.x - s.pos.x), -(t.z - s.pos.z)); s.pitch = -0.12; } for (const k of Object.keys(g.vitals.values)) g.vitals.values[k] = 90; p.advance(1 / 60); p.tick(1); });
       await shot('7-creatures');
     }
     // ---- hearts, food, armour and experience over the hotbar (worlds that have the strip)

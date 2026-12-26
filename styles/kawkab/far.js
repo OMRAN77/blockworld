@@ -53,7 +53,7 @@ export function createFarView({ sample, chunk = 32, isLoaded, rings = [{ step: 4
     };
     mat.customProgramCacheKey = () => 'kawkab-far';
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.name = 'far:' + ri; mesh.frustumCulled = false; mesh.renderOrder = -1;
+    mesh.name = 'far:' + ri; mesh.frustumCulled = false; mesh.renderOrder = 20;      // after the near blocks: what they cover is not worked out
     mesh.visible = false;
     group.add(mesh);
     // the next picture of the ring is computed a few rows at a time, then swapped in whole

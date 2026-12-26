@@ -132,6 +132,9 @@
     .play-now { min-height: 54px; min-width: 0; padding: 0 36px; font-size: 22px; } .play-now small { font-size: 10.5px; }
     .extras { gap: 5px; } .extras a, .extras button { min-height: 32px; padding: 0 10px; font-size: 12px; } .extras a i, .extras button i { font-size: 15px; }
   }
+  @media (orientation: landscape) and (min-height: 521px) and (max-height: 660px) {      /* a small window: the characters must not cover the name of «ظلام» above them */
+    .who { padding: 5px 8px 6px; width: min(270px, 31vw); } .who h2 { font-size: 12.5px; margin-bottom: 3px; } .strip button { width: 48px; font-size: 9px; } .strip img, .strip svg { width: 40px; height: 44px; } .strip span { max-width: 44px; }
+  }
   @media (orientation: portrait) {
     /* held upright the scene would be a thin strip: its five parts are laid out as five pictures, in the same places */
     .scene { left: 12px; right: 12px; top: calc(max(14px, env(safe-area-inset-top)) + 108px); bottom: 280px; transform: none; width: auto; aspect-ratio: auto; } .scene > img { display: none; }

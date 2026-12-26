@@ -53,7 +53,7 @@ export function createLife(o) {
     onChange: null,
     setMonsters(v, forced) {
       if (share.mode === 'guest' && !forced) { play.notice('صاحب الغرفة هو اللي يتحكم بالوحوش.', false, 2600); return; }
-      monsters = !!v; if (window.__GAME_LIFE.onChange && !forced) window.__GAME_LIFE.onChange(monsters); try { window.localStorage.setItem('bw-monsters', monsters ? '1' : '0'); } catch (e) { /* not kept */ } if (!monsters && share.mode !== 'guest') for (const e of [...ents]) if (e.k.kind === 'monster') retire(e);
+      monsters = !!v; if (window.__GAME_LIFE.onChange && !forced) window.__GAME_LIFE.onChange(monsters); try { window.localStorage.setItem('bw-monsters', monsters ? '1' : '0'); } catch (e) { /* not kept */ } if (!monsters && share.mode !== 'guest') for (const e of [...ents]) if (e.k.kind === 'monster' && !e.k.boss) retire(e);
     },
   };
   // name tag over the creature under the crosshair
@@ -97,6 +97,7 @@ export function createLife(o) {
     return e;
   }
   function trySpawn() {
+    if (quiet) return;
     const night = !!(window.__GAME_SKY && window.__GAME_SKY.night);                 // the night belongs to the monsters: twice as many
     const open = o.kinds.filter((k) => counts[k.key] < Math.ceil(k.max * (k.kind === 'monster' ? (night ? 2 : 1) * (window.__GAME_DIFF ? window.__GAME_DIFF.mobs : 1) : 1)) && (k.kind !== 'monster' || monsters));
     if (!open.length) return;
@@ -168,7 +169,7 @@ export function createLife(o) {
   // ---- a shared game. The host's creatures are the real ones: it moves them, and tells the guests where they are.
   // A guest shows what it is told, and tells the host about its blows.
   const share = { mode: null, send: null, players: null };       // mode: null | 'host' | 'guest'; send(toId | null, msg); players(): [{ id, x, y, z }]
-  let seq = 0;
+  let seq = 0, quiet = false;      // quiet: nothing new comes while the last fight is on (shared/journey.js)
   function felled(e) { e.dead = 0.0001; if (play.sound) play.sound.brk(); }
   /** A kill is counted and paid: kind 'animal' | 'monster' | 'plant' (a sea plant: picked, not hunted); drops [[id, n], ...] (a bare number is that much meat). */
   function credit(kind, drops) {
@@ -219,13 +220,16 @@ export function createLife(o) {
     if (h.remote || !b || b.kind !== 'cross' || h.id === K.FIRE || h.id === K.TORCH) return;
     if (plants++ % 3 === 0) { const first = !st.gotSeeds; st.gotSeeds = true; if (play.give(kitItem(K.SEEDS, 2)) && first) play.notice('لقيت حبوب بين الزرع. أكّلها للحيوانات عشان تحبك وتمشي وراك.', false, 5200); }
   });
+  /** A creature that nothing hurts just now (the shadow king behind his shield). */
+  const shielded = (e) => !!(e.k.shield && e.k.shield(e));
   function strike(e) {
     e.hurt = 0.25;
     if (play.sound) play.sound.dig();
     if (share.mode === 'guest') { if (share.send) share.send(null, { t: 'hit', e: e.nid, pow: power() }); return; }      // the host decides what the blow did
+    if (shielded(e)) return;
     e.hp -= power(); e.flee = e.k.kind === 'animal' ? 5 : 0; e.love = 0; e.tamed = false;
     const dx = e.x - st.pos.x, dz = e.z - st.pos.z, l = Math.hypot(dx, dz) || 1, nx = e.x + dx / l * 0.7, nz = e.z + dz / l * 0.7;
-    if (!e.k.still && (e.k.swim ? wet(nx, e.y, nz) : groundAt(nx, nz, e.y + 1) !== null)) { e.x = nx; e.z = nz; }
+    if (!e.k.still && !e.k.boss && (e.k.swim ? wet(nx, e.y, nz) : groundAt(nx, nz, e.y + 1) !== null)) { e.x = nx; e.z = nz; }
     if (e.hp <= 0) { felled(e); credit(kindOf(e.k), dropsOf(e.k)); }
   }
   /** Something else than the hand struck creature e (an arrow): as a blow of `pow`, whoever moves the creatures decides. */
@@ -233,13 +237,14 @@ export function createLife(o) {
     if (!e || e.dead) return;
     e.hurt = 0.25;
     if (share.mode === 'guest') { if (share.send) share.send(null, { t: 'hit', e: e.nid, pow }); return; }
+    if (shielded(e)) return;
     e.hp -= pow; e.flee = e.k.kind === 'animal' ? 5 : 0; e.love = 0; e.tamed = false; e.ridden = false;
     if (e.hp <= 0) { felled(e); credit(kindOf(e.k), dropsOf(e.k)); }
   }
   /** Host: a guest struck creature nid. */
   function remoteHit(nid, pow, from) {
     const e = ents.find((q) => q.nid === nid);
-    if (!e || e.dead || !(pow > 0)) return;
+    if (!e || e.dead || !(pow > 0) || shielded(e)) return;
     e.hp -= Math.min(10, pow); e.hurt = 0.25; e.flee = e.k.kind === 'animal' ? 5 : 0; e.love = 0; e.tamed = false;
     if (e.hp <= 0) { felled(e); if (share.send) share.send(from, { t: 'kill', kind: kindOf(e.k), drops: dropsOf(e.k) }); }
   }
@@ -287,7 +292,7 @@ export function createLife(o) {
     const guest = share.mode === 'guest';
     if (!guest && (spawnT -= dt) <= 0) {
       spawnT = 2.2; trySpawn();
-      if (window.__GAME_DIFF && window.__GAME_DIFF.mobs === 0) for (const e of [...ents]) if (e.k.kind === 'monster') retire(e);      // a peaceful world has none
+      if (window.__GAME_DIFF && window.__GAME_DIFF.mobs === 0) for (const e of [...ents]) if (e.k.kind === 'monster' && !e.k.boss) retire(e);      // a peaceful world has none
     }
     const hunt = window.__GAME_HUNT || null;
     if (hunt) hunt.tick(dt);
@@ -308,6 +313,7 @@ export function createLife(o) {
         pose(e, dt);
         continue;
       }
+      if (k.brain) { k.brain(e, dt); pose(e, dt); continue; }      // one with a mind of its own (shared/shadowking.js)
       // fire burns creatures too: an animal that dies in it is roasted for whoever lit it
       if (cell(e.x, e.y + 0.2, e.z) === 151) { e.hp -= 9 * dt; e.hurt = 0.2; e.flee = 2; if (e.hp <= 0) { felled(e); credit(kindOf(k), dropsOf(k)); continue; } }
       if (k.still) { pose(e, dt); continue; }
@@ -384,7 +390,15 @@ export function createLife(o) {
   }
   /** A shared game: a blow from a monster the host moves lands on this player; a kill this player made is counted here. */
   function hurtPlayer(d) { const v = o.vitals && o.vitals(); if (v && d > 0) v.hurt(Math.min(40, d) * (1 - armor())); }
-  const api = { update, use, spawnAt, ents, kinds: o.kinds, share, setShare, snapshot, applySnapshot, remoteHit, remoteFeed, hurtEntity, hurtPlayer, caught() { if (window.__GAME_HUNT) window.__GAME_HUNT.caught(); }, credit, waterAt, get armor() { return armor(); }, get xp() { return xp; }, get aimed() { return aimed; } };
+  /** Put a creature exactly there, on ground or not. */
+  function summon(key, x, y, z) {
+    const k = o.kinds.find((q) => q.key === key);
+    if (!k) return null;
+    const e = { nid: ++seq, k, obj: take(k), x, y, z, yaw: 0, hp: k.hp, t: 0, mode: 'idle', until: 1, tx: x, ty: y, tz: z, flee: 0, cool: 0, hurt: 0, dead: 0, moving: false, love: 0, tamed: false, owner: null, air: 0, lift: 0 };
+    ents.push(e); counts[key]++;
+    return e;
+  }
+  const api = { update, use, spawnAt, summon, retire, get quiet() { return quiet; }, set quiet(v) { quiet = !!v; }, ents, kinds: o.kinds, share, setShare, snapshot, applySnapshot, remoteHit, remoteFeed, hurtEntity, hurtPlayer, caught() { if (window.__GAME_HUNT) window.__GAME_HUNT.caught(); }, credit, waterAt, get armor() { return armor(); }, get xp() { return xp; }, get aimed() { return aimed; } };
   window.__GAME_LIFE.life = api;
   return api;
 }

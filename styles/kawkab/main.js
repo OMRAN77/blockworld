@@ -34,7 +34,7 @@ import { buildHud, SLOTS } from './hud.js';
 const GAME = window.__GAME || (new URLSearchParams(location.search).has('play') ? {} : null);
 const COARSE = window.matchMedia('(pointer: coarse)').matches;
 
-const stage = createStage({ fov: 50, near: 0.1, far: 900, exposure: 1 });
+const stage = createStage({ fov: 50, near: 0.1, far: 900, exposure: 1, antialias: false });      // the composer's own picture is the smoothed one; a smoothed canvas under it is work for nothing
 const OX = HOME.x0, OZ = HOME.z0;                           // the corner of the home square: the shots below are framed in its own coordinates
 const { scene, camera, renderer } = stage;
 scene.add(camera);

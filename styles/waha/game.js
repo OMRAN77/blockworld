@@ -11,6 +11,7 @@ import { createLife } from '../../shared/life.js';
 import { extraKinds } from '../../shared/beasts.js';
 import { createWeather } from '../../shared/weather.js';
 import { createStatus } from '../../shared/status.js';
+import { easePost } from '../../shared/ease.js';
 import { ATM } from './atmo.js';
 import { buildOryx, buildWraith, buildScorpion } from './actors.js';
 import { B, BLOCKS, SY, SIZE, OXC, OZC, SHIFT, isMirror } from './world.js';
@@ -107,6 +108,7 @@ export async function startGame(ctx) {
   stage.live = true;
   // Nothing in the scene moves on its own yet, so the shadow map is drawn again only when something
   // changed (a dig, a block put down, the light following the player) instead of every frame.
+  const applyEase = easePost(rig.post);              // on slower devices: glow at half the size, fewer samples (shared/ease.js)
   renderer.shadowMap.autoUpdate = false;
   const redrawShadows = () => { renderer.shadowMap.needsUpdate = true; };
   redrawShadows();
@@ -467,6 +469,7 @@ export async function startGame(ctx) {
     onUnlock() { play.stop(); panel.show('pause'); },
     onFirstLook() { hud.els.look.hidden = true; },
     onFrame(st, dt) {
+      applyEase();
       const p = st.pos, px = p.x + OX, pz = p.z + OZ;
       camera.position.set(eyes.position.x + OX, eyes.position.y, eyes.position.z + OZ);
       camera.quaternion.copy(eyes.quaternion);

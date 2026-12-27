@@ -81,3 +81,10 @@ test('النور البعيد أو الطافي ما ينحسب على أي سط
   assert.match(read('shared/stage.js'), /import '\.\/lean\.js';/);
   assert.match(read('shared/play.js'), /inWork/, 'كرت الشاشة ما تتراكم عليه أكثر من صورتين');
 });
+
+test('«واحة» تخفّ تأثيراتها على الجهاز الضعيف، والعوالم اللي صورتها تجهز في المؤلّف ما تنعّم الشاشة مرتين', () => {
+  assert.match(read('styles/waha/game.js'), /const applyEase = easePost\(rig\.post\);/);
+  assert.match(read('styles/waha/game.js'), /onFrame\(st, dt\) \{\n      applyEase\(\);/);
+  for (const w of ['waha', 'kawkab', 'dhalam']) assert.match(read(`styles/${w}/main.js`), /createStage\(\{[^}]*antialias: false \}\)/, w);
+  assert.match(read('styles/kawkab/sky.js'), /if \(h > 0\.015 && h < 0\.42\) \{/, 'الغيوم تنحسب مكانها بس');
+});

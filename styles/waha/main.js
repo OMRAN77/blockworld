@@ -22,7 +22,7 @@ const COARSE = window.matchMedia('(pointer: coarse)').matches;
 // blocks that only the running game puts in the world; neither is meshed (see game.js)
 const GID = { OBSTACLE: 27, LANTERN: 28, PALM: 29 };
 
-const stage = createStage({ fov: 42, near: 0.3, far: 2600 });
+const stage = createStage({ fov: 42, near: 0.3, far: 2600, antialias: false });      // the composer's own picture is the smoothed one (atmo.js); a smoothed canvas under it is work for nothing
 const { scene, camera, renderer } = stage;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const post = createPipeline(stage, { samples: GAME && COARSE ? 2 : 4 });

@@ -51,7 +51,7 @@ void main() {
 
   // stars (fade towards the horizon haze)
   float sv = smoothstep(0.08, 0.5, h) * uStars;
-  col += vec3(0.85, 0.92, 1.0) * (stars(d, 150.0, 0.9972) * 1.6 + stars(d, 310.0, 0.9965) * 0.7) * sv;
+  if (sv > 0.0) col += vec3(0.85, 0.92, 1.0) * (stars(d, 150.0, 0.9972) * 1.6 + stars(d, 310.0, 0.9965) * 0.7) * sv;
 
   // ---- moon
   float md = acos(clamp(dot(d, uMoonDir), -1.0, 1.0));
@@ -120,10 +120,12 @@ void main() {
   }
 
   // long streak clouds low over the horizon, lit from below
+  if (h > 0.015 && h < 0.42) {                           // nowhere else is there any of them
   float ang = atan(d.z, d.x);
   float cn = fbm(vec2(ang * 5.0, h * 26.0 + 1.7)) * 0.65 + fbm(vec2(ang * 13.0 + 4.0, h * 60.0)) * 0.35;
   float cm = smoothstep(0.50, 0.74, cn) * smoothstep(0.015, 0.07, h) * smoothstep(0.42, 0.14, h);
   col = mix(col, uCloudCol + uGlow * pow(abs(az), 3.0) * 0.5 * uGlowAmt, cm * uCloud);
+  }
 
   gl_FragColor = vec4(col, 1.0);
 }`;

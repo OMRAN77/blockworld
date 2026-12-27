@@ -928,6 +928,7 @@ async function startGame() {
   const stroke = (f) => (f < 0.42 ? 0.36 * ease(f / 0.42) : f < 0.58 ? 0.36 - 0.56 * ((f - 0.42) / 0.16) ** 2 : -0.2 * (1 - ease((f - 0.58) / 0.42)));
   let tool = 'pick', swing = 0, swingK = 0, kick = 0, bobK = 0, aimed = LITE ? null : { x: camera.position.x, z: camera.position.z }, hintTimer = 0;
   let throwD = 1.7, throwY = -0.55, throwK = 1, throwSnap = false, grounded = false, jumpWas = false, pushV = 0, under = false;
+  const hipI = hipLight.intensity, _from = new THREE.Vector3();
   const THROW_H = 1.07, throwI = throwLight.intensity;         // the lantern's throw hangs this far above the ground, as in the play shot
   const KIT_LIGHT = 0.5;                                       // strength of the kit's two real lights here (see onFrame)
   const SWIM = 3.4, SURGE = 6.4;                               // the controller's own steady swimming speed; the burst of one stroke
@@ -1059,21 +1060,24 @@ async function startGame() {
       // the lantern on the hip and its throw on the ground ahead go where you go. The throw keeps its distance
       // from whatever it lights (the ground under it, a wall ahead) and dims when a wall is closer still, so it
       // never burns a surface out
-      hipLight.position.set(c.x - cos * 0.3 + sin * 0.1, c.y - 0.45, c.z + sin * 0.3 + cos * 0.1);
+      // From behind (V) the camera is not where the player is: the lantern stays with the player, or it burns the figure's back white
+      const from = st.third ? _from.set(p.x, p.y + play.tuning.eye - st.crouch * 0.5, p.z) : c;
+      hipLight.intensity = st.third ? 0 : hipI;                  // it is there for the arm in the picture
+      hipLight.position.set(from.x - cos * 0.3 + sin * 0.1, from.y - 0.45, from.z + sin * 0.3 + cos * 0.1);
       {
-        const ey = Math.floor(c.y - 0.2);
+        const ey = Math.floor(from.y - 0.2);
         let wall = Infinity;
-        for (let dd = 0.1; dd < 2.8; dd += 0.1) if (solidCell(Math.floor(c.x - sin * dd), ey, Math.floor(c.z - cos * dd))) { wall = dd; break; }
+        for (let dd = 0.1; dd < 2.8; dd += 0.1) if (solidCell(Math.floor(from.x - sin * dd), ey, Math.floor(from.z - cos * dd))) { wall = dd; break; }
         const wd = Math.min(1.7, Math.max(0, wall - THROW_H)), k = throwSnap ? 1 : Math.min(1, dt * 10);
         throwSnap = false;
         throwD += (wd - throwD) * k;
-        let side = (0.7 * throwD) / 1.7, lx = c.x - cos * side - sin * throwD, lz = c.z + sin * side - cos * throwD;
+        let side = (0.7 * throwD) / 1.7, lx = from.x - cos * side - sin * throwD, lz = from.z + sin * side - cos * throwD;
         if (solidCell(Math.floor(lx), ey, Math.floor(lz))) { lx += cos * side; lz -= sin * side; }           // no room to the left: keep it on the view line
-        let wy = c.y - 0.55;
+        let wy = from.y - 0.55;
         for (let y = ey - 1; y >= ey - 3; y--) if (solidCell(Math.floor(lx), y, Math.floor(lz))) { wy = Math.max(wy, y + 1 + THROW_H); break; }
-        throwY += (wy - c.y - throwY) * k;
+        throwY += (wy - from.y - throwY) * k;
         throwK += (Math.min(1, (wall - wd) / THROW_H) ** 2 - throwK) * k;
-        throwLight.position.set(lx, c.y + throwY, lz);
+        throwLight.position.set(lx, from.y + throwY, lz);
         throwLight.intensity = throwI * throwK;
       }
       // water: the shared controller only rises slowly while jump is held, which lifts a tap by less than half a
@@ -1209,6 +1213,10 @@ async function startGame() {
     },
   });
   // the four mysteries of the highlands: shadow-and-light bridges, fog towers, lantern creatures, clock rooms
+  // the player's own figure (V): the low sun is strong here and made for this world's dark ground, so the figure stands in the shade
+  // of the trees like the ground does and its cloth is as dark as the rest, or it burns white
+  const cloth = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.36;'); };
+  bag.adv.me.group.traverse((o) => { if (!o.isMesh) return; o.receiveShadow = true; o.material.onBeforeCompile = cloth; o.material.customProgramCacheKey = () => 'bw-cloth'; });
   mysteries = createMysteries({ play, world, terrain, kit, scene, camera: stage.camera, endless, B, sprites: SPR, tiles: T, weather, adv: bag.adv, light: glowLight, hudTouch: hud.touch });
   window.__game = { play, panel, terrain, world, B, slots, bag, kit, camera: stage.camera, vitals, life, weather, status, endless, mysteries, far };
 }

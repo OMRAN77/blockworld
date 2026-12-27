@@ -455,7 +455,7 @@ test('v-blockworld-esc: قائمة Esc بخياراتها الثمانية، و�
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'api/feedback.js'), 'utf8'), /'fbChipBug'/, 'الشريحة معروفة عند الخادم');
   // الإعدادات: صوت، سرعة النظر، الصورة، الصعوبة، الوحوش، أزرار التحكّم
   for (const a of ["btn('sound'", "btn('look'", "btn('video'", "btn('diff'", "btn('mon'", "btn('keys'"]) assert.ok(play.includes(a), a);
-  assert.match(play, /const KEYS0 = \{ fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', crouch: 'KeyC', use: 'KeyF', reload: 'KeyR', throw: 'KeyG', melee: 'KeyV', bag: 'Tab', menu: 'KeyQ', view: 'KeyH', mute: 'KeyM' \};/);      // the owner's list (v-blockworld-guns)
+  assert.match(play, /const KEYS0 = \{ fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', crouch: 'KeyC', use: 'KeyF', reload: 'KeyR', throw: 'KeyG', melee: 'KeyH', bag: 'Tab', menu: 'KeyQ', view: 'KeyV', mute: 'KeyM' \};/);      // the owner's list (v-blockworld-guns)
   assert.match(play, /for \(const a of Object\.keys\(KM\)\) if \(KM\[a\] === code && a !== action\) KM\[a\] = KM\[action\];/, 'مفتاح مستعمل يتبادل مع صاحبه');
   assert.ok(!/keys\.has\('Key[WASD]'\)|e\.code === 'Key[EQVMF]'/.test(play), 'لا مفتاح ثابت بقي في مسار اللعب');
   assert.match(play, /const DIFFS = \{ peaceful: \{ dmg: 0, hunger: 0\.4, mobs: 0 \}, easy: \{ dmg: 0\.5, hunger: 0\.6, mobs: 1 \}, normal: \{ dmg: 1, hunger: 1, mobs: 1 \}, hard: \{ dmg: 1\.6, hunger: 1\.4, mobs: 1\.5 \} \};/);

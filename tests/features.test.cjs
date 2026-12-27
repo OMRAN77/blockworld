@@ -395,7 +395,7 @@ test('الأسلحة البلّورية (قائمة المالك): الأزرا�
   assert.equal(R.takeFrom([slots, pack], 306, 18), 18); assert.equal(slots[0], null, 'الكومة اللي خلصت تفضى'); assert.equal(pack[0].n, 32);
   // the keys: the owner's list exactly
   const play = read('shared/play.js');
-  assert.match(play, /const KEYS0 = \{ fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', crouch: 'KeyC', use: 'KeyF', reload: 'KeyR', throw: 'KeyG', melee: 'KeyV', bag: 'Tab', menu: 'KeyQ', view: 'KeyH', mute: 'KeyM' \};/);
+  assert.match(play, /const KEYS0 = \{ fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', crouch: 'KeyC', use: 'KeyF', reload: 'KeyR', throw: 'KeyG', melee: 'KeyH', bag: 'Tab', menu: 'KeyQ', view: 'KeyV', mute: 'KeyM' \};/);
   assert.match(play, /const ALT_KEYS = \{ KeyE: 'throw', ControlLeft: 'crouch', ControlRight: 'crouch' \};/, 'E للقنبلة وCtrl للانحناء بعد');
   assert.match(play, /if \(e\.button === 3 \|\| e\.button === 4\) for \(const f of actions\) f\('melee'\);/, 'زر الفأرة الجانبي = ضربة قريبة');
   assert.match(play, /k\.v === KEYS_V/, 'الأزرار القديمة المحفوظة (E الحقيبة، V الكاميرا) تفسح لقائمة المالك مرة وحدة');
@@ -671,4 +671,25 @@ test('«مدينتك الحقيقيّة»: أجزاء المبنى وألوان�
 
 test('أول شاشة في نافذة صغيرة: لوحة الشخصيات ما تغطّي اسم «ظلام»', () => {
   assert.match(read('index.html'), /@media \(orientation: landscape\) and \(min-height: 521px\) and \(max-height: 660px\) \{[^\n]*\n\s+\.who \{/);
+});
+
+test('V يظهر الشخصية وH ضربة، والأزرار المحفوظة تتبدّل مرة وحدة بدون ما يضيع اختيار اللاعب', () => {
+  const play = read('shared/play.js'), from = play.indexOf('const KEYS0 = '), to = play.indexOf('const keepKeys = ');
+  assert.ok(from > 0 && to > from);
+  const keys = (kept) => new Function('window', play.slice(from, to) + '; return KM;')({ localStorage: { getItem: () => (kept ? JSON.stringify(kept) : null) } });
+  const had = { ...keys(null), melee: 'KeyV', view: 'KeyH', v: 2 };
+  const vh = (k) => [k.view, k.melee];
+  assert.deepEqual(vh(keys(null)), ['KeyV', 'KeyH']);
+  assert.deepEqual(vh(keys(had)), ['KeyV', 'KeyH'], 'اللي محفوظ عنده الترتيب القديم');
+  assert.equal(keys({ ...had, fwd: 'KeyI' }).fwd, 'KeyI', 'باقي أزراره تبقى');
+  assert.deepEqual(vh(keys({ ...had, melee: 'KeyX' })), ['KeyV', 'KeyX']);
+  assert.deepEqual(vh(keys({ ...had, view: 'KeyB' })), ['KeyB', 'KeyV'], 'اللي اختار زر بنفسه ما يتغيّر');
+  assert.deepEqual(vh(keys({ ...had, v: 3 })), ['KeyH', 'KeyV'], 'بعد التبديل اختياره يبقى');
+  for (const k of [had, { ...had, melee: 'KeyX' }, { ...had, throw: 'KeyV', melee: 'KeyG' }]) { const q = Object.values(keys(k)); assert.equal(new Set(q).size, q.length, 'ما فيه زر لفعلين'); }
+  // في «الظلام»: الفانوس مع اللاعب مب مع الكاميرا، والشخصية تاخذ الظل وقماشها غامق، وإلا تطلع بيضا
+  const dark = read('styles/dhalam/main.js');
+  assert.match(dark, /const from = st\.third \? _from\.set\(p\.x, /); assert.match(dark, /adv\.me\.group\.traverse\([^\n]*o\.receiveShadow = true; o\.material\.onBeforeCompile = cloth;/);
+  const page = read('index.html');
+  assert.ok(page.includes('<span>الكاميرا</span><b dir="auto">V</b>') && page.includes('<span>ضربة قريبة</span><b dir="auto">H</b>'), 'مساعدة الصالة');
+  assert.ok(read('shared/outfits.js').includes('اضغط V تشوف شكلك') && read('shared/blaster.js').includes('H ضربة قريبة'), 'التلميحات');
 });

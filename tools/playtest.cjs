@@ -645,15 +645,17 @@ function serve(root, prefix) {
       const look = await page.evaluate(() => { const g = window.__game, p = g.play, s = p.state; p.setFlying(false); s.pos.set(g.vitals.spawn.x, g.vitals.spawn.y, g.vitals.spawn.z); s.vel.set(0, 0, 0); s.yaw = g.vitals.spawn.yaw; s.pitch = 0; g.vitals.values.hp = 100; p.tick(3); return { current: g.bag.adv.wardrobe.current, owned: [...g.bag.adv.wardrobe.owned] }; });
       check('a secret is found by doing it, and gives a rare outfit that is put on', sec.secrets.includes('sky') && look.owned.includes('pilot') && look.current !== 'explorer', { sec, look });      // (finding the treasure is a secret too, with an outfit of its own)
       // the view from behind shows the figure and hides the hand
-      const third = await page.evaluate(() => {
+      if (!touch) await page.keyboard.press('KeyV');
+      const third = await page.evaluate((byHand) => {
         const g = window.__game, p = g.play, s = p.state, cam = g.camera;
-        s.third = true; p.tick(2);
+        if (byHand) s.third = true; p.tick(2);
         let handShown = 0; cam.traverse((o) => { if (o !== cam && o.isMesh && o.layers.test(cam.layers) && o.visible) handShown++; });
         const out = { figure: g.bag.adv.me.group.visible, handShown };
         return out;
-      });
+      }, touch);
       await shot('16-behind');
-      const first = await page.evaluate(() => { const g = window.__game, p = g.play, s = p.state; s.third = false; p.tick(2); return { figure: g.bag.adv.me.group.visible }; });
+      if (!touch) await page.keyboard.press('KeyV');
+      const first = await page.evaluate((byHand) => { const g = window.__game, p = g.play, s = p.state; if (byHand) s.third = false; p.tick(2); return { figure: g.bag.adv.me.group.visible }; }, touch);
       check('V shows the player from behind in the outfit, without the first-person hand', third.figure === true && third.handShown === 0 && first.figure === false, { third, first });
       // the trader: stand in front, press the place button, make a deal
       const deal = await page.evaluate(() => {

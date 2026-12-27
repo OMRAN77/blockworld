@@ -26,7 +26,7 @@ export const GUNS = {
   railgun: { id: 320, name: 'مدفع الكوكب', kind: 'يخترق الكل', mag: 3, dmg: 20, rate: 1.4, auto: false, spread: 0, range: 160, color: 0x7fd8ff, pierce: true, zoom: 0.7, reload: 2.6 },
 };
 export const RELOAD_S = 1.3;                                            // R: seconds to put fresh cells in
-export const MELEE = { dmg: 6, reach: 2.8, cool: 0.55, cone: 0.7 };     // V: a blow at arm's length, in front (cos of the half angle)
+export const MELEE = { dmg: 6, reach: 2.8, cool: 0.55, cone: 0.7 };     // H: a blow at arm's length, in front (cos of the half angle)
 export const NADE = { fuse: 1.7, radius: 4.2, dmg: 14, speed: 15, gravity: 20 };   // G / E: thrown, it bursts after the fuse
 export const AIM = { zoom: 0.42, look: 0.45, steady: 0.75 };            // right button: the view closes in, turning slows, shots stray less
 export const GIFT = { cells: 48, grenades: 3 };

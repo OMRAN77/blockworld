@@ -33,14 +33,19 @@ const LOOK = { slow: 0.65, normal: 1, fast: 1.5 };
 const FEEDBACK_API = '/api/feedback';      // this game's own list of notes and bug reports (see api/feedback.js)
 // The keyboard: every action has a key the player may change (the pause menu does it). Arrows always walk too.
 // The owner's list (30 November): Shift runs, C (or Ctrl) crouches and slides, F rides, gets down and works doors and chests,
-// R reloads, G (or E) throws a grenade, V (or a side button of the mouse) is a close blow; the bag moved to Tab, the view to H.
+// R reloads, G (or E) throws a grenade, a side button of the mouse (or H) is a close blow; the bag moved to Tab.
+// Since 27 December V shows the player's figure, which is what the owner asked of it, and the close blow took H.
 export const KEY_ACTIONS = [['fwd', 'قدّام'], ['back', 'ورا'], ['left', 'يسار'], ['right', 'يمين'], ['jump', 'قفز وسباحة'], ['run', 'ركض سريع'], ['crouch', 'انحناء وانزلاق'], ['use', 'ركوب ونزول وتفاعل'], ['reload', 'تعبئة الذخيرة'], ['throw', 'رمي قنبلة'], ['melee', 'ضربة قريبة'], ['bag', 'الحقيبة'], ['menu', 'الوقت والجو'], ['view', 'المنظور من ورا'], ['mute', 'كتم الصوت']];
-const KEYS0 = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', crouch: 'KeyC', use: 'KeyF', reload: 'KeyR', throw: 'KeyG', melee: 'KeyV', bag: 'Tab', menu: 'KeyQ', view: 'KeyH', mute: 'KeyM' };
+const KEYS0 = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', run: 'ShiftLeft', crouch: 'KeyC', use: 'KeyF', reload: 'KeyR', throw: 'KeyG', melee: 'KeyH', bag: 'Tab', menu: 'KeyQ', view: 'KeyV', mute: 'KeyM' };
 // second keys from the owner's list, as long as no action has been given them: E throws too, Ctrl crouches too
 const ALT_KEYS = { KeyE: 'throw', ControlLeft: 'crouch', ControlRight: 'crouch' };
-const KEYS_V = 2;                  // the keys kept before the owner's list (E bag, V view, F build, Ctrl run) give way to it once
+const KEYS_V = 3;                  // the keys kept before the owner's list (E bag, V view, F build, Ctrl run) give way to it once
 const KM = { ...KEYS0 };
-try { const k = JSON.parse(window.localStorage.getItem('bw-keys') || 'null'); if (k && typeof k === 'object' && k.v === KEYS_V) for (const a of Object.keys(KEYS0)) if (typeof k[a] === 'string' && /^[A-Za-z0-9]{1,20}$/.test(k[a])) KM[a] = k[a]; } catch (e) { /* storage may be closed or hold something else */ }
+try { const k = JSON.parse(window.localStorage.getItem('bw-keys') || 'null'); if (k && typeof k === 'object' && (k.v === KEYS_V || k.v === 2)) {
+  // keys kept while V was the blow and H the view: the two change places once, unless the player had chosen others
+  if (k.v === 2 && k.view === 'KeyH' && (k.melee === 'KeyV' || !Object.values(k).includes('KeyV'))) { k.view = 'KeyV'; if (k.melee === 'KeyV') k.melee = 'KeyH'; }
+  for (const a of Object.keys(KEYS0)) if (typeof k[a] === 'string' && /^[A-Za-z0-9]{1,20}$/.test(k[a])) KM[a] = k[a];
+} } catch (e) { /* storage may be closed or hold something else */ }
 const keepKeys = () => { try { window.localStorage.setItem('bw-keys', JSON.stringify({ ...KM, v: KEYS_V })); } catch (e) { /* not kept */ } };
 /** A short name for a key code, for the menus. */
 export const keyName = (code) => String(code).replace(/^Key/, '').replace(/^Digit/, '').replace('ControlLeft', 'Ctrl').replace('ControlRight', 'Ctrl يمين').replace('ShiftLeft', 'Shift').replace('ShiftRight', 'Shift يمين').replace('AltLeft', 'Alt').replace('Space', 'Space');
@@ -105,7 +110,7 @@ export function createPlay(o) {
     gear: { head: null, chest: null, legs: null, feet: null, off: null },   // what is worn, and the other hand
     kills: { animal: 0, monster: 0 }, eaten: 0, crafted: 0, opened: 0, flown: 0, swum: 0, swumDist: 0, walked: 0, slept: 0, played: 0, deaths: 0, jumps: 0,   // counted for the achievements and quests
     made: {}, put: {}, pouch: new Array(27).fill(null), mark: null, photos: 0, pet: false, petBag: new Array(27).fill(null),                                                // how many of each thing were crafted / put down (by id)
-    third: false,                                                    // the view from behind the player (H)
+    third: false,                                                    // the view from behind the player (V)
     crouch: 0, slide: 0,                                             // C: 0..1 how low the player is; seconds of a slide left
     armed: false,                                                    // a gun in the hand (shared/blaster.js): the left button fires, it does not dig
   };

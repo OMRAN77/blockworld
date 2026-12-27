@@ -1,6 +1,6 @@
 // The crystal guns (the owner's list, 30 November): with مسدس الضوء or الرشّاش البلّوري in the hand the left button fires
 // beams of light (held down, the rifle keeps firing), the right button closes the view in to aim, R puts fresh energy cells
-// in, G (or E) throws a crystal grenade, V (or a side button of the mouse) is a close blow; the wheel and 1 … 9 change
+// in, G (or E) throws a crystal grenade, H (or a side button of the mouse) is a close blow; the wheel and 1 … 9 change
 // what is in the hand. They strike creatures only: never another player, never a befriended or ridden one. In a shared
 // game the blow goes to whoever moves the creatures (life.hurtEntity). On a touch screen the dig button fires and the
 // build button aims; while a gun is in the hand three buttons appear: تعبئة، قنبلة، ضربة.
@@ -209,7 +209,7 @@ export function createBlaster({ play, kit, world: worldKey }) {
       let had = false; try { had = !!window.localStorage.getItem(giftKey); window.localStorage.setItem(giftKey, '1'); } catch (e) { had = true; /* storage closed: no gift, every load would give it again */ }
       if (!had && !lists().some((l) => l.some((q) => q && q.gun))) {
         play.give(kitItem(K.PISTOL, 1)); play.give(kitItem(K.CELLS, GIFT.cells)); play.give(kitItem(K.GRENADE, GIFT.grenades));
-        play.notice(touch() ? 'هدية: «مسدس الضوء». زر الحفر يطلق، زر البناء يقرّب، وتحت: تعبئة وقنبلة وضربة.' : 'هدية: «مسدس الضوء». الزر الأيسر يطلق، الأيمن يقرّب، R يعبّي، G قنبلة، V ضربة قريبة.', false, 6500);
+        play.notice(touch() ? 'هدية: «مسدس الضوء». زر الحفر يطلق، زر البناء يقرّب، وتحت: تعبئة وقنبلة وضربة.' : 'هدية: «مسدس الضوء». الزر الأيسر يطلق، الأيمن يقرّب، R يعبّي، G قنبلة، H ضربة قريبة.', false, 6500);
       }
     }
     if (gifted && !loaded && st.running && !st.modal) {

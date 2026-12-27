@@ -511,7 +511,7 @@ window.__BW_LANG.add('en', {
   'ما عندك خلايا طاقة. اصنعها عند الطاولة من زجاج وحجر.': 'You have no energy cells. Make them at the table from glass and stone.',
   'ما عندك قنابل بلّورية. اصنعها عند الطاولة من زجاج وحجر وفحم.': 'You have no crystal grenades. Make them at the table from glass, stone and coal.',
   'هدية: «مسدس الضوء». زر الحفر يطلق، زر البناء يقرّب، وتحت: تعبئة وقنبلة وضربة.': 'A gift: the "Light Pistol". The dig button shoots, the build button aims closer, and below: reload, grenade and melee.',
-  'هدية: «مسدس الضوء». الزر الأيسر يطلق، الأيمن يقرّب، R يعبّي، G قنبلة، V ضربة قريبة.': 'A gift: the "Light Pistol". Left button shoots, right aims closer, R reloads, G grenade, V melee.',
+  'هدية: «مسدس الضوء». الزر الأيسر يطلق، الأيمن يقرّب، R يعبّي، G قنبلة، H ضربة قريبة.': 'A gift: the "Light Pistol". Left button shoots, right aims closer, R reloads, G grenade, H melee.',
   'سلاحك من الترسانة: «{}».': 'Your weapon from the armory: "{}".',
   'جاري التعبئة…': 'Reloading…',
   'فاضي: R للتعبئة': 'Empty: R to reload',
@@ -1157,7 +1157,7 @@ window.__BW_LANG.add('en', {
   'جوائز المهام والأسرار': 'Quest and secret prizes',
   'تصميمي': 'My design',
   'صمّمه بنفسك': 'Design it yourself',
-  '{}. اضغط H تشوف شكلك.': '{}. Press H to see your look.',
+  '{}. اضغط V تشوف شكلك.': '{}. Press V to see your look.',
   'لبس نادر جديد:': 'New rare outfit:',
   'لبس جديد:': 'New outfit:',
   // shared/party.js

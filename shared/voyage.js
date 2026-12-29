@@ -1,7 +1,7 @@
 // «سفينة الجزر»: a ship docked on a wooden pier near where every world starts. Pressed with the place button it opens the
 // map of the five islands (the owner's picture of them: the planet, the oasis, the wilds, the dark, the dinosaurs, with
-// the sea between), the player picks an island and sails there: this world is kept, the sailing is shown, and the
-// other world opens. The worlds are separate pages, so the sea between them is this map and the short crossing.
+// the sea between), the player picks an island and sails there: this world is kept, the crossing is shown
+// (shared/crossing.js: the player on the deck, 10 to 15 seconds of sea), and the other world opens.
 // Only when the game was opened from the first page (that page is what opens another world).
 //
 //   createVoyage({ play, kit, spawn, groundAt, avoid })
@@ -44,13 +44,6 @@ const CSS = `
 #bwVoyage .go { color: #10220f; background: #9ee6a8; border: 0; } #bwVoyage .go:disabled { opacity: .45; cursor: default; }
 #bwVoyage .back { color: #f3f6fb; background: none; border: 1px solid rgba(255, 255, 255, .45); }
 #bwVoyage .msg { min-height: 1em; margin-top: 6px; font-size: 12.5px; color: #ffcf8a; }
-#bwVoyage .sail { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: linear-gradient(#0d2c4f, #134d86); }
-#bwVoyage.sailing .sail { display: flex; }
-#bwVoyage .sail .ship { font-size: 54px; animation: bwSail 1.8s linear forwards; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
-#bwVoyage .sail .waves { width: 70%; height: 14px; border-radius: 7px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .55) 0 18px, transparent 18px 36px); animation: bwWave .6s linear infinite; }
-#bwVoyage .sail p { margin: 0; font-size: 18px; font-weight: 800; }
-@keyframes bwSail { from { transform: translateX(120px) rotate(-4deg); } 50% { transform: translateX(0) rotate(4deg); } to { transform: translateX(-120px) rotate(-3deg); } }
-@keyframes bwWave { from { background-position: 0 0; } to { background-position: -36px 0; } }
 @media (max-height: 520px) { #bwVoyage .vy { padding: 8px 12px; } #bwVoyage h2 { font-size: 18px; } #bwVoyage .sub { margin-bottom: 6px; font-size: 12px; }
   #bwVoyage .sea { height: calc(100vh - 128px); } #bwVoyage .isl { width: 17%; } #bwVoyage .isl small { display: none; } #bwVoyage .isl b { font-size: 12px; margin-top: 4px; }
   #bwVoyage .row { margin-top: 6px; } #bwVoyage .row button { min-height: 36px; min-width: 150px; font-size: 14px; } }
@@ -121,7 +114,7 @@ export function createVoyage({ play, kit, spawn, groundAt, avoid }) {
   el.id = 'bwVoyage'; el.hidden = true;
   el.innerHTML = '<div class="vy"><h2>خريطة الجزر الخمس</h2><div class="sub">اختر الجزيرة اللي تبي تبحر لها، وسفينة الجزر توديك.</div><div class="sea"><svg class="lanes" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>'
     + ISLANDS.map((q) => `<button type="button" class="isl${q.key === here.key ? ' here' : ''}" data-k="${q.key}" style="left:${q.x}%;top:${q.y}%"${q.key === here.key ? ' disabled' : ''}><span class="pic"><img alt="" data-pic="${q.key}"></span><b>${q.name}</b><small>${q.about}</small></button>`).join('')
-    + '<div class="sail"><div class="ship">⛵</div><div class="waves"></div><p></p></div></div>'
+    + '</div>'
     + '<div class="row"><button type="button" class="go" disabled>اختر جزيرة</button><button type="button" class="back">رجوع</button></div><div class="msg"></div></div>';
   document.body.appendChild(el);
   // the sea lanes: dashed lines from this island to each of the others
@@ -136,7 +129,7 @@ export function createVoyage({ play, kit, spawn, groundAt, avoid }) {
     pick = null; msg.textContent = ''; goBtn.disabled = true; goBtn.textContent = 'اختر جزيرة';
     const got = loadJourney().got;
     for (const b of el.querySelectorAll('.isl')) { b.classList.remove('pick'); b.classList.toggle('got', !!got[b.dataset.k]); }
-    el.classList.remove('sailing'); el.hidden = false;
+    el.hidden = false;
   }
   function close() { el.hidden = true; if (window.__GAME_PAUSE) window.__GAME_PAUSE(); }
   function sail() {
@@ -145,13 +138,12 @@ export function createVoyage({ play, kit, spawn, groundAt, avoid }) {
     if (net && net.role) { msg.textContent = 'أنت في غرفة مع ربعك: اطلع من الغرفة أول («العب مع ربعك»)، بعدين أبحر.'; return; }
     const sw = window.__GAME_SWITCH;
     if (!sw || !sw.goTo) { msg.textContent = 'السفينة تبحر لما تفتح اللعبة من صفحتها الأولى.'; return; }
-    const q = ISLANDS.find((i) => i.key === pick);
-    el.querySelector('.sail p').textContent = 'نبحر إلى ' + q.name + '…';
-    el.classList.add('sailing');
-    setTimeout(() => { const r = sw.goTo(pick); if (r !== true && typeof r === 'string') { el.classList.remove('sailing'); msg.textContent = r; } }, 1900);
+    const r = sw.sail ? sw.sail(pick) : sw.goTo(pick);      // keeps this world, crosses the sea, opens the other one
+    if (r !== true) { if (typeof r === 'string') msg.textContent = r; return; }
+    el.hidden = true;
   }
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b || el.classList.contains('sailing')) return;
+    const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('isl') && !b.disabled) {
       pick = b.dataset.k;
       for (const x of el.querySelectorAll('.isl')) x.classList.toggle('pick', x === b);

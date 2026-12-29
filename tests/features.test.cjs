@@ -168,7 +168,7 @@ test('تبديل العالم: زرّان في الزاوية، ونافذة ت�
   assert.deepEqual(WORLDS.map((w) => w.key).sort(), [...ready].sort(), 'نفس عوالم الصفحة الأولى');
   for (const w of WORLDS) assert.ok(fs.existsSync(path.join(ROOT, 'previews', w.key + '.webp')), 'صورة ' + w.key);
   const sw = read('shared/switcher.js');
-  for (const t of ['تبديل العالم', 'الإعدادات', 'الانتقال إلى عالم آخر', 'أنت الآن في:', 'انتقل الآن', 'استكمال اللعب', 'العودة للقائمة الرئيسية']) assert.ok(sw.includes(t), t);
+  for (const t of ['تبديل العالم', 'الإعدادات', 'الانتقال إلى عالم آخر', 'أنت الآن في:', 'أبحر الآن', 'استكمال اللعب', 'العودة للقائمة الرئيسية']) assert.ok(sw.includes(t), t);
   assert.match(sw, /WORLDS\.filter\(\(w\) => w\.key !== G\.key\)/, 'العالم الحالي ما يطلع بين البطاقات');
   assert.match(sw, /play\.stop\(\)/, 'النافذة توقف اللعب');
   assert.match(sw, /const ok = save\(\);[\s\S]*?location\.reload\(\)/, 'يحفظ قبل ما ينتقل');
@@ -261,12 +261,38 @@ test('سفينة الجزر: سفينة على رصيف عند بداية كل �
   const keys = [...v.slice(v.indexOf('export const ISLANDS'), v.indexOf('];', v.indexOf('export const ISLANDS'))).matchAll(/key: '([a-z]+)'/g)].map((m) => m[1]);
   const ready = JSON.parse(/const READY = (\[[^\]]*\])/.exec(read('index.html'))[1]);
   assert.deepEqual(keys.sort(), [...ready].sort(), 'الجزر الخمس نفس العوالم');
-  for (const t of ['خريطة الجزر الخمس', 'سفينة الجزر', 'أبحر إلى ', 'نبحر إلى ', 'أنت هني']) assert.ok(v.includes(t), t);
-  assert.match(v, /const r = sw\.goTo\(pick\)/, 'تبحر بنفس طريق «تبديل العالم» (يحفظ عالمك قبل)');
+  for (const t of ['خريطة الجزر الخمس', 'سفينة الجزر', 'أبحر إلى ', 'أنت هني']) assert.ok(v.includes(t), t);
+  assert.match(v, /const r = sw\.sail \? sw\.sail\(pick\) : sw\.goTo\(pick\);/, 'تبحر بنفس طريق «تبديل العالم» (يحفظ عالمك قبل، ثم عبور البحر)');
   assert.match(v, /if \(net && net\.role\)/, 'في غرفة مع الربع: يطلع منها أول');
   assert.match(v, /if \(bad <= 8 && score < best\)/, 'تلقى مكان حتى في قاعدة مزحومة');
   assert.match(read('shared/adventure.js'), /import\('\.\/voyage\.js'\)\.then\(\(m\) => m\.createVoyage\(\{ play, kit, spawn, groundAt, avoid: tPos \}\)\)/, 'في كل العوالم، جنب التاجر');
-  assert.match(read('shared/switcher.js'), /const api = \{ open, close, goTo,/);
+  assert.match(read('shared/switcher.js'), /const api = \{ open, close, goTo, sail,/);
+});
+
+test('v-blockworld-crossing: الانتقال بين الجزر من البحر — تركب السفينة 10 إلى 15 ثانية وبعدها ينفتح العالم الثاني', () => {
+  const c = read('shared/crossing.js'), sw = read('shared/switcher.js'), v = read('shared/voyage.js');
+  const SECONDS = +/export const SECONDS = (\d+);/.exec(c)[1];
+  assert.ok(SECONDS >= 10 && SECONDS <= 15, 'المدة اللي طلبها المالك: ' + SECONDS);
+  // المسار: يبدأ من صفر، يوصل واحد في آخر ثانية، وما يرجع ورا
+  const along = new Function('SECONDS', 'return ' + /export const along = ([^\n]+);\n/.exec(c)[1])(SECONDS);
+  assert.equal(along(0), 0); assert.equal(along(SECONDS), 1); assert.equal(along(SECONDS + 5), 1);
+  for (let t = 0.5; t <= SECONDS; t += 0.5) assert.ok(along(t) > along(t - 0.5), 'يتقدم عند ' + t);
+  assert.match(c, /import \{ makeAvatar \} from '\.\/avatar\.js';/, 'شخصية اللاعب على ظهر السفينة');
+  assert.match(c, /import \{ buildShip, ISLANDS \} from '\.\/voyage\.js';/, 'نفس سفينة الجزر');
+  for (const k of ['kawkab', 'waha', 'barari', 'dhalam', 'dino']) assert.match(c, new RegExp('\\n  ' + k + ': \\{ shore: '), 'شكل جزيرة ' + k);
+  for (const t of ['نبحر إلى ', 'الوصول بعد ']) assert.ok(c.includes(t), t);
+  assert.match(c, /const late = setTimeout\(finish, SECONDS \* 1000 \+ 1500\);/, 'توصل حتى لو الصفحة مخفية وما في إطارات');
+  assert.match(c, /\} catch \(e\) \{ el\.classList\.add\('no3d'\); draw = null; \}/, 'بلا 3D: الرحلة تبقى بنفس المدة');
+  assert.match(c, /window\.addEventListener\('keydown', keys, true\);/, 'Esc ما يفتح قائمة التوقف تحت الرحلة');
+  assert.match(c, /antialias: false/, 'خفيفة على الجهاز الضعيف');
+  // «تبديل العالم» وسفينة الجزر: الاثنين يحفظون العالم أول ثم يبحرون
+  assert.match(sw, /if \(b\.dataset\.go\) sail\(b\.dataset\.go\);/, 'زر «أبحر الآن» يبحر');
+  const sail = sw.slice(sw.indexOf('function sail(key)'), sw.indexOf('corner.addEventListener'));
+  assert.ok(sail.indexOf('const kept = keep(key);') > 0 && sail.indexOf('const kept = keep(key);') < sail.indexOf("import('./crossing.js')"), 'الحفظ قبل الإبحار');
+  assert.match(sail, /if \(kept !== true\) return kept;/, 'ما انحفظ العالم: ما في إبحار');
+  assert.match(sail, /onArrive: arrive \}\)\)\.catch\(arrive\);/, 'لو المشهد ما انفتح، العالم الثاني ينفتح');
+  assert.match(v, /const r = sw\.sail \? sw\.sail\(pick\) : sw\.goTo\(pick\);/, 'سفينة الجزر تبحر بنفس الطريق');
+  assert.ok(fs.existsSync(path.join(ROOT, 'tools/steps/sail.cjs')), 'خطوة الفحص في المتصفح');
 });
 
 test('شاشة النوم: قمر و«جاري النوم… حتى الصباح» وعدّاد ثواني و«استيقظ الآن»', () => {

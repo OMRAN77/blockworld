@@ -1376,7 +1376,6 @@ window.__BW_LANG.add('en', {
   'أنت الآن في:': 'You are now in:',
   'استكمال اللعب': 'Continue playing',
   'العودة للقائمة الرئيسية': 'Back to the main menu',
-  'انتقل الآن': 'Go now',
   'أحفظ عالمك وأفتح {}…': 'Saving your world and opening {}…',
   'ما قدرت أحفظ عالمك. جرّب مرة ثانية.': 'Could not save your world. Try again.',
   // shared/vitals.js
@@ -1406,6 +1405,9 @@ window.__BW_LANG.add('en', {
   'السفينة تبحر لما تفتح اللعبة من صفحتها الأولى.': 'The ship sails when you open the game from its first page.',
   'نبحر إلى {}…': 'Sailing to {}…',
   '⛵ أبحر إلى {}': '⛵ Sail to {}',
+  // shared/crossing.js, and the button of shared/switcher.js
+  '⛵ أبحر الآن': '⛵ Sail now',
+  'الوصول بعد {} ث': 'Arriving in {} s',
   // shared/weather.js
   'العالم': 'World',
   'الوقت': 'Time',

@@ -1,6 +1,7 @@
 // Quick world switcher: two buttons in the top corner while playing («تبديل العالم» and «الإعدادات»), and a window that
-// pauses the game, says which world this is, and offers the other four with their pictures. «انتقل الآن» saves this world
-// and opens the other one straight away (its start panel, not the first page); «استكمال اللعب» goes back to the game.
+// pauses the game, says which world this is, and offers the other four with their pictures. «أبحر الآن» saves this world,
+// crosses the sea on the ship (shared/crossing.js: the owner wants every move between the islands to go by sea), and opens
+// the other one (its start panel, not the first page); «استكمال اللعب» goes back to the game.
 // Only when the world was opened from the first page (window.__GAME.key), since that page is what loads another world.
 
 export const WORLDS = [
@@ -70,7 +71,7 @@ export function mountSwitcher({ panel, onStart, fontFamily }) {
   box.id = 'bwSwitch'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'الانتقال إلى عالم آخر');
   box.innerHTML = '<div class="sw"><h2>الانتقال إلى عالم آخر</h2>'
     + `<div class="now">أنت الآن في: <b>${here ? here.name : ''}</b></div><div class="grid">`
-    + WORLDS.filter((w) => w.key !== G.key).map((w) => `<div class="card" data-k="${w.key}"><div class="pic"><img alt="" loading="lazy" data-pic="${w.key}"><span class="badge" aria-hidden="true">${w.badge}</span></div><b>${w.name}</b><p>${w.about}</p><button type="button" data-go="${w.key}">انتقل الآن</button></div>`).join('')
+    + WORLDS.filter((w) => w.key !== G.key).map((w) => `<div class="card" data-k="${w.key}"><div class="pic"><img alt="" loading="lazy" data-pic="${w.key}"><span class="badge" aria-hidden="true">${w.badge}</span></div><b>${w.name}</b><p>${w.about}</p><button type="button" data-go="${w.key}">⛵ أبحر الآن</button></div>`).join('')
     + '</div><div class="row"><button type="button" class="resume" data-sw="resume">استكمال اللعب</button><button type="button" class="home" data-sw="home">العودة للقائمة الرئيسية</button></div><div class="msg"></div></div>';
   for (const el of [corner, box]) { if (fontFamily) el.style.fontFamily = fontFamily; document.body.appendChild(el); }
   const msg = box.querySelector('.msg');
@@ -130,13 +131,34 @@ export function mountSwitcher({ panel, onStart, fontFamily }) {
     const first = box.querySelector('[data-go]'); if (first) first.focus({ preventScroll: true });
   }
   function close() { box.hidden = true; sync(); }
-  function goTo(key) {
+  function keep(key) {
     msg.textContent = 'أحفظ عالمك وأفتح ' + (WORLDS.find((w) => w.key === key) || {}).name + '…';
     const ok = save();
     if (!ok) { const s = window.__GAME_SAVE; msg.textContent = (s && s.why) || 'ما قدرت أحفظ عالمك. جرّب مرة ثانية.'; return msg.textContent; }
+    return true;
+  }
+  function leave(key) {
     try { window.sessionStorage.removeItem('bw-join'); } catch (e) { /* no room to leave behind */ }
     try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#' + key); } catch (e) { window.location.hash = key; }
     window.location.reload();
+  }
+  /** Straight to another world: true, or the words that say why this world could not be kept. */
+  function goTo(key) {
+    const kept = keep(key);
+    if (kept !== true) return kept;
+    leave(key);
+    return true;
+  }
+  /** To another world by sea: this world is kept first (nothing sails if it cannot be), then the crossing, then the other world. */
+  let sailing = false;
+  function sail(key) {
+    if (sailing) return true;
+    const kept = keep(key);
+    if (kept !== true) return kept;
+    sailing = true; pause();
+    const arrive = () => leave(key);
+    const w = window.__GAME_WARDROBE, s = window.__GAME_STATE;
+    import('./crossing.js').then((m) => m.crossSea({ from: G.key, to: key, look: w ? w.look : null, gear: s ? s.gear : null, fontFamily, onArrive: arrive })).catch(arrive);      // no crossing to show: the other world still opens
     return true;
   }
 
@@ -147,7 +169,7 @@ export function mountSwitcher({ panel, onStart, fontFamily }) {
   });
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.go) goTo(b.dataset.go);
+    if (b.dataset.go) sail(b.dataset.go);
     else if (b.dataset.sw === 'resume') { close(); onStart(); }          // inside the click: the mouse may be captured again
     else if (b.dataset.sw === 'home') { save(); if (G.onMenu) G.onMenu(); }
   });
@@ -157,7 +179,7 @@ export function mountSwitcher({ panel, onStart, fontFamily }) {
     e.preventDefault(); e.stopImmediatePropagation();
     close(); panel.show('pause');
   }, true);
-  const api = { open, close, goTo, get shown() { return !box.hidden; }, corner, box };      // goTo: the ship of the islands (voyage.js) sails with it
+  const api = { open, close, goTo, sail, get sailing() { return sailing; }, get shown() { return !box.hidden; }, corner, box };      // sail: the ship of the islands (voyage.js) leaves with it too
   window.__GAME_SWITCH = api;
   return api;
 }

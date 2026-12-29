@@ -698,3 +698,18 @@ test('v-blockworld-cars: سيارة لكل عالم، والسيارة الري�
   assert.match(adv, /'جمّع 4 خشب'/); assert.match(adv, /'صيد حيوان واحد'/); assert.match(adv, /'وصّل المستوى 3'/);
   assert.match(cars, /if \(st\.inWater\)/, 'السيارة ما تمشي في الماي');
 });
+
+test('v-blockworld-slash: صفحة العالم لو انفتحت بعنوان بلا شرطة في الآخر تروح للعنوان الصحيح', () => {
+  const vm = require('node:vm');
+  for (const k of ['kawkab', 'waha', 'dhalam', 'barari', 'dino']) {
+    const html = read(`styles/${k}/index.html`);
+    const m = /<script>([^<]*location\.replace[^<]*)<\/script>/.exec(html);
+    assert.ok(m, k + ': الحارس موجود');
+    assert.ok(m.index < html.search(/<script src=|<link |<script type=/), k + ': الحارس قبل أي ملف تطلبه الصفحة');
+    const go = (pathname, search = '', hash = '') => { let to = null; vm.runInNewContext(m[1], { location: { pathname, search, hash, replace: (u) => { to = u; } } }); return to; };
+    assert.equal(go(`/styles/${k}`, '?play', '#x'), `/styles/${k}/?play#x`, k + ': بلا شرطة يروح للعنوان بشرطة، والباقي يبقى');
+    assert.equal(go(`/blockworld/styles/${k}`), `/blockworld/styles/${k}/`, k + ': تحت مجلد فرعي');
+    assert.equal(go(`/styles/${k}/`, '?play'), null, k + ': العنوان الصحيح ما يتحرك');
+    assert.equal(go(`/styles/${k}/index.html`, '?play'), null, k + ': عنوان الملف نفسه ما يتحرك');
+  }
+});

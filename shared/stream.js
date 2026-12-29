@@ -336,6 +336,10 @@ export function createStreamTerrain(world, blocks, opts = {}) {
     mats.set(k, m);
     return m;
   };
+  // opts.depthFirst: the solid ground is drawn twice, first as depth alone (cheap), then in full. What another block covers is
+  // then never lit at all, which is most of the work on a slow graphics card; the picture is the same. The depth is laid a hair
+  // further back, so the full drawing of the very same face always passes on every graphics card.
+  const depthOnly = opts.depthFirst ? new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }) : null;
   function build(cx, cz) {
     const t0 = performance.now();
     const key = world.key(cx, cz);
@@ -352,6 +356,7 @@ export function createStreamTerrain(world, blocks, opts = {}) {
       if (b.kind === 'translucent') mesh.renderOrder = 1;
       if (b.kind === 'liquid') mesh.renderOrder = 2;
       mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+      if (depthOnly && b.kind === 'solid') { const d = new THREE.Mesh(b.geometry, depthOnly); d.name = 'depth'; d.renderOrder = -5; d.matrixAutoUpdate = false; mesh.add(d); }
       if (onMesh) onMesh(mesh, false);
       e.g.add(mesh);
       e.quads += b.quads;

@@ -356,17 +356,12 @@ export function createAdventure({ play, kit, craft, camera, world: worldKey = 'w
         + `<h3>صمّم شكلك</h3><div class="design">${[['hat', 'الطاقية والشعر'], ['skin', 'البشرة'], ['shirt', 'القميص'], ['pants', 'السروال'], ['shoes', 'الحذاء']].map(([k, t]) => `<label>${t}<input type="color" data-part="${k}" value="${wardrobe.custom[k] || '#888888'}"></label>`).join('')}<label>العباءة<input type="color" data-part="cape" value="${wardrobe.custom.cape || '#7747bb'}"></label><button type="button" class="view" data-cape="${wardrobe.custom.cape ? 0 : 1}">${wardrobe.custom.cape ? 'بدون عباءة' : 'مع عباءة'}</button><button type="button" class="view" data-brim="${wardrobe.custom.brim ? 0 : 1}">${wardrobe.custom.brim ? 'طاقية بدون حافة' : 'طاقية بحافة'}</button><button type="button" class="view" data-long="${wardrobe.custom.long ? 0 : 1}">${wardrobe.custom.long ? 'شعر قصير' : 'شعر طويل'}</button><label>الفستان<input type="color" data-part="skirt" value="${wardrobe.custom.skirt || '#c9b6f2'}"></label><button type="button" class="view" data-skirt="${wardrobe.custom.skirt ? 0 : 1}">${wardrobe.custom.skirt ? 'بدون فستان' : 'مع فستان'}</button><button type="button" class="view" data-flowers="${wardrobe.custom.flowers ? 0 : 1}">${wardrobe.custom.flowers ? 'بدون ورد' : 'تاج ورد'}</button><span class="pv">${outfitPicture(wardrobe.custom, 46)}</span></div>`
         ;
     },
-    /** The picture of the world from above (made once): ground by height, water blue. */
-    mapOf(g) {
-      if (!api.mapImage) {
-        const ctx = g || document.createElement('canvas').getContext('2d');
-        const img = ctx.createImageData(AW, AH), top = new Int16Array(AW * AH); let lo = 1e9, hi = -1e9;
-        for (let z = 0; z < AH; z++) for (let x = 0; x < AW; x++) { let y = w.sy - 1; while (y > 0 && w.get(A.x0 + x, y, A.z0 + z) === 0) y--; const wet = play.isLiquid(w.get(A.x0 + x, y, A.z0 + z)); top[x + z * AW] = wet ? -1 : y; if (!wet) { if (y < lo) lo = y; if (y > hi) hi = y; } }
-        for (let i = 0; i < top.length; i++) { const k = top[i] < 0 ? -1 : (top[i] - lo) / Math.max(1, hi - lo), o = i * 4; if (k < 0) { img.data[o] = 70; img.data[o + 1] = 130; img.data[o + 2] = 170; } else { img.data[o] = 110 + k * 125; img.data[o + 1] = 92 + k * 120; img.data[o + 2] = 58 + k * 100; } img.data[o + 3] = 255; }
-        api.mapImage = img;
-      }
-      return api.mapImage;
-    },
+    /** The picture of the world from above (made once): ground by height, water blue. null until it is ready (mapStep). */
+    mapOf() { return api.mapImage || null; },
+    /** Make the picture again from the first row (the tests use it to open the page before it is ready). */
+    mapRedo() { api.mapImage = null; mapJob.z = mapJob.x = 0; mapJob.lo = 1e9; mapJob.hi = -1e9; },
+    /** The longest one step of making the picture took, in milliseconds (for the tests). */
+    mapWorst() { return mapJob.worst; },
     /** After page() is in the document: draw the map. */
     drawn(el) {
       const slot = el.querySelector('.pv3d');
@@ -375,17 +370,7 @@ export function createAdventure({ play, kit, craft, camera, world: worldKey = 'w
       for (const inp of el.querySelectorAll('.design input[type="color"]')) inp.addEventListener('input', () => { if ((inp.dataset.part === 'cape' || inp.dataset.part === 'skirt') && !wardrobe.custom[inp.dataset.part]) return; wardrobe.design(inp.dataset.part, inp.value); const pv = el.querySelector('.design .pv'); if (pv) pv.innerHTML = outfitPicture(wardrobe.custom, 46); });
       const cv = el.querySelector('.tmap canvas');
       if (!cv) return;
-      const g = cv.getContext('2d');
-      api.mapOf(g);
-      g.putImageData(api.mapImage, 0, 0);
-      const s = Math.max(2, AW / 64);
-      g.save(); g.translate(-A.x0, -A.z0);      // world positions on the map's picture
-      if (treasure && !foundToday) { g.strokeStyle = '#b3121b'; g.lineWidth = s * 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(treasure.x - s * 1.6, treasure.z - s * 1.6); g.lineTo(treasure.x + s * 1.6, treasure.z + s * 1.6); g.moveTo(treasure.x + s * 1.6, treasure.z - s * 1.6); g.lineTo(treasure.x - s * 1.6, treasure.z + s * 1.6); g.stroke(); }
-      if (window.__GAME_JOURNEY) { const q = window.__GAME_JOURNEY.temple; g.fillStyle = '#ffd36a'; g.strokeStyle = '#3a2205'; g.lineWidth = s * 0.35; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r2 = s * (i % 2 ? 1.3 : 3); g.lineTo(q.px + Math.cos(a) * r2, q.pz + Math.sin(a) * r2); } g.closePath(); g.fill(); g.stroke(); }
-      if (api.events && api.events.isle.up) { const q = api.events.isle; g.fillStyle = '#fff'; g.strokeStyle = '#2d5abf'; g.lineWidth = s * 0.5; g.beginPath(); g.arc(q.x, q.z, s * 2.2, 0, 7); g.fill(); g.stroke(); }
-      for (const cv of caves) { const m = cv.mouth; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(m.x, m.z - s * 2.3); g.lineTo(m.x + s * 2.1, m.z + s * 1.7); g.lineTo(m.x - s * 2.1, m.z + s * 1.7); g.closePath(); g.fill(); g.fillStyle = '#16120c'; g.beginPath(); g.moveTo(m.x, m.z - s * 1.5); g.lineTo(m.x + s * 1.4, m.z + s * 1.2); g.lineTo(m.x - s * 1.4, m.z + s * 1.2); g.closePath(); g.fill(); }
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(st.pos.x, st.pos.z, s * 1.25, 0, 7); g.fill(); g.fillStyle = '#e02222'; g.beginPath(); g.arc(st.pos.x, st.pos.z, s * 0.85, 0, 7); g.fill();
-      g.restore();
+      if (api.mapImage) paintMap(cv); else mapJob.wait = cv;      // the picture is still being made: it is drawn the moment it is ready
     },
     /** A click inside the quests page or the trade page. True when it was handled (the bag draws again). */
     click(t) {
@@ -404,9 +389,46 @@ export function createAdventure({ play, kit, craft, camera, world: worldKey = 'w
     },
   };
 
+  // ---- the map's picture. A world whose blocks are worked out as they are asked for takes most of a second for it, and the game
+  // stood still that long when the quests page was first opened. So it is made a few rows a frame, from the start of the game.
+  const mapJob = { z: 0, x: 0, top: new Int16Array(AW * AH), lo: 1e9, hi: -1e9, wait: null, worst: 0 };
+  function mapStep(ms) {
+    if (api.mapImage) return;
+    const J = mapJob, top = J.top, t0 = performance.now();
+    // the clock is looked at every 16 blocks, not every row: in a world worked out as it is asked for, one row can be 50 ms
+    for (; J.z < AH; J.z++, J.x = 0) {
+      const z = J.z;
+      for (; J.x < AW; J.x++) {
+        if ((J.x & 15) === 0 && performance.now() - t0 > ms) { J.worst = Math.max(J.worst, performance.now() - t0); return; }
+        const x = J.x;
+        let y = w.sy - 1; while (y > 0 && w.get(A.x0 + x, y, A.z0 + z) === 0) y--;
+        const wet = play.isLiquid(w.get(A.x0 + x, y, A.z0 + z)); top[x + z * AW] = wet ? -1 : y;
+        if (!wet) { if (y < J.lo) J.lo = y; if (y > J.hi) J.hi = y; }
+      }
+    }
+    const img = new ImageData(AW, AH), lo = J.lo, hi = J.hi;
+    for (let i = 0; i < top.length; i++) { const k = top[i] < 0 ? -1 : (top[i] - lo) / Math.max(1, hi - lo), o = i * 4; if (k < 0) { img.data[o] = 70; img.data[o + 1] = 130; img.data[o + 2] = 170; } else { img.data[o] = 110 + k * 125; img.data[o + 1] = 92 + k * 120; img.data[o + 2] = 58 + k * 100; } img.data[o + 3] = 255; }
+    api.mapImage = img;
+    if (J.wait && J.wait.isConnected) paintMap(J.wait);
+    J.wait = null;
+  }
+  function paintMap(cv) {
+      const g = cv.getContext('2d');
+      g.putImageData(api.mapImage, 0, 0);
+      const s = Math.max(2, AW / 64);
+      g.save(); g.translate(-A.x0, -A.z0);      // world positions on the map's picture
+      if (treasure && !foundToday) { g.strokeStyle = '#b3121b'; g.lineWidth = s * 0.9; g.lineCap = 'round'; g.beginPath(); g.moveTo(treasure.x - s * 1.6, treasure.z - s * 1.6); g.lineTo(treasure.x + s * 1.6, treasure.z + s * 1.6); g.moveTo(treasure.x + s * 1.6, treasure.z - s * 1.6); g.lineTo(treasure.x - s * 1.6, treasure.z + s * 1.6); g.stroke(); }
+      if (window.__GAME_JOURNEY) { const q = window.__GAME_JOURNEY.temple; g.fillStyle = '#ffd36a'; g.strokeStyle = '#3a2205'; g.lineWidth = s * 0.35; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r2 = s * (i % 2 ? 1.3 : 3); g.lineTo(q.px + Math.cos(a) * r2, q.pz + Math.sin(a) * r2); } g.closePath(); g.fill(); g.stroke(); }
+      if (api.events && api.events.isle.up) { const q = api.events.isle; g.fillStyle = '#fff'; g.strokeStyle = '#2d5abf'; g.lineWidth = s * 0.5; g.beginPath(); g.arc(q.x, q.z, s * 2.2, 0, 7); g.fill(); g.stroke(); }
+      for (const cv of caves) { const m = cv.mouth; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(m.x, m.z - s * 2.3); g.lineTo(m.x + s * 2.1, m.z + s * 1.7); g.lineTo(m.x - s * 2.1, m.z + s * 1.7); g.closePath(); g.fill(); g.fillStyle = '#16120c'; g.beginPath(); g.moveTo(m.x, m.z - s * 1.5); g.lineTo(m.x + s * 1.4, m.z + s * 1.2); g.lineTo(m.x - s * 1.4, m.z + s * 1.2); g.closePath(); g.fill(); }
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(st.pos.x, st.pos.z, s * 1.25, 0, 7); g.fill(); g.fillStyle = '#e02222'; g.beginPath(); g.arc(st.pos.x, st.pos.z, s * 0.85, 0, 7); g.fill();
+      g.restore();
+  }
+
   // ---- every frame
   let wait = 0, played = 0;
   play.onTick((s, dt) => {
+    mapStep(mapJob.wait ? 8 : 2);
     const sky = window.__GAME_SKY;
     if (sky && sky.night && sky.rain) st.stormTime += dt;
     // the view from behind

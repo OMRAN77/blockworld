@@ -88,3 +88,27 @@ test('«واحة» تخفّ تأثيراتها على الجهاز الضعيف�
   for (const w of ['waha', 'kawkab', 'dhalam']) assert.match(read(`styles/${w}/main.js`), /createStage\(\{[^}]*antialias: false \}\)/, w);
   assert.match(read('styles/kawkab/sky.js'), /if \(h > 0\.015 && h < 0\.42\) \{/, 'الغيوم تنحسب مكانها بس');
 });
+
+test('«كوكب»: الأرض ينرسم عمقها أول، والتلوين والإخراج مرحلة وحدة، والصورة نفسها', () => {
+  const stream = read('shared/stream.js'), main = read('styles/kawkab/main.js');
+  assert.match(stream, /const depthOnly = opts\.depthFirst \? new THREE\.MeshBasicMaterial\(\{ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 \}\) : null;/);
+  assert.match(stream, /if \(depthOnly && b\.kind === 'solid'\) \{[^\n]*d\.renderOrder = -5;[^\n]*mesh\.add\(d\); \}/, 'قبل الرسم الكامل، وللمكعبات المصمتة بس');
+  assert.match(main, /onMesh: worldSpaceUv, depthFirst: true,/);
+  assert.ok(!main.includes('ShaderPass') && main.split('composer.addPass(').length === 4, 'ثلاث مراحل: الرسم، التوهّج، الإخراج');
+  // the two lines of the library the merged pass is written into are still there
+  const out = read('vendor/addons/shaders/OutputShader.js');
+  assert.ok(out.includes('gl_FragColor = texture2D( tDiffuse, vUv );') && out.includes('varying vec2 vUv;'));
+});
+
+test('صورة الخريطة تنسوّى شوي شوي من بداية اللعب، وفتح صفحة المهام ما ينتظرها', () => {
+  const adv = read('shared/adventure.js');
+  assert.match(adv, /mapOf\(\) \{ return api\.mapImage \|\| null; \}/);
+  assert.match(adv, /if \(\(J\.x & 15\) === 0 && performance\.now\(\) - t0 > ms\) \{[^\n]*return; \}/, 'بميزانية وقت لكل صورة، والساعة تنشاف كل 16 مكعب');
+  assert.match(adv, /for \(; J\.z < AH; J\.z\+\+, J\.x = 0\) \{/, 'يكمل من نفس المكعب اللي وقف عنده');
+  assert.match(adv, /play\.onTick\(\(s, dt\) => \{\n    mapStep\(mapJob\.wait \? 8 : 2\);/);
+  assert.match(adv, /if \(api\.mapImage\) paintMap\(cv\); else mapJob\.wait = cv;/, 'اللي فتح قبل ما تجهز تنرسم له أول ما تجهز');
+  assert.match(read('shared/gadgets.js'), /const img = adv\.mapOf \? adv\.mapOf\(\) : null;\n    if \(!img\) return;/);
+  // the same thing in a real world: tools/steps/map.cjs opens the page before the picture is ready
+  assert.match(adv, /mapRedo\(\) \{ api\.mapImage = null; mapJob\.z = mapJob\.x = 0;/);
+  assert.match(read('tools/steps/map.cjs'), /a\.mapRedo\(\);[^\n]*\.click\(\);/);
+});

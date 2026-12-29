@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createStreamTerrain } from '../../shared/stream.js';
 import { createPlay, createPlayPanel, goImmersive, EMPTY } from '../../shared/play.js';
@@ -67,7 +66,7 @@ const radiusFor = () => { const m = (window.__GAME_QUALITY || {}).mode, r = COAR
 let tipsDirty = true;
 const terrain = createStreamTerrain(world, BLOCKS, {
   materialFor: (tile) => kitMaterial(tile) || tileMaterial(tile), layerOf: TA.layerOf, arrayMaterial: TA.material,
-  aoCurve: [0.42, 0.62, 0.82, 1.0], radius: radiusFor(), budget: COARSE ? 4 : 6, onMesh: worldSpaceUv,
+  aoCurve: [0.42, 0.62, 0.82, 1.0], radius: radiusFor(), budget: COARSE ? 4 : 6, onMesh: worldSpaceUv, depthFirst: true,
   onDrop: () => { gen.forget(); tipsDirty = true; },
 });
 tileMaterial('water').color.set('#7f9ca6');                 // the seas out on the planet: a little deeper than the tile's own colour
@@ -287,18 +286,20 @@ const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.6, 0.6, 0.9);
 composer.addPass(bloom);
-const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.35 }, uSat: { value: 1.05 }, uLift: { value: new THREE.Color(0, 0, 0) }, uGain: { value: new THREE.Color(1, 1, 1) } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat; uniform vec3 uLift, uGain; varying vec2 vUv;
-    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 q = (vUv - 0.5) * vec2(1.0, 0.82);
+// The colour grade, the tone mapping and the colour space in one pass over the picture. They were two, one after the other, and
+// on a slow graphics card every pass over the whole picture costs about a millisecond and a half. The arithmetic is the same.
+const output = new OutputPass();
+const grade = { uniforms: Object.assign(output.uniforms, { uVig: { value: 0.35 }, uSat: { value: 1.05 }, uLift: { value: new THREE.Color(0, 0, 0) }, uGain: { value: new THREE.Color(1, 1, 1) } }) };
+{
+  const READ = 'gl_FragColor = texture2D( tDiffuse, vUv );', src = output.material.fragmentShader;
+  if (!src.includes(READ) || !src.includes('varying vec2 vUv;')) throw new Error('kawkab: the output pass of the library looks different');
+  output.material.fragmentShader = src.replace('varying vec2 vUv;', 'varying vec2 vUv;\nuniform float uVig, uSat; uniform vec3 uLift, uGain;').replace(READ, `vec4 c = texture2D( tDiffuse, vUv ); vec2 q = (vUv - 0.5) * vec2(1.0, 0.82);
       float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       c.rgb = mix(vec3(l), c.rgb, uSat) * uGain + uLift * (1.0 - smoothstep(0.0, 0.5, l));
       c.rgb *= mix(1.0 - uVig, 1.0, smoothstep(0.78, 0.22, length(q)));
-      gl_FragColor = c; }`,
-});
-composer.addPass(grade);
-composer.addPass(new OutputPass());
+      gl_FragColor = c;`);
+}
+composer.addPass(output);
 stage.onResize = (w, h, pr) => { composer.setPixelRatio(pr); composer.setSize(w, h); };
 renderer.info.autoReset = false;
 
